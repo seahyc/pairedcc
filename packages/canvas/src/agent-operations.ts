@@ -929,9 +929,12 @@ export async function executeCommand(
           ? ids.map((id) => find(editor, id))
           : editor.getCurrentPageShapes();
       if (!shapes.length) throw new Error("Canvas has no objects to render");
-      const bounds = editor.getShapePageBounds(shapes[0]);
-      const all = editor.getCurrentPageBounds();
-      const width = all?.w ?? bounds?.w ?? 1000;
+      // Scaled by what is drawn: the objects asked for, or the whole page (item 166 a). Scaling a
+      // few objects by the page's width drew one card a few pixels wide on any wide board.
+      const boxes = shapes.flatMap((s) => editor.getShapePageBounds(s) ?? []);
+      const width = ids && boxes.length
+        ? Math.max(...boxes.map((b) => b.maxX)) - Math.min(...boxes.map((b) => b.minX))
+        : editor.getCurrentPageBounds()?.w ?? boxes[0]?.w ?? 1000;
       const result = await editor.toImageDataUrl(shapes, {
         format: "png",
         scale: Math.min(1, 1600 / width),

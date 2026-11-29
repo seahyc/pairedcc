@@ -336,7 +336,7 @@ The response is `{ "id": "transport request ID", "ok": true, "result": ... }`. F
 | `select` | `ids` |
 | `focus` | Optional `ids`; fits the selected objects or current page |
 | `page` | `name`; creates and switches to a new page |
-| `screenshot` | Optional `ids`; renders PNG data |
+| `screenshot` | Optional `ids`; renders PNG data: the objects asked for at their own size (up to 1,600 px wide), or the whole page scaled to about 1,600 px |
 | `scene` | `nodes` with unique keys, optional frame parentKey; optional connections between keys; optional `place: true` to put the whole scene in a clear spot in view |
 | `arrange` | Guarded objects, `layout` (row/column/grid), optional page-space x/y (both or neither; neither arranges in place), optional gap/columns |
 | `duplicate` | Guarded objects, optional offsetX/offsetY |
