@@ -21,7 +21,7 @@ Reply with one JSON object and nothing else:
 {"read":"<what you read, under 12 words, e.g. 'your card on pricing and the frame Pricing'>","kind":"answer"|"alternatives"|"question","text":"<for answer or question>","alternatives":["<for alternatives>"],"dimensions":["<with alternatives: what they differ on>"],"values":[["<option A's value on each dimension>"],["<option B's>"]]}`;
 
 type Mark = "picked" | "rejected";
-type Given = { id: string; type: string; author: string; text: string; mark?: Mark; review?: string; inside?: Given[]; insideMore?: number; relation?: string; question?: boolean; beside?: boolean };
+type Given = { id: string; type: string; author: string; text: string; mark?: Mark; review?: string; over?: string[]; inside?: Given[]; insideMore?: number; relation?: string; question?: boolean; beside?: boolean };
 export type AskForPrompt = {
   question: string;
   targets: Given[];
@@ -60,11 +60,14 @@ const frameName = (t: Given) => t.text.replace(/^\((.*), no text\)$/, "$1");
  * pictures go with it, in order (item 167); each is named where it is given, so the model knows
  * which picture is which.
  */
-export function buildPrompt(ask: AskForPrompt, attached: readonly string[] = []) {
+export function buildPrompt(ask: AskForPrompt, attached: readonly (string | readonly string[])[] = []) {
   const lines: string[] = [];
+  // An image's own picture is its id; a picture of pen marks drawn with what is around them is the
+  // marks' ids (item 168 b).
   const pic = (t: Given) => {
-    const n = attached.indexOf(t.id);
-    return n === -1 ? "" : ` (attached as picture ${n + 1})`;
+    const n = attached.findIndex((a) => (typeof a === "string" ? a === t.id : a.includes(t.id)));
+    if (n === -1) return "";
+    return typeof attached[n] === "string" ? ` (attached as picture ${n + 1})` : ` (drawn in picture ${n + 1}, with what the ask gives around it)`;
   };
   if (ask.history?.length) {
     lines.push("Earlier on the board, oldest first:");
@@ -103,7 +106,7 @@ export function buildPrompt(ask: AskForPrompt, attached: readonly string[] = [])
   if (ask.leftOut)
     lines.push("", `The person kept ${ask.leftOut === 1 ? "1 other object" : `${ask.leftOut} other objects`} on the board out of what you were given, on purpose. Do not guess at ${ask.leftOut === 1 ? "it" : "them"} or ask for ${ask.leftOut === 1 ? "it" : "them"}.`);
   const shown = attached.length;
-  if (shown) lines.push("", `${shown === 1 ? "1 picture is attached" : `${shown} pictures are attached`}, of the image${shown === 1 ? "" : "s"} marked above.`);
+  if (shown) lines.push("", `${shown === 1 ? "1 picture is attached" : `${shown} pictures are attached`}, of what is marked above.`);
   lines.push("", `The person wrote this, and it is what you respond to: """${ask.question}"""`);
   return lines.join("\n");
 }
@@ -176,6 +179,30 @@ export function imagesGiven(ask: AskForPrompt, max = MAX_IMAGES) {
     ...(ask.cluster ?? []),
   ];
   return [...new Set(order.filter((o) => o.type === "image").map((o) => o.id))].slice(0, max);
+}
+
+/** How many objects are drawn with the pen marks in their picture: enough for what they are drawn over and around. */
+export const SKETCH_WITH = 24;
+
+/**
+ * Item 168 (b): the pen marks an ask gives (item 154 says only what each is drawn over), what they
+ * are drawn over (`over`), and the other objects it gives, to draw together in one picture. A frame is never drawn: it would draw
+ * everything inside it, including what the person kept out of the ask; what it holds that the ask
+ * gives is listed on its own.
+ */
+export function sketchGiven(ask: AskForPrompt, max = SKETCH_WITH): { marks: string[]; with: string[] } | undefined {
+  const order: Given[] = [
+    ...ask.targets.flatMap((t) => [t, ...(t.inside ?? [])]),
+    ...(ask.frame?.objects ?? []),
+    ...(ask.pinned ?? []),
+    ...(ask.cluster ?? []),
+  ];
+  const drawn = order.filter((o) => o.type === "draw");
+  const marks = [...new Set(drawn.map((o) => o.id))];
+  if (!marks.length) return undefined;
+  // What the marks are drawn over first (the ask names it in their text), then the rest it gives.
+  const others = [...new Set([...drawn.flatMap((o) => o.over ?? []), ...order.filter((o) => o.type !== "draw" && o.type !== "frame" && !o.inside).map((o) => o.id)])];
+  return { marks, with: others.slice(0, max) };
 }
 
 export type ImageBlock = { type: "image"; source: { type: "base64"; media_type: string; data: string } };

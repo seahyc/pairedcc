@@ -8,7 +8,8 @@
 // It uses the same HTTP operations as any external agent (asks/wait, ask_status, answer),
 // so nothing here is special-cased in the canvas. The model sees only what the ask shows
 // as its context: the question, the selected objects and the frame they sit in, and the
-// pictures of up to three images the ask gives (item 167), fetched with `get`.
+// pictures of up to three images the ask gives (item 167), fetched with `get`, one of them a
+// picture of any pen marks it gives drawn with its other objects (item 168 b), from `screenshot`.
 //
 //   PAIRED_URL           canvas server (default http://localhost:5183). Anything but loopback
 //                        must be https and needs the server's resident secret.
@@ -22,7 +23,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildPrompt, imageBlock, imagesGiven, parseReply, readingNote, streamResult, systemPrompt, userMessage, type AskForPrompt, type ImageBlock } from "./resident-prompt";
+import { buildPrompt, imageBlock, imagesGiven, MAX_IMAGES, parseReply, sketchGiven, readingNote, streamResult, systemPrompt, userMessage, type AskForPrompt, type ImageBlock } from "./resident-prompt";
 
 const base = process.env.PAIRED_URL ?? "http://localhost:5183";
 const secretFile = process.env.PAIRED_RESIDENT_SECRET_FILE;
@@ -121,15 +122,22 @@ function askClaude(prompt: string, images: readonly ImageBlock[] = []) {
  * cannot be fetched, or is in a format or size the model does not take, is given by its
  * description alone, as before.
  */
-async function picturesFor(sessionId: string, ask: AskForPrompt) {
-  const found = await Promise.all(
-    imagesGiven(ask).map(async (id) => {
+async function picturesFor(sessionId: string, ask: AskForPrompt & { id: string }): Promise<{ id: string | string[]; block: ImageBlock }[]> {
+  // Pen marks the ask gives take one picture, drawn with the person's question card, what the marks
+  // are drawn over and the other objects the ask gives (item 168 b), so they leave one slot fewer for images.
+  const sketch = sketchGiven(ask);
+  const images = await Promise.all(
+    imagesGiven(ask, sketch ? MAX_IMAGES - 1 : MAX_IMAGES).map(async (id) => {
       const got = (await command(sessionId, "get", { id, includeAsset: true }).catch(() => undefined)) as { asset?: { props?: { src?: unknown } } } | undefined;
       const block = imageBlock(got?.asset?.props?.src);
       return block ? [{ id, block }] : [];
     }),
   );
-  return found.flat();
+  const drawn = sketch
+    ? ((await command(sessionId, "screenshot", { ids: [...sketch.marks, ask.id, ...sketch.with] }).catch(() => undefined)) as { data?: unknown } | undefined)
+    : undefined;
+  const sketchBlock = typeof drawn?.data === "string" ? imageBlock(`data:image/png;base64,${drawn.data}`) : undefined;
+  return [...images.flat(), ...(sketch && sketchBlock ? [{ id: sketch.marks, block: sketchBlock }] : [])];
 }
 
 async function answer(sessionId: string, ask: AskForPrompt & { id: string }) {
