@@ -12,6 +12,8 @@ describe("cue words beyond English", () => {
     ["es", "Lanzamos cada semana, así que llegan antes las opiniones"],
     ["fr", "Facturer par siège, parce que le coût suit l'équipe"],
     ["fr", "Les équipes paient déjà, donc le prix tient"],
+    ["fr", "Facturer par siège, parce qu'il coûte moins"],
+    ["fr", "Facturer par siège, parce qu’elle grandit"],
     ["de", "Pro Platz abrechnen, weil die Kosten mit dem Team wachsen"],
     ["de", "Die Teams zahlen schon, deshalb hält der Preis"],
     ["pt", "Cobrar por lugar, porque o custo cresce com a equipa"],
@@ -55,8 +57,14 @@ describe("cue words beyond English", () => {
       "Portugal and Italy first",
       "We want a calmer board",
       "Hold the door for the muster",
+      "Don't muss the layout",
     ])
       expect(textCue(text), text).toBeUndefined();
+  });
+
+  it("Japanese ので is a reason only where it says one", () => {
+    expect(textCue("とても良いものでした")).toBeUndefined();
+    expect(textCue("価格を上げるのではないか")).toBeUndefined();
   });
 
   it("a cue word inside a longer word is not a cue in spaced scripts", () => {

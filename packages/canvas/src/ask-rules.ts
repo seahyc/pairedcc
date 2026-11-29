@@ -107,7 +107,7 @@ const ABSTRACT = word("\\p{L}+(?:ity|ness|ism|ance|ence)|quality|quantity|value|
 const REASON_WORDS = [
   "because|since|so|therefore|thus|hence",
   "porque|ya que|así que|por eso|por lo tanto", // es
-  "parce que|parce qu['’]|puisque|donc|c['’]est pourquoi", // fr
+  "parce que|puisque|donc|c['’]est pourquoi", // fr
   "weil|deshalb|daher|deswegen|darum", // de
   "portanto|por isso|já que", // pt ("pois" is also French for peas)
   "perché|poiché|quindi|dunque", // it
@@ -117,14 +117,18 @@ const PROPOSAL_WORDS = [
   "should|must|ought|need to|needs to|let['’]s",
   "deberíamos|debemos|debería|hay que|tenemos que", // es
   "il faut|devrions|devons|devrait|on doit", // fr
-  "sollten|sollte|müssen|muss", // de
+  "sollten|sollte|müssen", // de (not "muss": an English verb too)
   "devemos|deveríamos|devia|precisamos", // pt
   "dovremmo|dobbiamo|bisogna|dovrebbe", // it
   "moeten|zouden|zou moeten|laten we", // nl
 ];
 const REASON = word(REASON_WORDS.join("|"));
 const PROPOSAL = word(PROPOSAL_WORDS.join("|"));
-const REASON_CJK = /因为|因為|所以|因此|ので|だから|なぜなら/u;
+// "ので" only as the reason it says: not inside "もので" (a thing that was) or "のでは" (isn't it).
+const REASON_CJK = /因为|因為|所以|因此|(?<!も)ので(?!は)|だから|なぜなら/u;
+// French elides "parce que" before a vowel ("parce qu'il"): a letter follows the apostrophe, so it
+// cannot take word()'s closing boundary and is matched on its own.
+const REASON_ELIDED = /(?<![\p{L}\p{M}\p{N}])parce qu['’]/iu;
 const PROPOSAL_CJK = /应该|應該|必须|必須|我们要|べき|しなければ|しましょう/u;
 
 /**
@@ -140,7 +144,7 @@ export function textCue(text: string): string | undefined {
   const lines = t.split(/\n+/).map((l) => l.trim()).filter(Boolean);
   if (lines.length >= 2) return "Which of these matters most?";
   if (/\p{Nd}/u.test(t)) return "Where does this number come from?";
-  if (REASON.test(t) || REASON_CJK.test(t)) return "What's the strongest objection?";
+  if (REASON.test(t) || REASON_ELIDED.test(t) || REASON_CJK.test(t)) return "What's the strongest objection?";
   if (PROPOSAL.test(t) || PROPOSAL_CJK.test(t)) return "What would make this wrong?";
   const words = t.split(/\s+/).length;
   if (words <= 6 && ABSTRACT.test(t)) return "Give me a concrete example";
