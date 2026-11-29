@@ -1,4 +1,4 @@
-// Browser check for item 165: the resident agent sees the images an ask is about (principles row 4,
+// Browser check for item 167: the resident agent sees the images an ask is about (principles row 4,
 // "we think with our eyes"). The person drops a photo and asks about it; the resident agent runs
 // with a stand-in for the model (a script that records its arguments and what it was sent on
 // stdin, and replies with a fixed answer; no model is called). The picture's bytes must reach the

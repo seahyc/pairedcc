@@ -57,7 +57,7 @@ const frameName = (t: Given) => t.text.replace(/^\((.*), no text\)$/, "$1");
 
 /**
  * The whole context for one ask. Nothing else is sent. `attached` lists the ids of the images whose
- * pictures go with it, in order (item 165); each is named where it is given, so the model knows
+ * pictures go with it, in order (item 167); each is named where it is given, so the model knows
  * which picture is which.
  */
 export function buildPrompt(ask: AskForPrompt, attached: readonly string[] = []) {
@@ -157,7 +157,7 @@ export function readingNote(ask: AskForPrompt, pictures = 0) {
   return `reading ${n === 1 ? "1 object" : `${n} objects`}${ask.frame ? ` and the frame "${ask.frame.name}"` : ""}${looking}`;
 }
 
-// Item 165: the pictures of the images an ask gives, so the model sees them (principles row 4, "we
+// Item 167: the pictures of the images an ask gives, so the model sees them (principles row 4, "we
 // think with our eyes"). An ask already leaves out what the person kept out or a prompt hides, so
 // only images it gives are ever sent; the text description stays for the rest.
 
