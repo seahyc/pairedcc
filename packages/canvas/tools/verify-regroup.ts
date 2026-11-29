@@ -82,6 +82,29 @@ try {
   const stillPicked = await ev("(p, e, id) => e.getShape(id).meta.mark === 'picked'", options[0]);
   check("one undo puts every note back, removes the headings and the pick", JSON.stringify(back) === JSON.stringify(start) && headingsLeft === 0 && !stillPicked, { back, headingsLeft, stillPicked });
 
+  // Picking it again with something else selected does not arrange the notes a second time.
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await page.waitForTimeout(400);
+  const redone = await where();
+  await ev("(p, e, ids) => void p.select(ids)", [options[0], q]);
+  await page.keyboard.press("p");
+  await page.waitForTimeout(400);
+  const headingsNow: number = await ev("(p, e) => e.getCurrentPageShapes().filter((s) => s.meta.arrangedBy).length");
+  check("picking an already picked answer again with another card adds no headings and moves nothing", headingsNow === 2 && JSON.stringify(await where()) === JSON.stringify(redone), { headingsNow });
+  await page.keyboard.press("ControlOrMeta+z");
+  await page.waitForTimeout(200);
+
+  // An arrangement of objects inside a frame is refused: its piles could be cut off by the frame.
+  const lamp = idOf(await ev("(p, e) => p.create({ kind: 'note', x: 3000, y: 0, width: 180, text: 'Lamp' })"));
+  const desk = idOf(await ev("(p, e) => p.create({ kind: 'note', x: 3000, y: 240, width: 180, text: 'Desk' })"));
+  const framed: any = await agent.call("canvas_group", { name: "Furniture", objects: (await agent.call("canvas_read", { ids: [lamp, desk] })).objects.map((o: any) => ({ id: o.id, expectedRevision: o.revision })) });
+  const q3 = idOf(await ev("(p, e) => p.create({ kind: 'note', x: 3400, y: 0, width: 200, text: 'Group the framed ones' })"));
+  await ev("(p, e, id) => void p.select([id])", q3);
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await until(async () => (await agent.call("canvas_asks", { state: "all" })).asks.find((a: any) => a.id === q3), "the framed ask");
+  const inFrame = await agent.call("canvas_answer", { id: q3, text: "Two piles.", arrangements: [[{ label: "Light", ids: [lamp] }, { label: "Work", ids: [desk] }]] }).then(() => "accepted", (e: Error) => e.message);
+  check("an arrangement of objects inside a frame is refused", Boolean(framed) && /not inside a frame/.test(inFrame), inFrame.slice(0, 140));
+
   // A tab without the flag refuses arrangements and changes nothing.
   const plain = await openCanvas(browser, base);
   const agent2 = await mcpAgent(base, plain.session, "Verifier");

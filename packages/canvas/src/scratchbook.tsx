@@ -125,8 +125,9 @@ export function toggleMark(editor: Editor, shapes: TLShape[], mark: Mark) {
       editor.store.update(s.id, (record) => ({ ...record, meta }));
     }
     // What else a pick does (an answer's proposed arrangement, item 153) undoes with it.
+    // Only objects this press newly picks: an answer already picked is not arranged again.
     if (!clear && mark === "picked") {
-      const picked = targets.flatMap((s) => editor.getShape(s.id) ?? []);
+      const picked = targets.filter((s) => s.meta.mark !== "picked").flatMap((s) => editor.getShape(s.id) ?? []);
       for (const hook of pickHooks) hook(editor, picked);
     }
   });

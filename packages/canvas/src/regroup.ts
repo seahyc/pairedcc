@@ -60,7 +60,10 @@ export function checkArrangement(editor: Editor, groups: readonly Group[], pageI
     if (editor.isShapeOrAncestorLocked(s)) throw new Error(`Object is locked: ${id}. Nothing was changed.`);
     return s;
   });
-  if (new Set(shapes.map((s) => s.parentId)).size > 1) throw new Error("Every object in an arrangement must sit at one level (all on the page, or all in one frame). Nothing was changed.");
+  // On the page only: headings are made on the page and the clear spot ignores frames, so piles
+  // inside a frame could be cut off by its edge.
+  const inFrame = shapes.find((s) => s.parentId !== pageId);
+  if (inFrame) throw new Error(`Every object in an arrangement must sit on the page, not inside a frame: ${inFrame.id}. Nothing was changed.`);
 }
 
 /** Arrange the objects of a picked answer's arrangement: one pile per group, clear of the rest of the board. */
@@ -69,11 +72,13 @@ export function applyArrangement(editor: Editor, card: TLShape) {
   if (!arrangement?.groups?.length) return;
   const pageId = editor.getAncestorPageId(card);
   if (!pageId) return;
+  // Applied once: picking it again (after an unpick, say) leaves the piles as the person has them.
+  if ([...editor.getPageShapeIds(pageId)].some((id) => editor.getShape(id)?.meta.arrangedBy === card.id)) return;
   const groups = arrangement.groups
     .map((g) => ({ label: g.label, shapes: g.ids.flatMap((id) => editor.getShape(id as TLShapeId) ?? []).filter((s) => editor.getAncestorPageId(s) === pageId && !editor.isShapeOrAncestorLocked(s)) }))
     .filter((g) => g.shapes.length);
   const members = groups.flatMap((g) => g.shapes);
-  if (groups.length < 2 || new Set(members.map((s) => s.parentId)).size > 1) return;
+  if (groups.length < 2 || members.some((s) => s.parentId !== pageId)) return;
   const boxes = new Map(members.map((s) => [s.id as string, editor.getShapePageBounds(s)!]));
   const origin = { x: Math.min(...[...boxes.values()].map((b) => b.x)), y: Math.min(...[...boxes.values()].map((b) => b.y)) };
   const items = groups.map((g) => ({ label: g.label, items: g.shapes.map((s) => ({ id: s.id as string, w: boxes.get(s.id)!.w, h: boxes.get(s.id)!.h })) }));
