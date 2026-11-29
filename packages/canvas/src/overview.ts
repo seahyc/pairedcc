@@ -1,4 +1,5 @@
 import { isLeftOut } from "./leave-out";
+import { loopField } from "./loops";
 import { foldedForAgent, foldedPick, foldedUndecided } from "./fold";
 import { reviewDate } from "./learning/recall";
 import { z } from "zod";
@@ -68,7 +69,7 @@ function levelGroups(editor: Editor, level: readonly TLShape[], byId: Map<string
   const ownFrame = (s: TLShape) => liftedFrame(s.meta.within, frameIds, (id) => editor.getShape(id as TLShapeId)?.parentId);
   const box = (s: TLShape) => {
     const b = s.type === "arrow" ? undefined : editor.getShapePageBounds(s);
-    return b ? [{ id: s.id as string, x: b.x, y: b.y, w: b.w, h: b.h }] : [];
+    return b ? [{ id: s.id as string, x: b.x, y: b.y, w: b.w, h: b.h, ...loopField(editor, s) }] : [];
   };
   const loose = level.filter((s) => s.type !== "frame" && !ownFrame(s));
   const piles = clusters(loose.flatMap(box)).map((c) => ({ ...c, label: groupName(editor, c.ids.flatMap((id) => byId.get(id) ?? [])) }));

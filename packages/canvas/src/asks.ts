@@ -1,4 +1,5 @@
 import { renderHtmlFromRichTextForMeasurement, type Editor, type TLPageId, type TLRichText, type TLShape, type TLShapeId } from "tldraw";
+import { loopField, loopOutline } from "./loops";
 import { z } from "zod";
 import { answerInput, askStates, askStatusInput, asksInput, type AskState } from "./protocol";
 import { describeObject, revision, richTextPlain, shapeName } from "./operations";
@@ -65,7 +66,11 @@ function setAsk(editor: Editor, shape: TLShape, ask: AskMeta) {
 /** How close another object must be to count as "beside" what was written. */
 const NEAR = 48;
 
-/** What sits right beside a card: position carries meaning, so the agent is given it too. */
+/**
+ * What sits right beside a card: position carries meaning, so the agent is given it too. A loop the
+ * person drew round it is not given as a thing beside it: it says what belongs together, given as
+ * the ask's group (item 151), and has no words of its own.
+ */
 function beside(editor: Editor, host: TLShape, skip: Set<string>) {
   const box = editor.getShapePageBounds(host);
   if (!box) return [];
@@ -76,7 +81,7 @@ function beside(editor: Editor, host: TLShape, skip: Set<string>) {
   const leftOut = page.filter((s) => isLeftOut(s.meta)).map((s) => s.id as string);
   const aboutLeftOut = new Set(leftOut.length ? followers(leftOut, page, new Set()) : []);
   const near = page
-    .filter((s) => !skip.has(s.id) && !aboutLeftOut.has(s.id) && s.parentId === host.parentId && s.type !== "arrow" && s.type !== "frame" && !s.meta.seed && s.meta.replyTo !== host.id && !hiddenFromAgents(editor, s))
+    .filter((s) => !skip.has(s.id) && !aboutLeftOut.has(s.id) && s.parentId === host.parentId && s.type !== "arrow" && s.type !== "frame" && !s.meta.seed && s.meta.replyTo !== host.id && !hiddenFromAgents(editor, s) && !loopOutline(editor, s))
     .flatMap((s) => {
       const b = editor.getShapePageBounds(s);
       return b && gap(b) <= NEAR ? [{ s, d: gap(b) }] : [];
@@ -340,7 +345,7 @@ function groupOf(editor: Editor, host: TLShape, skip: ReadonlySet<string>, keep:
     .filter((s) => s.id === host.id || (s.type !== "arrow" && s.type !== "frame" && !s.meta.seed && s.meta.replyTo !== host.id && !hiddenFromAgents(editor, s)))
     .flatMap((s) => {
       const b = editor.getShapePageBounds(s);
-      return b ? [{ id: s.id as string, x: b.x, y: b.y, w: b.w, h: b.h }] : [];
+      return b ? [{ id: s.id as string, x: b.x, y: b.y, w: b.w, h: b.h, ...loopField(editor, s) }] : [];
     });
   // A left-out member is withheld (and counted as such), like anything else around the ask. It is
   // dropped before the cap, so it neither takes a shareable member's slot nor counts as more.
