@@ -788,6 +788,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 154. **A pen mark given with an ask says what it is drawn over.** (Filed by build-A, seen in #204's before run.) An ask gives any object right beside its card, in its group or in its frame, but a pen stroke has no words, so the agent reads `"(Draw, no text)"`. The person who circled one option or scribbled over a line before asking has said something the agent cannot see. Done when a pen stroke given by an ask (targets, cluster, frame objects, history) reads as the person's pen mark over the objects it is drawn over, by the same rule the feedback queue uses for ink (`inkTargets`), naming at most three and counting the rest, never naming what is hidden or left out, and saying so when it is drawn over nothing; a pure, failing-first unit test, and a browser check (fails on int, passes after).
 
 ## Claims
+- 152 (agent-usability task for drawn-loop groups, build-B) | claude/sprint-loop-group-task | 2026-11-29T01:41Z
 - 154 (a pen mark says what it is drawn over) | claude/sprint-ink-text | 2026-11-29T01:43Z
 
 ## Done
