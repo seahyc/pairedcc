@@ -115,3 +115,18 @@ describe("the overview (O) draws a loop's group as its own box", () => {
     expect(groups.find((g) => g.label === "Team")!.open).toBe(2);
   });
 });
+
+// Item 155 (b): an ask says when its group is a loop the person drew, so an agent can tell that
+// "these" means what is circled and not only what lies near.
+describe("an ask's group names the loop that made it", () => {
+  it("gives the loop's id with the members when the card is inside a loop", () => {
+    const got = clusterAround([...row(), round3(), box("ask", 220, 108, 200, 36)], "ask");
+    expect(got.loop).toBe("loop");
+    expect(got.members.map((m) => m.id).sort()).toEqual(["a", "b", "c"]);
+  });
+  it("gives no loop for a group made by nearness alone", () => {
+    const got = clusterAround([...row(), box("ask", 220, 120, 200, 60)], "ask");
+    expect(got.members.length).toBeGreaterThan(0);
+    expect(got.loop).toBeUndefined();
+  });
+});
