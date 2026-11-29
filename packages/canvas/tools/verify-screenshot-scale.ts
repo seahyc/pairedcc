@@ -1,4 +1,4 @@
-// Browser check for item 166 (a): a screenshot of a few objects is drawn at their own size, not
+// Browser check for item 168 (a): a screenshot of a few objects is drawn at their own size, not
 // shrunk to fit the whole page. One 240 px card renders about 290 px wide (24 px padding each
 // side) on a fresh board, and must still do so once another card sits 12,000 px away; a
 // screenshot of the whole page still fits within 1,600 px. Starts its own dev server (port 5238)
