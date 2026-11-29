@@ -283,16 +283,16 @@ Last updated 2026-11-28T12:52Z by the review lane. Branch: `claude/sprint-int`.
 | e2e | 1 passed; needs Postgres and Redis, which `pnpm eval:canvas` now starts itself when they are installed |
 
 <!-- scorecard:start -->
-Scorecard from `pnpm eval:canvas` at 2026-11-28T01:45Z on `8cabe62`:
+Scorecard from `pnpm eval:canvas` at 2026-11-29T02:18Z on `3b26ed2`:
 
 | Measure | Target | Result | Status |
 |---|---|---|---|
 | Acceptance scenario | every step passes | 10/10 steps | pass |
 | Ask loop | every step passes | 5/5 steps | pass |
-| Agent usability | ≥90% of ≥20 tasks | 32/32 (100%), median 2 tool calls | pass |
+| Agent usability | ≥90% of ≥20 tasks | 35/35 (100%), median 2 tool calls | pass |
 | Safety of shared edits | 0 human edits lost | 0 lost; 11/11 races pass | pass |
 | Persistence | identical in a clean profile | identical | pass |
-| Performance | reported, not worse | 1k: load 919 ms, pan 16.6 ms/frame; 10k: load 6377 ms, pan 45.5 ms/frame | reported |
+| Performance | reported, not worse | 1k: load 963 ms, pan 16.7 ms/frame; 10k: load 5067 ms, pan 40.8 ms/frame | reported |
 | Existing product | green | build passes; tests: all packages pass | pass |
 <!-- scorecard:end -->
 
