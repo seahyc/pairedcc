@@ -336,7 +336,7 @@ The response is `{ "id": "transport request ID", "ok": true, "result": ... }`. F
 | `select` | `ids` |
 | `focus` | Optional `ids`; fits the selected objects or current page |
 | `page` | `name`; creates and switches to a new page |
-| `screenshot` | Optional `ids`; renders PNG data |
+| `screenshot` | Optional `ids`; renders PNG data: the objects asked for at their own size (up to 1,600 px wide), or the whole page scaled to about 1,600 px |
 | `scene` | `nodes` with unique keys, optional frame parentKey; optional connections between keys; optional `place: true` to put the whole scene in a clear spot in view (the result's `placed` says where). Each node is `{ key, parentKey?, shape }`, where `shape` is what `create` (or `image`, with `kind: "image"`) takes, `x` and `y` required; a frame's title is its `name`, and a child's `x`/`y` are measured from its frame's top-left corner. Example: `{ "name": "Next", "place": true, "nodes": [{ "key": "f", "shape": { "kind": "frame", "x": 0, "y": 0, "width": 560, "height": 220, "name": "Next" } }, { "key": "p", "parentKey": "f", "shape": { "kind": "note", "x": 30, "y": 60, "text": "Pilot" } }] }` |
 | `arrange` | Guarded objects, `layout` (row/column/grid), optional page-space x/y (both or neither; neither arranges in place, from the top-left corner of the box round all of them, not the first object's spot), optional gap/columns. The result's `covers` lists objects the arranged ones now lie over (absent when they cover nothing): move them clear or arrange elsewhere |
 | `duplicate` | Guarded objects, optional offsetX/offsetY |
