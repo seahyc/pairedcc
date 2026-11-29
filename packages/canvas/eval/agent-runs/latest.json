@@ -247,5 +247,16 @@
       "toolCalls": 3,
       "seconds": 23
     }
+  ],
+  "note": "Full attempt on all 35 tasks (item 156), on code holding #204, #207 and #209 merged with claude/sprint-int.",
+  "friction": [
+    "26: canvas_annotate side: beside took the nearest clear spot to the right, which put the note right of a different card, so it read as belonging to that card; no way to ask for beside-or-under, or never past another object. Moved it by hand.",
+    "35: a card inside the loop came only as a beside: true target, not in cluster; AGENT_API does not say a loop member can be given as a target and left out of cluster, so the agent read the overview to confirm it was inside the loop.",
+    "33: clusterMore: 2 says members are withheld but not which; no direct way to fetch the rest of an ask's cluster (used canvas_overview and matched ids).",
+    "23: the prompt said comment, the queue item had an ask field; canvas_answer was right (and resolved it), but comment versus ask made the agent stop and check.",
+    "06: whether canvas_reply or an annotate Done: note counts as next to the picked option was a judgement call.",
+    "19, 09: canvas_image and canvas_scene frames need x/y, unlike canvas_create, so the agent placed them at 0,0 without knowing the page was empty.",
+    "02, 08: canvas_arrange needs page x/y; no option to arrange in place at the group's current top-left.",
+    "15: canvas_cell takes column by name, which AGENT_API does not say (guessed right)."
   ]
 }
