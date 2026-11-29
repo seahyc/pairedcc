@@ -56,7 +56,7 @@ export const toolDefs: ToolDef[] = [
     name: "canvas_scene",
     op: "scene",
     description:
-      "Compose a whole editable scene in one undoable operation. Name nodes with keys, nest children under frame parentKey (coordinates local to the frame), and connect keys. Nodes can be native shapes or images. Node x/y are page coordinates; pass place: true to lay the scene out with them and put it, as one block, beside the person's selection or in the middle of their view, clear of everything. Returns key-to-object mapping with revisions. Invalid scenes leave no partial objects. Use this for research maps, comparison boards and visual explanations.",
+      "Compose a whole editable scene in one undoable operation. Name nodes with keys, nest children under frame parentKey (coordinates local to the frame), and connect keys. Nodes can be native shapes or images. Node x/y are page coordinates; pass place: true to lay the scene out with them and put it, as one block, beside the person's selection or in the middle of their view, clear of everything. Returns key-to-object mapping with revisions. Invalid scenes leave no partial objects. Use this for research maps, comparison boards and visual explanations. With place: true the result's `placed` says where the scene went ('right of the person's selection', or 'in the person's view').",
     input: sceneInput.shape,
     output: "json",
   },
@@ -64,7 +64,7 @@ export const toolDefs: ToolDef[] = [
     name: "canvas_arrange",
     op: "arrange",
     description:
-      "Arrange existing objects as a row, column or grid using actual page bounds. Input order determines placement. x/y is the page-space top-left; leave both out to arrange the objects where they are, from their current top-left corner. gap and columns control spacing. Requires every current revision; any stale or locked object rejects the entire operation. Select a frame or its children, never both.",
+      "Arrange existing objects as a row, column or grid using actual page bounds. Input order determines placement. x/y is the page-space top-left; leave both out to arrange the objects where they are, from their current top-left corner. gap and columns control spacing. Requires every current revision; any stale or locked object rejects the entire operation. Select a frame or its children, never both. The result's `covers` lists objects the arranged ones now lie over (absent when they cover nothing).",
     input: arrangeInput.shape,
     output: "json",
   },
@@ -115,7 +115,7 @@ export const toolDefs: ToolDef[] = [
     name: "canvas_create",
     op: "create",
     description:
-      "Create a frame, rectangle, ellipse, text or note at canvas coordinates, or leave out x and y to put it beside the person's selection (or in the middle of their view) clear of everything. Preserve alternatives instead of overwriting them. Notes take a style: note (default casual card), heading (large title, no card), quote (serif italic, for excerpts from a source; include the source) or code (monospace, for numbers, data and code).",
+      "Create a frame, rectangle, ellipse, text or note at canvas coordinates, or leave out x and y to put it beside the person's selection (or in the middle of their view) clear of everything. Preserve alternatives instead of overwriting them. Notes take a style: note (default casual card), heading (large title, no card), quote (serif italic, for excerpts from a source; include the source) or code (monospace, for numbers, data and code). Without x/y the result's `placed` says where it went ('right of the person's selection', or 'in the person's view').",
     input: createInput.shape,
     output: "json",
   },
@@ -131,7 +131,7 @@ export const toolDefs: ToolDef[] = [
     name: "canvas_image",
     op: "image",
     description:
-      "Place an image or animated GIF as an editable canvas object. Supply base64 data URL, width and height (its size on the board, not scaled for you: keep the aspect ratio and at most 600 on the longest side), optional original source URL and a short caption (shown under the image with ✦, e.g. 'B · Catch: the hand grabs the shot (rough)'). Leave out x and y to put it, with its caption, beside the person's selection or in the middle of their view, clear of everything. The result adds `captionId`, the caption card, which you move or remove separately. This tool does not generate images.",
+      "Place an image or animated GIF as an editable canvas object. Supply base64 data URL, width and height (its size on the board, not scaled for you: keep the aspect ratio and at most 600 on the longest side), optional original source URL and a short caption (shown under the image with ✦, e.g. 'B · Catch: the hand grabs the shot (rough)'). Leave out x and y to put it, with its caption, beside the person's selection or in the middle of their view, clear of everything. The result adds `captionId`, the caption card, which you move or remove separately. This tool does not generate images. Without x/y the result's `placed` says where it went ('right of the person's selection', or 'in the person's view').",
     input: imageInput.shape,
     output: "json",
   },
@@ -146,7 +146,7 @@ export const toolDefs: ToolDef[] = [
     name: "canvas_annotate",
     op: "annotate",
     description:
-      "Attach a note to a specific object with a connected arrow: your read-back, critique, questions or 'Done' report. It does not close the mark it answers: canvas_resolve that. Rendered as agent work (lavender, ✦) and attributed to you. Humans add pink handwritten feedback through the toolbar. Without x/y it goes under the object (side: beside puts it to the right instead, never past the next card along), or the nearest clear spot when that is taken, never covering anything, on a card as wide as the note needs.",
+      "Attach a note to a specific object with a connected arrow: your read-back, critique, questions or 'Done' report. It does not close the mark it answers: canvas_resolve that. Rendered as agent work (lavender, ✦) and attributed to you. Humans add pink handwritten feedback through the toolbar. Without x/y it goes under the object (side: beside puts it to the right instead, never past the next card along), or the nearest clear spot when that is taken, never covering anything, on a card as wide as the note needs. The result's `placed` says where the note went relative to the object (under, right of, above or left of).",
     // Authorship is never the caller's to set: the canvas attributes the note to the agent.
     input: annotationInput.omit({ author: true }).shape,
     output: "json",
