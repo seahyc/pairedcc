@@ -329,12 +329,12 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
     (`tsx eval/agent-tasks.ts attempt`), with board evidence kept for any failure, and task 14's
     check is either confirmed or corrected with the reason given.
 
-33. **Agent tools never offer authorship.** `canvas_annotate` advertised an `author` field
+33. (Merged: #44; see Done.) **Agent tools never offer authorship.** `canvas_annotate` advertised an `author` field
     defaulting to "Human" (found by the agent-usability attempt, PR #24). The canvas ignores it and
     attributes the note to the caller, but the schema invites an agent to claim the person's voice.
     Done when no agent-facing tool schema has an authorship field, checked by a test.
 
-35. **Annotation arrows follow their note.** After an agent or the person moves an annotation, its
+35. (Merged: #48; see Done.) **Annotation arrows follow their note.** After an agent or the person moves an annotation, its
     arrow keeps the anchor sides chosen when it was made and takes an odd route (reported by the
     agent-usability attempt, PR #24). Done when moving either end re-routes the arrow to the facing
     sides, shown by before/after screenshots and a check of the binding anchors.
@@ -344,7 +344,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
     implemented section with its PR number, no "not built" claim contradicts the code, and
     `principles.md`'s "Not done" list matches the code.
 
-37. **`read` reports a card's style.** Agents create notes with `style` (note, heading, quote,
+37. (Merged: #51; see Done.) **`read` reports a card's style.** Agents create notes with `style` (note, heading, quote,
     code) but `read` shows it only as `props.tone`, so checking it took a `canvas_get` (PR #24
     attempt). Done when `read` and `get` report `style` on cards, documented and tested.
 39. (Done by #57, merged: tasks 22 answer-ask, 23 reply-in-thread, 24 converge.) **Agent-usability tasks for features merged after #24.** The 21 tasks predate the Ask loop
@@ -352,7 +352,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
     a passing self-test (check fails on setup, passes after the reference solution), written by a
     lane that did not build them, and the scorecard's task count reflects them.
 
-40. **Say which tool answers feedback.** The PR #24 agent could not tell whether to answer the
+40. (Merged: #53; see Done.) **Say which tool answers feedback.** The PR #24 agent could not tell whether to answer the
     person's comment with `canvas_reply` or `canvas_annotate`. Done when the tool descriptions and
     AGENT_API say which to use, checked by a test.
 41. (#56 merged.) **The scorecard measures the Ask loop.** The calm canvas's core loop (write, select, Ask, see
