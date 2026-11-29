@@ -15,6 +15,8 @@ import { hiddenFromAgents } from "./fold";
 import { reviewDate } from "./learning/recall";
 import { unclipFromFrame } from "./frame-edge";
 import { clusterAround, relation } from "./arrangement";
+import { arrangementLine, checkArrangement } from "./regroup";
+import { prototypeEnabled } from "./prototype-flags";
 import { groupName } from "./overview";
 import { chartText, datasetText, staleReason } from "./data/model";
 import { staleness, type ChartShape, type DatasetShape } from "./data/shapes";
@@ -524,7 +526,13 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
     .filter((s) => s.meta.replyTo === shape.id)
     .flatMap((s) => editor.getShapePageBounds(s) ?? []);
   const bottom = Math.max(anchor.maxY, ...earlier.map((b) => b.maxY));
-  const texts = answerTexts(input);
+  // A proposed arrangement (item 153) is a prototype: refused unless the tab has it on, and every
+  // object it names must be one picking may move.
+  if (input.arrangements) {
+    if (!prototypeEnabled("regroup")) throw new Error("arrangements on canvas_answer are part of the regroup prototype, which is off in this tab. Nothing was changed. Answer without them, or the person can turn it on by opening the canvas with ?prototype=regroup.");
+    for (const groups of input.arrangements) checkArrangement(editor, groups, pageId);
+  }
+  const texts = answerTexts(input).map((text, i) => (input.arrangements ? `${text}\n${arrangementLine(input.arrangements[i])}` : text));
   // The room the person's window has beside the canvas chrome, so no answer lands off screen.
   const available = (editor.getViewportScreenBounds().w - ANSWER_CHROME) / editor.getZoomLevel();
   const layout = answerLayout({ x: anchor.x, y: bottom }, texts, available);
@@ -585,6 +593,7 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
         answeredAt,
         ...(input.alternatives ? { option: "ABCD"[i] } : {}),
         ...(input.alternatives && input.dimensions ? { dimensions: input.dimensions } : {}),
+        ...(input.arrangements ? { arrangement: { by: actor, groups: input.arrangements[i] } } : {}),
       }, pageId);
       if (input.alternatives && input.dimensions) {
         const card = editor.getShape(id as TLShapeId)!;
