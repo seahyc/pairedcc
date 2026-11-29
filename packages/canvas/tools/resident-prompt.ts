@@ -20,7 +20,7 @@ Reply with one JSON object and nothing else:
 {"read":"<what you read, under 12 words, e.g. 'your card on pricing and the frame Pricing'>","kind":"answer"|"alternatives"|"question","text":"<for answer or question>","alternatives":["<for alternatives>"],"dimensions":["<with alternatives: what they differ on>"],"values":[["<option A's value on each dimension>"],["<option B's>"]]}`;
 
 type Mark = "picked" | "rejected";
-type Given = { id: string; type: string; author: string; text: string; mark?: Mark; review?: string; inside?: Given[]; insideMore?: number; relation?: string };
+type Given = { id: string; type: string; author: string; text: string; mark?: Mark; review?: string; inside?: Given[]; insideMore?: number; relation?: string; beside?: boolean };
 export type AskForPrompt = {
   question: string;
   targets: Given[];
@@ -36,6 +36,8 @@ export type AskForPrompt = {
   /** The rest of the group the card sits in, each with where it sits relative to the card. */
   cluster?: (Given & { relation: string })[];
   clusterMore?: number;
+  /** The loop the person drew round the card and its group, when a loop made the group. */
+  loop?: string;
 };
 
 // Imported material is neither the person's writing nor an agent's: it is the source being judged.
@@ -61,7 +63,8 @@ export function buildPrompt(ask: AskForPrompt) {
   for (const t of ask.targets) {
     if (!t.inside) {
       const where = t.relation ? `, ${t.relation === "overlapping" ? "overlapping it" : `${t.relation} it`}` : "";
-      lines.push(`- ${t.type} written by ${who(t.author)}${judged(t.mark)}${reviewed(t)}${where}: """${t.text}"""`);
+      const near = t.beside ? " (not selected; it sits right beside what they wrote)" : "";
+      lines.push(`- ${t.type} written by ${who(t.author)}${judged(t.mark)}${reviewed(t)}${where}${near}: """${t.text}"""`);
       continue;
     }
     // A selected frame is what the person put together: the ask is about everything in it.
@@ -79,7 +82,8 @@ export function buildPrompt(ask: AskForPrompt) {
     if (ask.pinnedMore) lines.push(`- and ${ask.pinnedMore} more not shown`);
   }
   if (ask.cluster?.length) {
-    lines.push("", `In the same group as what the person wrote (they put these together${ask.group ? `; the group reads as "${ask.group}"` : ""}):`);
+    const reads = ask.group ? `; the group reads as "${ask.group}"` : "";
+    lines.push("", ask.loop ? `Inside the loop the person drew round what they wrote (they circled these together${reads}):` : `In the same group as what the person wrote (they put these together${reads}):`);
     for (const o of ask.cluster) lines.push(`- ${o.type} by ${who(o.author)}${judged(o.mark)}${reviewed(o)}, ${o.relation === "overlapping" ? "overlapping it" : `${o.relation} it`}: """${o.text}"""`);
     if (ask.clusterMore) lines.push(`- and ${ask.clusterMore} more in the group, not shown`);
   }

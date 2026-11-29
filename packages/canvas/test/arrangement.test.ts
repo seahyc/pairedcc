@@ -133,3 +133,29 @@ describe("what the question is about says where it sits", () => {
     expect(prompt).toContain('- card written by the person: """No relation known"""');
   });
 });
+
+// Item 155: the agent is told when the group is a loop the person drew, and which targets were
+// not selected but sat right beside the card.
+describe("the resident agent is told what was circled and what was only beside", () => {
+  it("says the group is what the person circled when a loop made it", () => {
+    const prompt = buildPrompt({
+      question: "Which of these first?",
+      targets: [],
+      loop: "shape:loop",
+      cluster: [{ id: "a", type: "card", author: "Human", text: "Landing page", relation: "above" }],
+    });
+    expect(prompt).toContain("Inside the loop the person drew round what they wrote (they circled these together):");
+    expect(prompt).not.toContain("In the same group as");
+  });
+  it("says a target sat beside the card when the person did not select it", () => {
+    const prompt = buildPrompt({
+      question: "Which first?",
+      targets: [
+        { id: "a", type: "card", author: "Human", text: "Price survey", relation: "above", beside: true },
+        { id: "b", type: "card", author: "Human", text: "Chosen one", relation: "left of" },
+      ],
+    });
+    expect(prompt).toContain('- card written by the person, above it (not selected; it sits right beside what they wrote): """Price survey"""');
+    expect(prompt).toContain('- card written by the person, left of it: """Chosen one"""');
+  });
+});

@@ -36,6 +36,8 @@ const askMeta = z.object({
   read: z.string().optional(),
   /** The words sent, when the ask is the person's own card: an edit after that is a new ask. */
   sent: z.string().optional(),
+  /** Targets the person did not select but that sat right beside their card when it was sent (item 155). */
+  beside: z.array(z.string()).optional(),
 });
 export type AskMeta = z.infer<typeof askMeta>;
 
@@ -105,7 +107,8 @@ export function askDirect(editor: Editor, hostId: string, otherIds: string[] = [
   // A card that already points at something (an ask written beside an answer) keeps its targets.
   const kept = targetsOf(host).flatMap((id) => editor.getShape(id as TLShapeId) ?? []);
   const skip = new Set<string>([host.id, ...others.map((s) => s.id), ...kept.map((s) => s.id)]);
-  const targets = [...new Map([...kept, ...others, ...beside(editor, host, skip)].map((t) => [t.id, t])).values()];
+  const near = beside(editor, host, skip);
+  const targets = [...new Map([...kept, ...others, ...near].map((t) => [t.id, t])).values()];
   const around = frameOf(editor, host);
   // A question card across the frame's edge would be cut off by it; it is lifted onto the page
   // where it is (the frame it sat in is still given as its context).
@@ -117,6 +120,7 @@ export function askDirect(editor: Editor, hostId: string, otherIds: string[] = [
     contextIds: [...targets.map((t) => t.id), ...(frame ? [frame.id] : [])],
     askedAt: Date.now(),
     sent: question,
+    ...(near.length ? { beside: near.map((t) => t.id) } : {}),
   };
   editor.run(
     () => editor.updateShape({ id: host.id, type: host.type, meta: { ...host.meta, targetIds: targets.map((t) => t.id), ask } }),
@@ -346,7 +350,7 @@ function groupOf(editor: Editor, host: TLShape, skip: ReadonlySet<string>, keep:
   const name = whole.length ? groupName(editor, named) : undefined;
   // Whether the pile has words of its own to be named by, or only a placeholder ("Untitled", "2 things").
   const hasWords = named.some((s) => !askOf(s) && textOf(s));
-  return { members, more: found.more, hasWords, ...(name ? { name } : {}) };
+  return { members, more: found.more, hasWords, ...(name ? { name } : {}), ...(found.loop ? { loop: found.loop } : {}) };
 }
 
 /** Where a target sits relative to the ask's card, in words, when both are on the board and apart from each other. */
@@ -375,7 +379,9 @@ export function describeAsk(editor: Editor, shape: TLShape) {
   const frame = around && keep([around]).length ? around : undefined;
   const skip = new Set<string>([shape.id, ...targets.map((t) => t.id)]);
   const givenTargets = targets.map((t) => {
-    if (t.type !== "frame") return { ...given(editor, t, 2000, keep), ...whereFrom(editor, t, shape) };
+    // A target the person did not select, given because it sat right beside their card, says so.
+    const near = ask.beside?.includes(t.id) ? { beside: true as const } : {};
+    if (t.type !== "frame") return { ...given(editor, t, 2000, keep), ...whereFrom(editor, t, shape), ...near };
     const held = inside(editor, t, skip, keep);
     return { ...given(editor, t, 2000, keep), inside: held.inside, ...(held.more ? { insideMore: held.more } : {}) };
   });
@@ -393,7 +399,7 @@ export function describeAsk(editor: Editor, shape: TLShape) {
   // repeated. Only what was sent: a frame past its twelve-object cap still gives the rest as the group.
   const group = editor.getShapePageBounds(shape)
     ? groupOf(editor, shape, new Set([...skip, ...frameObjects.map((s) => s.id)]), keep)
-    : { members: [], more: 0, hasWords: false };
+    : { members: [], more: 0, hasWords: false, loop: undefined };
   // A card with no named group of its own around it still sits in its frame's: the one it is in, or
   // the one it was lifted out of so the frame would not cut it off (item 132). Named as O names a frame.
   // A pile with words names the group; otherwise the card's own frame does, and only then a placeholder.
@@ -427,6 +433,8 @@ export function describeAsk(editor: Editor, shape: TLShape) {
         }
       : {}),
     ...(group.members.length ? { cluster: group.members, ...(group.more ? { clusterMore: group.more } : {}) } : {}),
+    // The loop the person drew round the card and its group: "these" means what it holds.
+    ...(group.loop ? { loop: group.loop } : {}),
     // What the group the card sits in is called, even when everything in it is already a target.
     ...(groupCalled ? { group: groupCalled } : {}),
     // Counted once the parts above are built: how many objects the person kept out of this ask.

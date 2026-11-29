@@ -113,6 +113,7 @@ const CHECKS = [
   { name: 'overview-pick-review', file: 'verify-overview-pick-review.ts', args: () => [] },
   { name: 'ask-inside-group', file: 'verify-ask-inside-group.ts', args: (d) => [d] },
   { name: 'loop-group', file: 'verify-loop-group.ts', args: (d) => [d] },
+  { name: 'loop-friction', file: 'verify-loop-friction.ts', args: (d) => [d] },
   { name: 'person-note', file: 'verify-person-note.ts', args: (d) => [d] },
   { name: 'agent-friction-3', file: 'verify-agent-friction-3.ts', args: () => [] },
   { name: 'ask-queue', file: 'verify-ask-queue.mjs', args: (d) => [d] },
