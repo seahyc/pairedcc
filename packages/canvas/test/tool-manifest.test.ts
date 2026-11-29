@@ -58,7 +58,9 @@ describe("prototype tool switch", () => {
     expect(props(false)).not.toContain("arrangements");
     expect(answer(false).description).not.toMatch(/arrangements|prototype/i);
     expect(answer(false).description).toMatch(/^Answer an ask on the board[^]*the result's `queue` says which/);
-    expect(JSON.stringify(toolManifest(false))).not.toMatch(/arrangement|prototype=regroup/i);
+    // The rule that holds on every board stays when the prototype sentence goes.
+    expect(answer(false).description).toContain("You never move the human's objects.");
+    expect(JSON.stringify(toolManifest(false))).not.toMatch(/\barrangements\b|prototype=regroup/i);
   });
 
   it("names prototype fields and sentences that exist, so stripping them cannot silently miss", () => {
