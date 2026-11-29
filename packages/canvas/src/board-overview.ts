@@ -55,10 +55,15 @@ const clip = (text: string, max = 48) => {
   return one.length > max ? `${one.slice(0, max - 1)}…` : one;
 };
 
-/** A group's label: a frame's name; else its heading; else its first words in reading order, passing over asks. */
-export function groupLabel(members: OverviewItem[]) {
+/**
+ * A group's label: a frame's name; else the card written on its loop's line (`nameId`, item 157);
+ * else its heading; else its first words in reading order, passing over asks.
+ */
+export function groupLabel(members: OverviewItem[], nameId?: string) {
   const frame = members.find((m) => m.frame !== undefined);
   if (frame) return clip(frame.frame || "Frame");
+  const name = nameId === undefined ? undefined : members.find((m) => m.id === nameId && m.text.trim());
+  if (name) return clip(name.text);
   const ordered = [...members].sort((a, b) => a.y - b.y || a.x - b.x);
   const said = (m: OverviewItem) => Boolean(m.text.trim());
   const named = ordered.find((m) => !m.ask && m.heading && said(m)) ?? ordered.find((m) => !m.ask && said(m)) ?? ordered.find(said);
@@ -75,12 +80,12 @@ export function boardGroups(items: OverviewItem[], limit = OVERVIEW_LIMIT): { gr
   const byId = new Map(items.map((i) => [i.id, i]));
   const piles = clusters(loose, 60, Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER);
   const grouped = new Set(piles.flatMap((p) => p.ids));
-  const memberSets = [
-    ...frames.map((f) => [f, ...lifted.filter((l) => l.within === f.id)]),
-    ...piles.map((p) => p.ids.map((id) => byId.get(id)!)),
-    ...loose.filter((i) => !grouped.has(i.id)).map((i) => [i]),
+  const memberSets: { members: OverviewItem[]; name?: string }[] = [
+    ...frames.map((f) => ({ members: [f, ...lifted.filter((l) => l.within === f.id)] })),
+    ...piles.map((p) => ({ members: p.ids.map((id) => byId.get(id)!), name: p.name })),
+    ...loose.filter((i) => !grouped.has(i.id)).map((i) => ({ members: [i] })),
   ];
-  const groups = memberSets.map((members): OverviewGroup => {
+  const groups = memberSets.map(({ members, name }): OverviewGroup => {
     const x = Math.min(...members.map((m) => m.x)), y = Math.min(...members.map((m) => m.y));
     const w = Math.max(...members.map((m) => m.x + m.w)) - x, h = Math.max(...members.map((m) => m.y + m.h)) - y;
     let open = 0, settled = 0;
@@ -93,7 +98,7 @@ export function boardGroups(items: OverviewItem[], limit = OVERVIEW_LIMIT): { gr
       if (m.settled) settled++;
       else open++;
     }
-    return { id: members[0].id, label: groupLabel(members), bounds: { x, y, w, h }, count: members.length, open, settled };
+    return { id: members[0].id, label: groupLabel(members, name), bounds: { x, y, w, h }, count: members.length, open, settled };
   });
   // Largest first (by thoughts, then objects), then left to right, so the cut keeps what matters.
   groups.sort((a, b) => b.open + b.settled - (a.open + a.settled) || b.count - a.count || a.bounds.x - b.bounds.x);
