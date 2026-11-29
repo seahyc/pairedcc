@@ -85,6 +85,7 @@ const CHECKS = [
   { name: 'arrow-clear', file: 'verify-arrow-clear.mjs', args: (d) => [d] },
   { name: 'calm-pages', file: 'verify-calm-pages.mjs', args: (d) => [d] },
   { name: 'note-beside', file: 'verify-note-beside.mjs', args: (d) => [d] },
+  { name: 'ask-friction-150', file: 'verify-ask-friction-150.mjs', args: (d) => [d] },
   { name: 'plain-runs', file: 'verify-plain-runs.mjs', args: (d) => [d] },
   { name: 'feedback-edited', file: 'verify-feedback-edited.mjs', args: (d) => [d] },
   { name: 'overview-review', file: 'verify-overview-review.mjs', args: (d) => [d] },
