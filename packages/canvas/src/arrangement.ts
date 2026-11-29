@@ -50,8 +50,10 @@ export function clusterAround(
   const mine = all.find((c) => c.ids.includes(hostId)) ?? enclosing(all, host);
   if (!mine) return { members: [], more: 0 };
   const byId = new Map(items.map((i) => [i.id, i]));
+  const strokes = new Set(all.flatMap((c) => (c.loop ? [c.loop] : [])));
   const sorted = mine.ids
-    .filter((id) => id !== hostId && !skip.has(id))
+    // A loop the person drew is what made the group, not something in it to be given.
+    .filter((id) => id !== hostId && !skip.has(id) && !strokes.has(id))
     .map((id) => byId.get(id)!)
     .sort((a, b) => distance(a, host) - distance(b, host) || a.x - b.x || a.y - b.y);
   const allowed = new Set(keep(sorted.map((o) => o.id)));
