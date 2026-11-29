@@ -57,7 +57,7 @@ const frameName = (t: Given) => t.text.replace(/^\((.*), no text\)$/, "$1");
 
 /**
  * The whole context for one ask. Nothing else is sent. `attached` lists the ids of the images whose
- * pictures go with it, in order (item 165); each is named where it is given, so the model knows
+ * pictures go with it, in order (item 167); each is named where it is given, so the model knows
  * which picture is which.
  */
 export function buildPrompt(ask: AskForPrompt, attached: readonly string[] = []) {

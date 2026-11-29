@@ -8,7 +8,7 @@
 // It uses the same HTTP operations as any external agent (asks/wait, ask_status, answer),
 // so nothing here is special-cased in the canvas. The model sees only what the ask shows
 // as its context: the question, the selected objects and the frame they sit in, and the
-// pictures of up to three images the ask gives (item 165), fetched with `get`.
+// pictures of up to three images the ask gives (item 167), fetched with `get`.
 //
 //   PAIRED_URL           canvas server (default http://localhost:5183). Anything but loopback
 //                        must be https and needs the server's resident secret.
@@ -117,7 +117,7 @@ function askClaude(prompt: string, images: readonly ImageBlock[] = []) {
 }
 
 /**
- * The pictures of the images the ask gives that the model can read (item 165). An image that
+ * The pictures of the images the ask gives that the model can read (item 167). An image that
  * cannot be fetched, or is in a format or size the model does not take, is given by its
  * description alone, as before.
  */
