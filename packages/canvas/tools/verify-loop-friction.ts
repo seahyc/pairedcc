@@ -66,6 +66,23 @@ try {
   await ev("(p, e) => void e.selectNone()");
   await page.screenshot({ path: `${out}/loop-friction-ask.png` });
 
+  // The person rewrites the question and sends it again: what only sat beside it still says so.
+  const resend = async (text: string) => {
+    await ev("(p, e, a) => { const s = e.getShape(a.id); e.updateShape({ id: a.id, type: s.type, props: { richText: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: a.text }] }] } } }); }", { id: ask, text });
+    await ev("(p, e, ids) => void p.select(ids)", [ask, budget]);
+    await page.waitForTimeout(200);
+    await page.keyboard.press("ControlOrMeta+Enter");
+    return until(async () => { const a = (await agent.call("canvas_asks", { state: "all" })).asks.find((x: any) => x.id === ask); return a?.question === text ? a : undefined; }, "the resent ask");
+  };
+  const again: any = await resend("Which of these is quickest to run?");
+  const ta = (again.targets ?? []).find((x: any) => x.id === ids[1]);
+  check("(a) sent again after an edit, the card beside still says beside: true", ta?.beside === true, ta);
+  // The person leaves the loop out of their asks: its ID is not given either.
+  await ev("(p, e, id) => { const s = e.getShape(id); e.updateShape({ id, type: s.type, meta: { ...s.meta, leftOut: true } }); }", loops[0]);
+  const third: any = await resend("Which of these is quickest to start?");
+  check("(b) a loop the person left out is not named", third.loop === undefined, { loop: third.loop });
+  await ev("(p, e, id) => { const s = e.getShape(id); const m = { ...s.meta }; delete m.leftOut; e.store.update(id, (r) => ({ ...r, meta: m })); }", loops[0]);
+
   // A question in the pile outside the loop: a group by nearness, so no loop.
   const other = await note("Which of these two?");
   const fakeDoor: any = await ev("(p, e, id) => e.getShapePageBounds(id).maxY", ids[3]);

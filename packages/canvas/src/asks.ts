@@ -111,6 +111,10 @@ export function askDirect(editor: Editor, hostId: string, otherIds: string[] = [
   const skip = new Set<string>([host.id, ...others.map((s) => s.id), ...kept.map((s) => s.id)]);
   const near = beside(editor, host, skip);
   const targets = [...new Map([...kept, ...others, ...near].map((t) => [t.id, t])).values()];
+  // Sent again after an edit, a card keeps its earlier targets: those that only sat beside it then
+  // still only sit beside it, unless the person has now selected them.
+  const wasBeside = new Set(earlier?.beside ?? []);
+  const besideIds = [...near.map((t) => t.id), ...kept.filter((t) => wasBeside.has(t.id) && !others.some((o) => o.id === t.id)).map((t) => t.id)];
   const around = frameOf(editor, host);
   // A question card across the frame's edge would be cut off by it; it is lifted onto the page
   // where it is (the frame it sat in is still given as its context).
@@ -122,7 +126,7 @@ export function askDirect(editor: Editor, hostId: string, otherIds: string[] = [
     contextIds: [...targets.map((t) => t.id), ...(frame ? [frame.id] : [])],
     askedAt: Date.now(),
     sent: question,
-    ...(near.length ? { beside: near.map((t) => t.id) } : {}),
+    ...(besideIds.length ? { beside: besideIds } : {}),
   };
   editor.run(
     () => editor.updateShape({ id: host.id, type: host.type, meta: { ...host.meta, targetIds: targets.map((t) => t.id), ask } }),
@@ -365,7 +369,10 @@ function groupOf(editor: Editor, host: TLShape, skip: ReadonlySet<string>, keep:
   const name = whole.length ? groupName(editor, named) : undefined;
   // Whether the pile has words of its own to be named by, or only a placeholder ("Untitled", "2 things").
   const hasWords = named.some((s) => !askOf(s) && textOf(s));
-  return { members, more: found.more, hasWords, ...(name ? { name } : {}), ...(found.loop ? { loop: found.loop } : {}) };
+  // A loop the person left out is not named (and, like the name, not counted as withheld).
+  const loopShape = found.loop ? editor.getShape(found.loop as TLShapeId) : undefined;
+  const loopShared = Boolean(loopShape && keepForAgent([loopShape], []).kept.length);
+  return { members, more: found.more, hasWords, ...(name ? { name } : {}), ...(loopShared ? { loop: found.loop } : {}) };
 }
 
 /** Where a target sits relative to the ask's card, in words, when both are on the board and apart from each other. */
