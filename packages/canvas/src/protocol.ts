@@ -3,7 +3,8 @@ import { z } from "zod";
 const shapeId = z.string().startsWith("shape:");
 const position = { x: z.number().finite(), y: z.number().finite() };
 export const imageInput = z.object({
-  ...position,
+  x: position.x.optional().describe("Left edge in canvas coordinates. Leave out x and y to place it (with its caption) beside the person's selection, or in the middle of their view, clear of everything."),
+  y: position.y.optional().describe("Top edge in canvas coordinates; give both x and y or neither."),
   src: z
     .string()
     .max(6_000_000)

@@ -114,6 +114,7 @@ const CHECKS = [
   { name: 'overview-pick-review', file: 'verify-overview-pick-review.ts', args: () => [] },
   { name: 'ask-inside-group', file: 'verify-ask-inside-group.ts', args: (d) => [d] },
   { name: 'loop-group', file: 'verify-loop-group.ts', args: (d) => [d] },
+  { name: 'place-without-xy', file: 'verify-place-without-xy.ts', args: (d) => [d] },
   { name: 'ink-text', file: 'verify-ink-text.ts', args: (d) => [d] },
   { name: 'regroup', file: 'verify-regroup.ts', args: (d) => [d] },
   { name: 'person-note', file: 'verify-person-note.ts', args: (d) => [d] },
