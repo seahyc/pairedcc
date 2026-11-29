@@ -11,7 +11,7 @@ import { toggleMark } from "./scratchbook";
 import { isLeftOut, isPinned, leftOutLabel, pinnedLabel, toggleLeftOut, togglePinned } from "./leave-out";
 import { toggleSettled } from "./settled";
 import { unclipFromFrame } from "./frame-edge";
-import { foldLine, foldedUndecided, isFoldedNow, threadFinished, toggleFold } from "./fold";
+import { foldChoice, foldLine, isFoldedNow, threadFinished, toggleFold } from "./fold";
 import { prototypeEnabled } from "./prototype-flags";
 import { TOUCH, keys } from "./keys";
 import { checkable, startCheck } from "./learning/check-ui";
@@ -99,7 +99,7 @@ export function AskLayer() {
         // A finished thread folded away is one line where its question was: nothing else is drawn.
         const finished = threadFinished(s.meta, answers.map((r) => r.meta));
         if (isFoldedNow(editor, s))
-          return [{ id: s.id, ask, tight: false, question: textOf(s), answers: 0, x: b.x, y: b.y, w: foldWidth(b, answers.flatMap((r) => editor.getShapePageBounds(r) ?? [])), given: "", outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(textOf(s), answers.map((r) => ({ text: textOf(r), meta: r.meta })), foldedUndecided(editor, s)) }];
+          return [{ id: s.id, ask, tight: false, question: textOf(s), answers: 0, x: b.x, y: b.y, w: foldWidth(b, answers.flatMap((r) => editor.getShapePageBounds(r) ?? [])), given: "", outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(textOf(s), answers.map((r) => ({ text: textOf(r), meta: r.meta })), !finished), unfolded: false }];
         const focused = selected.has(s.id) || answers.some((r) => selected.has(r.id)) || ask.state === "working";
         const view = focused || anyLeftOut || anyPinned ? describeAsk(editor, s) : undefined;
         const pinnedIds = view?.pinned?.map((p) => p.id) ?? [];
@@ -128,7 +128,7 @@ export function AskLayer() {
         // line no room for a second line: it keeps to one, and never runs over that card.
         const near = editor.getCurrentPageShapes().filter((o) => o.id !== s.id && o.type !== "arrow" && o.type !== "frame" && o.meta.replyTo !== s.id).flatMap((o) => editor.getShapePageBounds(o) ?? []);
         const tight = statusRoom(b, near, statusWidth(b.w)) < STATUS_ROOM;
-        return [{ id: s.id, ask, tight, question: textOf(s), answers: optionsInLatestRound(answers.map((r) => ({ answeredAt: typeof r.meta.answeredAt === "number" ? r.meta.answeredAt : undefined, at: typeof r.meta.createdAt === "number" ? r.meta.createdAt : undefined }))), x: b.x, y: b.maxY, w: b.w, given: givenWith(base, pins, kept), outlines, group, finished, fold: undefined as ReturnType<typeof foldLine> | undefined }];
+        return [{ id: s.id, ask, tight, question: textOf(s), answers: optionsInLatestRound(answers.map((r) => ({ answeredAt: typeof r.meta.answeredAt === "number" ? r.meta.answeredAt : undefined, at: typeof r.meta.createdAt === "number" ? r.meta.createdAt : undefined }))), x: b.x, y: b.maxY, w: b.w, given: givenWith(base, pins, kept), outlines, group, finished, fold: undefined as ReturnType<typeof foldLine> | undefined, unfolded: foldChoice(s.meta) === "open" && answers.length > 0 }];
       });
     },
     [editor],
@@ -219,7 +219,9 @@ export function AskLayer() {
                   {line.tone === "nobody" ? "Send again" : "Retry"}
                 </button>
               )}
-              {a.finished && (
+              {/* A thread the person unfolded can be folded again, finished or not, so unfolding never
+                  takes one of the four open places for good. */}
+              {(a.finished || a.unfolded) && (
                 <button
                   className="fold-button"
                   data-fold={a.id}

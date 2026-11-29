@@ -204,6 +204,20 @@ try {
   await p.waitForTimeout(400);
   s = await state();
   check('after a reload the same threads are open and folded', JSON.stringify(openAsks(s, all)) === beforeReload && s.lines.length === 8, `open: ${openAsks(s, all).join(', ')}`);
+
+  // 8. A thread the person unfolded can be folded again, though nothing in it is picked, so an
+  // unfold never keeps one of the four places for good.
+  const foldButton = p.locator(`[data-fold="${threads[0].ask}"]`);
+  check('an unfolded, undecided thread has Fold on its state line', (await foldButton.count()) === 1);
+  if (await foldButton.count()) await foldButton.click();
+  await p.waitForTimeout(400);
+  s = await state();
+  const refolded = s.lines.find((l) => l.id === threads[0].ask);
+  check('Fold puts it back to one line that says nothing is picked yet', s.hidden[threads[0].ask] && s.fold[threads[0].ask] === 'folded' && Boolean(refolded?.undecided) && refolded.text.includes('none picked yet'), refolded?.text);
+  await p.keyboard.press('Control+z');
+  await p.waitForTimeout(400);
+  s = await state();
+  check('one undo opens it again', !s.hidden[threads[0].ask] && s.fold[threads[0].ask] === 'open');
   check('no page errors', errs.length === 0, errs.join(' | '));
 } finally {
   await ctx.close();
