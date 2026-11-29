@@ -117,6 +117,7 @@ const CHECKS = [
   { name: 'place-without-xy', file: 'verify-place-without-xy.ts', args: (d) => [d] },
   { name: 'loop-name', file: 'verify-loop-name.ts', args: (d) => [d] },
   { name: 'ink-text', file: 'verify-ink-text.ts', args: (d) => [d] },
+  { name: 'suggest-languages', file: 'verify-suggest-languages.ts', args: (d) => [d] },
   { name: 'loop-friction', file: 'verify-loop-friction.ts', args: (d) => [d] },
   { name: 'beside-own', file: 'verify-beside-own.ts', args: (d) => [d] },
   { name: 'regroup', file: 'verify-regroup.ts', args: (d) => [d] },

@@ -54,10 +54,14 @@ export const SUGGEST_LINE_TOUCH = 34;
 /** Page units per screen px: suggestions keep one size on screen at every zoom. */
 export const suggestScale = (zoom: number) => 1 / (zoom > 0 ? zoom : 1);
 
+/** Chinese and Japanese characters (and full-width punctuation) take about two Latin letters' room. */
+const WIDE = /[ᄀ-ᅟ⺀-〾ぁ-㏿㐀-䶿一-鿿ꥠ-꥿가-힣豈-﫿︰-﹏＀-｠￠-￦]/u;
+const columns = (text: string) => [...text].reduce((n, c) => n + (WIDE.test(c) ? 2 : 1), 0);
+
 /** The page-space size the suggestions take: one line each, in the board's handwriting. */
 export function suggestSize(texts: readonly string[], opts: { scale?: number; touch?: boolean } = {}): { w: number; h: number } {
   const scale = opts.scale ?? 1, line = opts.touch ? SUGGEST_LINE_TOUCH : SUGGEST_LINE;
-  const longest = Math.max(0, ...texts.map((t) => t.length + 2));
+  const longest = Math.max(0, ...texts.map((t) => columns(t) + 2));
   return { w: Math.ceil(longest * SUGGEST_FONT * 0.5 + 24) * scale, h: (texts.length * line + 8) * scale };
 }
 
