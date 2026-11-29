@@ -7,7 +7,8 @@
 //
 // It uses the same HTTP operations as any external agent (asks/wait, ask_status, answer),
 // so nothing here is special-cased in the canvas. The model sees only what the ask shows
-// as its context: the question, the selected objects and the frame they sit in.
+// as its context: the question, the selected objects and the frame they sit in, and the
+// pictures of up to three images the ask gives (item 167), fetched with `get`.
 //
 //   PAIRED_URL           canvas server (default http://localhost:5183). Anything but loopback
 //                        must be https and needs the server's resident secret.
@@ -21,7 +22,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildPrompt, parseReply, readingNote, systemPrompt, type AskForPrompt } from "./resident-prompt";
+import { buildPrompt, imageBlock, imagesGiven, parseReply, readingNote, streamResult, systemPrompt, userMessage, type AskForPrompt, type ImageBlock } from "./resident-prompt";
 
 const base = process.env.PAIRED_URL ?? "http://localhost:5183";
 const secretFile = process.env.PAIRED_RESIDENT_SECRET_FILE;
@@ -62,15 +63,18 @@ async function command(sessionId: string, op: string, input: unknown) {
   return body.result;
 }
 
-/** Run Claude Code headlessly: no tools, no MCP servers, no settings, one turn. */
-function askClaude(prompt: string) {
+/**
+ * Run Claude Code headlessly: no tools, no MCP servers, no settings, one turn. With pictures the
+ * prompt and pictures go in as one stream-json message on stdin; without, the call is as it was.
+ */
+function askClaude(prompt: string, images: readonly ImageBlock[] = []) {
   return new Promise<string>((resolve, reject) => {
     if (!claudeBin) return reject(new Error("Claude Code is not installed here (no `claude` on PATH)"));
     const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^CLAUDE(_CODE|CODE)/.test(key)));
     const child = spawn(
       claudeBin,
       [
-        "-p", prompt,
+        ...(images.length ? ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose"] : ["-p", prompt]),
         "--model", model,
         "--system-prompt", systemPrompt,
         "--tools", "",
@@ -78,13 +82,17 @@ function askClaude(prompt: string) {
         "--setting-sources", "",
         "--no-session-persistence",
         "--disable-slash-commands",
-        "--output-format", "json",
+        ...(images.length ? [] : ["--output-format", "json"]),
       ],
-      { cwd: workdir, env, stdio: ["ignore", "pipe", "pipe"] },
+      { cwd: workdir, env, stdio: [images.length ? "pipe" : "ignore", "pipe", "pipe"] },
     );
+    if (images.length) {
+      child.stdin!.on("error", () => undefined);
+      child.stdin!.end(userMessage(prompt, images));
+    }
     let out = "", err = "";
-    child.stdout.on("data", (chunk) => (out += chunk));
-    child.stderr.on("data", (chunk) => (err += chunk));
+    child.stdout!.on("data", (chunk) => (out += chunk));
+    child.stderr!.on("data", (chunk) => (err += chunk));
     const timer = setTimeout(() => {
       child.kill("SIGKILL");
       reject(new Error("Claude took longer than 90 seconds"));
@@ -96,6 +104,7 @@ function askClaude(prompt: string) {
     child.on("close", (code) => {
       clearTimeout(timer);
       try {
+        if (images.length) return resolve(streamResult(out));
         const parsed = JSON.parse(out) as { result?: string; is_error?: boolean };
         if (parsed.is_error || typeof parsed.result !== "string") throw new Error(parsed.result || "Claude returned an error");
         resolve(parsed.result);
@@ -107,11 +116,28 @@ function askClaude(prompt: string) {
   });
 }
 
+/**
+ * The pictures of the images the ask gives that the model can read (item 167). An image that
+ * cannot be fetched, or is in a format or size the model does not take, is given by its
+ * description alone, as before.
+ */
+async function picturesFor(sessionId: string, ask: AskForPrompt) {
+  const found = await Promise.all(
+    imagesGiven(ask).map(async (id) => {
+      const got = (await command(sessionId, "get", { id, includeAsset: true }).catch(() => undefined)) as { asset?: { props?: { src?: unknown } } } | undefined;
+      const block = imageBlock(got?.asset?.props?.src);
+      return block ? [{ id, block }] : [];
+    }),
+  );
+  return found.flat();
+}
+
 async function answer(sessionId: string, ask: AskForPrompt & { id: string }) {
   const started = Date.now();
   try {
-    await command(sessionId, "ask_status", { id: ask.id, state: "working", note: readingNote(ask) });
-    const reply = parseReply(await askClaude(buildPrompt(ask)));
+    const pictures = await picturesFor(sessionId, ask);
+    await command(sessionId, "ask_status", { id: ask.id, state: "working", note: readingNote(ask, pictures.length) });
+    const reply = parseReply(await askClaude(buildPrompt(ask, pictures.map((p) => p.id)), pictures.map((p) => p.block)));
     await command(sessionId, "answer", {
       id: ask.id,
       read: reply.read,

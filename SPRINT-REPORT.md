@@ -4,7 +4,7 @@ Last updated 2026-11-29T11:20Z by the review lane. Branch: `claude/sprint-int`.
 
 ## Read first (29 Nov, 11:20Z)
 - **`ca2fc7b` is live on paired.cc** (`paired.cc deploy` success at 02:38Z): at most four unfinished threads open, drawn loops as groups, cues in eight languages, and the rest listed under 02:35Z below.
-- **All nine open PRs were reviewed and merged (#209 to #217); none rejected.** Released as the second release of 29 Nov: see Released. Deploy status is read on the next run.
+- **All nine open PRs were reviewed and merged (#209 to #217); none rejected.** Released as `0606e35` at 11:35Z, the second release of 29 Nov: **live on paired.cc since 11:38Z** (`paired.cc deploy` success).
 - **What you will notice:**
   - Pause on a thought written in Spanish, French, German, Portuguese, Italian, Dutch, Chinese or Japanese, and its suggestions are written in that language. English stays the default whenever the language is unclear (#217). Names like "Los Angeles" or "Tour de France" in an English note stay English; I checked a handful by hand.
   - A short word you write on the line of a loop you drew names that group in O and for the agent (#212).
@@ -20,7 +20,7 @@ Last updated 2026-11-29T11:20Z by the review lane. Branch: `claude/sprint-int`.
 - **Checks on `3e3516c`:**
   - Full workspace green with Postgres 16 and Redis: server 160, canvas 973, sdk 12, mcp 4, e2e 1.
   - Agent-task self-test 38/38.
-  - Headless browser suite: running at the time of this commit; the result follows in the next commit.
+  - Headless browser suite 95/95, plus the real-server board-sync check (Postgres, Redis): pass.
 - **Worth knowing:** two items were filed from this review: 165 (comment arrows and beside notes scan every object on each move, and no drag-speed measure covers them) and 166 (an agent task for #212).
 
 ## Earlier (29 Nov, 02:35Z)
@@ -135,6 +135,7 @@ Last updated 2026-11-29T11:20Z by the review lane. Branch: `claude/sprint-int`.
 | `de1f3da` (code as `7d437a6`) | 28 Nov 12:27Z | `success`, live on paired.cc 2026-11-28T12:38Z | Overview and agent clusters agree (#191), create without x/y beside the selection or in view (#190), notes beside (#196), queue editedAt (#194), compact change results (#195), AGENT_API (#192), plus #176 to #189 and #193 |
 | (`af491b1`) | not pushed: the sprint paused at 12:30Z and the push did not happen | none | Carried by the next release instead |
 | (this report's commit; code as `ca2fc7b`) | 29 Nov ~02:35Z | `success`, live on paired.cc 2026-11-29T02:38Z | #198, #200, #201; at most four unfinished threads open (#199); drawn loops are groups (#204); cues in eight languages (#203); asks give twelve and say beside/under (#205); pen marks say what they are over (#208); regroup prototype (#206); agent tasks 33 to 35 (#202, #207) |
+| `0606e35` (code as `3e3516c`) | 29 Nov 11:35Z | `success`, live on paired.cc 2026-11-29T11:38Z | #209 to #217: suggestions in the thought's language, a word on a loop's line names it, ask `beside`/`loop`, beside notes stay with their card, image/scene/arrange without x/y, hosted schema without prototype fields, agent tasks 36 to 38 |
 ## Notes from the 26 Nov review (still relevant)
 - **This run (11:55Z to 13:50Z): 52 PRs reviewed and merged, #40 to #90 and #96; none rejected.**
   Each was merged with the integration branch, then built and tested across the workspace
