@@ -71,12 +71,23 @@ describe("a note asked to go beside its target", () => {
   it("goes 60 px right of the target, level with its top, when that is free", () => {
     expect(notePlace(target, { w: 300, h: 60 }, [], "beside")).toEqual({ x: 340 + NOTE_GAP, y: 100, w: 300, h: 60 });
   });
-  it("slides further right past something in the way, rather than under", () => {
+  // Item 159 (a), task 26: sliding right past the card beside the target put the note beside that
+  // card instead, so it read as that card's. (This replaces "slides further right past something in
+  // the way, rather than under", which asked for exactly that.)
+  it("never slides past another card: it goes where it is nearer its own target than anything else", () => {
+    const quote = { x: 420, y: 220, w: 260, h: 80 };
+    const cards = [{ x: 0, y: 0, w: 260, h: 60 }, { x: 0, y: 220, w: 260, h: 80 }, { x: 840, y: 220, w: 260, h: 80 }];
+    const spot = notePlace(quote, { w: 200, h: 59 }, cards, "beside");
+    expect(cards.some((o) => hits(spot, o))).toBe(false);
+    for (const o of cards) expect(gap(spot, quote)).toBeLessThan(gap(spot, o));
+    // Moved under, it sits at the usual gap there, not squeezed against the card.
+    expect(spot).toEqual({ x: 420, y: 300 + NOTE_GAP, w: 200, h: 59 });
+  });
+  it("past a card right beside the target, takes the nearest side where the note is still its own", () => {
     const other = { x: 380, y: 90, w: 200, h: 100 };
     const spot = notePlace(target, { w: 300, h: 60 }, [other], "beside");
     expect(hits(spot, other)).toBe(false);
-    expect(spot.x).toBeGreaterThanOrEqual(340);
-    expect(spot.y).toBeLessThan(180);
+    expect(gap(spot, target)).toBeLessThan(gap(spot, other));
   });
   it("when the right side is crowded far out, takes the nearest clear side and never covers anything", () => {
     const wall = Array.from({ length: 12 }, (_, i) => ({ x: 360 + i * 100, y: 0, w: 96, h: 400 }));

@@ -7,7 +7,9 @@
  * under the target if that is within NOTE_STAY_UNDER of the card, so a note keeps to its card's
  * column on an open board; on a crowded grid it no longer runs hundreds of pixels down the page
  * past every row (item 118 (c)). It never covers anything. With `side: "beside"` the same holds
- * to the right of the target (item 140 (a)).
+ * to the right of the target (item 140 (a)). A note slid beside must still read as its target's: nearer
+ * to it than to anything else, so it never lands beside another card (item 159 (a)); when no clear
+ * spot within reach does, the nearest clear one is taken as before.
  */
 export type Rect = { x: number; y: number; w: number; h: number };
 
@@ -40,12 +42,17 @@ function at(t: Rect, size: { w: number; h: number }, side: Side, d: number, far:
   }
 }
 
-/** The nearest clear distance on one side, or undefined when nothing within FAR is clear. */
-function nearest(t: Rect, size: { w: number; h: number }, others: Rect[], side: Side) {
+const apart = (a: Rect, b: Rect) =>
+  Math.hypot(Math.max(0, b.x - (a.x + a.w), a.x - (b.x + b.w)), Math.max(0, b.y - (a.y + a.h), a.y - (b.y + b.h)));
+/** Whether a note at `spot` reads as the target's: nothing else is nearer to it. */
+const belongs = (spot: Rect, t: Rect, others: Rect[]) => others.every((o) => apart(spot, t) < apart(spot, o));
+
+/** The nearest clear distance on one side, or undefined when nothing within FAR is clear (and, with `own`, reads as the target's). */
+function nearest(t: Rect, size: { w: number; h: number }, others: Rect[], side: Side, own = false) {
   for (let d = NOTE_MIN_GAP; d <= FAR; d += STEP)
     for (const far of [false, true]) {
       const spot = at(t, size, side, d, far);
-      if (clear(spot, others)) return { spot, d };
+      if (clear(spot, others) && (!own || belongs(spot, t, others))) return { spot, d };
     }
   return undefined;
 }
@@ -57,15 +64,22 @@ export function notePlace(target: Rect, size: { w: number; h: number }, others: 
   const first: Side = side === "beside" ? "right" : "under";
   const usual = at(target, size, first, NOTE_GAP, false);
   if (clear(usual, others)) return usual;
-  const near = nearest(target, size, others, first);
-  if (near && near.d <= (side === "beside" ? NOTE_STAY_BESIDE : NOTE_STAY_UNDER)) return near.spot;
-  let best = near;
-  for (const s of ["under", "right", "above", "left"] as const) {
-    if (s === first) continue;
-    const found = nearest(target, size, others, s);
-    if (found && (!best || found.d < best.d)) best = found;
+  const stay = side === "beside" ? NOTE_STAY_BESIDE : NOTE_STAY_UNDER;
+  // Only asked-for beside is held to reading as the target's: under keeps to the card's column (item 118 (c)).
+  for (const own of side === "beside" ? [true, false] : [false]) {
+    const near = nearest(target, size, others, first, own);
+    if (near && near.d <= stay) return near.spot;
+    let best: { spot: Rect; d: number; side: Side } | undefined = near && { ...near, side: first };
+    for (const s of ["under", "right", "above", "left"] as const) {
+      if (s === first) continue;
+      const found = nearest(target, size, others, s, own);
+      if (found && (!best || found.d < best.d)) best = { ...found, side: s };
+    }
+    if (!best) continue;
+    // Moved to another side, a beside note sits at the usual gap there when that is free.
+    const usualThere = at(target, size, best.side, NOTE_GAP, false);
+    return own && best.side !== first && best.d < NOTE_GAP && clear(usualThere, others) && belongs(usualThere, target, others) ? usualThere : best.spot;
   }
-  if (best) return best.spot;
   // Nothing clear within reach on any side: straight down past everything below.
   let y = usual.y;
   while (!clear({ ...usual, y }, others)) y += 28;
