@@ -803,6 +803,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 164. **A comment is about what the person pointed at, not what it lands beside.** (Filed by build-B, reproduced in a tab at 2026-11-29T02:42Z; first seen while doing 140 (c).) The person selects card A and presses C; the comment is placed under A, where it happens to touch card B. Written as "Too expensive?" it is sent as an ask with targets A and B (the feedback queue row and the outline say it is about both), while the same comment without the "?" is about A alone. `askDirect` adds what sits beside the card even when the card already points at something, and a card that points at something (a comment from C, the pink card Ask opens beside an agent's answer, a clicked suggestion) was placed by the canvas, so what it lands beside means nothing. Done when such a card is sent with exactly the targets it points at (plus anything else selected), a card the person wrote freely still gets what sits beside it, a unit test on the rule fails first, and a browser check shows the queue row about A alone (before/after screenshots).
 
 ## Claims
+- 163 | claude/sprint-agent-friction-163 | 2026-11-29T11:20Z (build-A, resuming)
 
 ## Done
 - 158. Suggestions in the thought's language (build-A): PR #217 (deterministic language from script, words and letters; cue and starters in es, fr, de, pt, it, nl, zh, ja; abstract-claim cue reads Romance and Germanic endings; English unchanged; 948 unit tests; verify-suggest-languages 2/6 → 6/6).
