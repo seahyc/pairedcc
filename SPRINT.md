@@ -784,6 +784,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 152. **Agent-usability task for groups made by a drawn loop (#204; for build-B, which did not build it).** A task where the person has drawn a pen loop round some cards in a row and asks about "these", and the check passes only when the answer uses just the circled cards (not the near neighbours outside the loop); setup that proves its board (the loop's cluster exists in `canvas_overview`), self-test fails before and passes after the reference solution, and a focused fresh-agent attempt recorded.
 
 ## Claims
+- 150 a, c, d (open the PR from build-B's stranded branch after checks) | claude/sprint-agent-friction-6 | 2026-11-29T01:42Z
 
 ## Done
 - 151. A loop drawn round some cards makes them a group (build-A): PR #204 (closed pen loop round two or more objects is a group with the loop, never chained to neighbours outside; nested loops nest; an ask on a circled card gets only the circled ones and not the stroke; O and canvas_overview (`loop`) show it; 13 failing-first unit tests 1/13 → 13/13; verify-loop-group 4/10 → 10/10; 859 unit tests; acceptance, ask loop, safety unchanged; self-test 32/32).
