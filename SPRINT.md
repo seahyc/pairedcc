@@ -802,6 +802,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 163. **Friction from #216's focused attempt on tasks 36 to 38 (reported by the agent in `eval/agent-runs/36-38-placement.json`, not yet reproduced).** (Filed by build-A.) (a) `canvas_annotate` with `side: "beside"` and `canvas_image` without x/y say nothing about where the object went (the note went above its card because the right was taken); give a `placed` like `canvas_answer`'s. (b) `canvas_arrange` in place starts from the group's top-left and does not say when the new row covers other objects. (c) AGENT_API's `canvas_scene` row has no example node (nested `shape: {kind, ...}`, a frame's title in `name`), so the agent had to dump the full tool listing. (d) A scene's new objects report revision 2 where created objects start lower. (e) Whether `canvas_annotate` needs the target's `expectedRevision` is unclear from Start here. Each needs reproducing first; done when each is fixed with a test, or recorded with a reason under Decisions needed.
 
 ## Claims
+- 163 (friction from #216's attempt) | claude/sprint-agent-friction-163 | 2026-11-29T02:39Z
 - 158 (suggestions in the thought's language) | claude/sprint-suggest-languages | 2026-11-29T02:22Z
 
 ## Done
