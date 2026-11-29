@@ -1,4 +1,4 @@
-// Item 165: the resident agent sees the images an ask is about (principles row 4, "we think with
+// Item 167: the resident agent sees the images an ask is about (principles row 4, "we think with
 // our eyes"). The pure parts: which images an ask gives, which of them the model can read, how they
 // are sent, how the prompt says which picture is which, and how the streamed reply is read.
 import { describe, expect, it } from "vitest";
