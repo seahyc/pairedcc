@@ -180,9 +180,22 @@ export function startersFor(selection: readonly { type: string; text: string }[]
 /** How long an agent that acted on the tab counts as still connected. */
 export const RECENT_MS = 10 * 60_000;
 
-/** What an ask shows under itself, for each state. */
-export function askStatusLine(
-  ask: { state: string; agent?: string; note?: string; error?: string; read?: string; askedAt: number; startedAt?: number; answeredAt?: number },
+type StatusAsk = { state: string; agent?: string; note?: string; error?: string; read?: string; askedAt: number; startedAt?: number; answeredAt?: number };
+type StatusOpts = Parameters<typeof statusLineOf>[1];
+
+/**
+ * What an ask shows under itself, for each state. `whole` marks a line that says what to do next
+ * (failed, nobody listening, and on paired.cc an account no agent listens for, whose lines are
+ * "waiting"): it is never cut to one line (item 173), and goes where it has room (item 172).
+ */
+export function askStatusLine(ask: StatusAsk, opts: StatusOpts) {
+  const line = statusLineOf(ask, opts);
+  const whole = line.tone === "failed" || line.tone === "nobody" || (opts.listeners === null && line.tone === "waiting");
+  return whole ? { ...line, whole: true as const } : line;
+}
+
+function statusLineOf(
+  ask: StatusAsk,
   opts: {
     listeners: string[] | null;
     hosted?: boolean;
@@ -375,8 +388,8 @@ export function slideRight(box: XYWH, others: readonly XYWH[], reach = 1600) {
   return undefined;
 }
 
-/** Room a state line needs to show every line (up to three, with its button): page units. */
-export const STATUS_FULL = 64;
+/** Room a state line needs to show every line (up to four, with its button): page units. */
+export const STATUS_FULL = 84;
 /** Gap between a question and a state line placed beside it. */
 export const STATUS_SIDE_GAP = 14;
 
