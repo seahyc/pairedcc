@@ -26,7 +26,7 @@ async function frames(page: any, count = 120) {
 export async function performanceMeasure(browser: Browser, base: string, sizes = (process.env.EVAL_SIZES ?? "1000,10000").split(",").map(Number)) {
   const results: Record<string, unknown>[] = [];
   for (const size of sizes) {
-    const { context, page } = await openCanvas(browser, base);
+    const { context, page, session } = await openCanvas(browser, base);
     const steps: string[] = [];
     page.on("framenavigated", (f: any) => f === page.mainFrame() && steps.push(`navigated ${f.url()}`));
     try {
@@ -78,7 +78,11 @@ export async function performanceMeasure(browser: Browser, base: string, sizes =
       const samples = [];
       for (let k = 0; k < pan_.samples; k++) samples.push(await frames(page, pan_.frames));
       const pan = summarisePan(samples, pan_.frames);
-      results.push({ objects: size, buildMs: Math.round(buildMs), loadMs, panMedianFrameMs: pan.median, panP95FrameMs: pan.p95, panTypicalFrameMs: pan.typical, panSampleMediansMs: pan.sampleMedians, panMethod: pan.method });
+      // Dragging a card with comments (item 165, review lane): each comment's arrow is re-routed
+      // round other cards on every move, so drag cost grows with the board. Taken at 1k only.
+      const drag = size === DRAG_AT ? await dragSample(page, base, session, pan_) : undefined;
+      if (drag) steps.push("dragged");
+      results.push({ objects: size, buildMs: Math.round(buildMs), loadMs, panMedianFrameMs: pan.median, panP95FrameMs: pan.p95, panTypicalFrameMs: pan.typical, panSampleMediansMs: pan.sampleMedians, panMethod: pan.method, ...(drag ?? {}) });
     } catch (error) {
       results.push({ objects: size, error: error instanceof Error ? error.message.split("\n")[0] : String(error), ...(process.env.EVAL_TRACE ? { steps } : {}) });
     } finally {
@@ -88,6 +92,91 @@ export async function performanceMeasure(browser: Browser, base: string, sizes =
   return results;
 }
 const round = (n: number) => Math.round(n * 10) / 10;
+
+/** The board size the drag sample is taken on, and how many comment arrows it adds. */
+export const DRAG_AT = 1000, DRAG_COMMENTS = 100;
+
+/**
+ * Adds DRAG_COMMENTS cards in rows under the board, each with a comment (an annotation and its
+ * feedback arrow, made through the command interface as any agent's are), then drags one of them
+ * back and forth a few pixels a frame with it selected, as the select tool does: its comment comes
+ * along (follow.ts) and both are re-routed round the cards beside them (connector-follow.ts).
+ * Sampled like the pan.
+ */
+async function dragSample(page: any, base: string, session: string, settings: { samples: number; frames: number }) {
+  const cards: { id: string; x: number; y: number }[] = await page.evaluate((n: number) => {
+    const editor = (window as any).__pairedEditor;
+    const bottom = editor.getCurrentPageBounds().maxY;
+    const made = Array.from({ length: n }, (_, i) => ({ id: `shape:drag-card-${i}`, x: (i % 20) * 300, y: bottom + 200 + Math.floor(i / 20) * 260 }));
+    editor.run(() => editor.createShapes(made.map((c) => ({ id: c.id, type: "card", x: c.x, y: c.y, props: { tone: "human" } }))), { history: "ignore" });
+    return made;
+  }, DRAG_COMMENTS);
+  let n = 0;
+  for (const c of cards) {
+    const res = await fetch(`${base}/api/canvas/command`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ requestId: `perf-drag-${++n}`, sessionId: session, actor: "Perf", command: { op: "annotate", input: { targetId: c.id, text: "Is this right?", x: c.x + 40, y: c.y + 150 } } }),
+    });
+    const body = (await res.json()) as { ok?: boolean; error?: string };
+    if (!body.ok) throw new Error(`comment ${n}: ${body.error}`);
+  }
+  const arrows: number = await page.evaluate(() => (window as any).__pairedEditor.getCurrentPageShapes().filter((s: any) => s.type === "arrow" && s.meta.relation === "feedback").length);
+  const target = cards[Math.floor(cards.length / 2) + 10].id;
+  // The same drag on a card with no comment, among the same cards: what a drag costs without any
+  // arrow to re-route, for comparison.
+  const plain: string = await page.evaluate((c: { x: number; y: number }) => {
+    const editor = (window as any).__pairedEditor;
+    editor.run(() => editor.createShapes([{ id: "shape:drag-plain", type: "card", x: c.x + 150, y: c.y, props: { tone: "human" } }]), { history: "ignore" });
+    return "shape:drag-plain";
+  }, cards[cards.length - 1]);
+  const sample = (id = target) =>
+    page.evaluate(
+      async ({ id, frames }: { id: string; frames: number }) => {
+        const editor = (window as any).__pairedEditor;
+        editor.select(id);
+        const times: number[] = [], work: number[] = [];
+        let last = performance.now();
+        for (let i = 0; i < frames; i++) {
+          // Out and back, so every sample starts from the same place.
+          const s = editor.getShape(id);
+          // The move and everything it sets off (followers, re-routing) run before it returns.
+          const t0 = performance.now();
+          editor.updateShapes([{ id, type: s.type, x: s.x + (i < frames / 2 ? 6 : -6) }]);
+          work.push(performance.now() - t0);
+          await new Promise((done) => requestAnimationFrame(done));
+          const now = performance.now();
+          times.push(now - last);
+          last = now;
+        }
+        editor.selectNone();
+        times.sort((a, b) => a - b);
+        work.sort((a, b) => a - b);
+        return { median: times[Math.floor(frames / 2)], p95: times[Math.floor(frames * 0.95)], work: work[Math.floor(frames / 2)] };
+      },
+      { id, frames: settings.frames },
+    );
+  await sample();
+  const samples = [];
+  for (let k = 0; k < settings.samples; k++) samples.push(await sample());
+  const drag = summarisePan(samples, settings.frames);
+  await sample(plain);
+  const plainSamples = [];
+  for (let k = 0; k < settings.samples; k++) plainSamples.push(await sample(plain));
+  const bare = summarisePan(plainSamples, settings.frames);
+  // The work a move sets off is steadier than frame times on a busy machine: the median of the
+  // samples' medians.
+  const workOf = (xs: { work: number }[]) => round(xs.map((x) => x.work).sort((a, b) => a - b)[Math.floor(xs.length / 2)]);
+  return {
+    dragCommentArrows: arrows,
+    dragMedianFrameMs: drag.median,
+    dragP95FrameMs: drag.p95,
+    dragSampleMediansMs: drag.sampleMedians,
+    dragWorkMs: workOf(samples),
+    dragPlainMedianFrameMs: bare.median,
+    dragPlainWorkMs: workOf(plainSamples),
+  };
+}
 
 /** A whole-number setting from the environment; anything else is an error, never a silent NaN. */
 export function countSetting(value: string | undefined, fallback: number, min: number, name: string) {
