@@ -56,7 +56,7 @@ export const toolDefs: ToolDef[] = [
     name: "canvas_scene",
     op: "scene",
     description:
-      "Compose a whole editable scene in one undoable operation. Name nodes with keys, nest children under frame parentKey (coordinates local to the frame), and connect keys. Nodes can be native shapes or images. Returns key-to-object mapping with revisions. Invalid scenes leave no partial objects. Use this for research maps, comparison boards and visual explanations.",
+      "Compose a whole editable scene in one undoable operation. Name nodes with keys, nest children under frame parentKey (coordinates local to the frame), and connect keys. Nodes can be native shapes or images. Node x/y are page coordinates; pass place: true to lay the scene out with them and put it, as one block, beside the person's selection or in the middle of their view, clear of everything. Returns key-to-object mapping with revisions. Invalid scenes leave no partial objects. Use this for research maps, comparison boards and visual explanations.",
     input: sceneInput.shape,
     output: "json",
   },
@@ -64,7 +64,7 @@ export const toolDefs: ToolDef[] = [
     name: "canvas_arrange",
     op: "arrange",
     description:
-      "Arrange existing objects as a row, column or grid using actual page bounds. Input order determines placement. x/y is the page-space top-left; gap and columns control spacing. Requires every current revision; any stale or locked object rejects the entire operation. Select a frame or its children, never both.",
+      "Arrange existing objects as a row, column or grid using actual page bounds. Input order determines placement. x/y is the page-space top-left; leave both out to arrange the objects where they are, from their current top-left corner. gap and columns control spacing. Requires every current revision; any stale or locked object rejects the entire operation. Select a frame or its children, never both.",
     input: arrangeInput.shape,
     output: "json",
   },
@@ -131,7 +131,7 @@ export const toolDefs: ToolDef[] = [
     name: "canvas_image",
     op: "image",
     description:
-      "Place an image or animated GIF as an editable canvas object. Supply base64 data URL, width and height (its size on the board, not scaled for you: keep the aspect ratio and at most 600 on the longest side), optional original source URL and a short caption (shown under the image with ✦, e.g. 'B · Catch: the hand grabs the shot (rough)'). The result adds `captionId`, the caption card, which you move or remove separately. This tool does not generate images.",
+      "Place an image or animated GIF as an editable canvas object. Supply base64 data URL, width and height (its size on the board, not scaled for you: keep the aspect ratio and at most 600 on the longest side), optional original source URL and a short caption (shown under the image with ✦, e.g. 'B · Catch: the hand grabs the shot (rough)'). Leave out x and y to put it, with its caption, beside the person's selection or in the middle of their view, clear of everything. The result adds `captionId`, the caption card, which you move or remove separately. This tool does not generate images.",
     input: imageInput.shape,
     output: "json",
   },
@@ -195,7 +195,7 @@ export const toolDefs: ToolDef[] = [
     name: "canvas_answer",
     op: "answer",
     description:
-      "Answer an ask on the board, placed under it. Give `text` (about 60 words: one step, then stop; start from a concrete example) or 2 to 4 short `alternatives`, set side by side for the human to pick (P) or cross out (X); with alternatives, name what they differ on in `dimensions` and give each option a short value on each in `values`, so every card lists them in the same order. Set `question` when your text is a clarifying question back. `read` says what you read. Long text is cut. The human's objects are never moved. In canvas_feedback the answer is listed as the ask's reply and the item is resolved (left open for a clarifying question); the result's `queue` says which (`resolved` or `open`; absent when the ask has no queue row).",
+      "Answer an ask on the board, placed under it. Give `text` (about 60 words: one step, then stop; start from a concrete example) or 2 to 4 short `alternatives`, set side by side for the human to pick (P) or cross out (X); with alternatives, name what they differ on in `dimensions` and give each option a short value on each in `values`, so every card lists them in the same order. Set `question` when your text is a clarifying question back. `read` says what you read. Long text is cut. You never move the human's objects: in a tab opened with ?prototype=regroup (a prototype) you may propose `arrangements`, ways to group their objects, which are applied only if the human picks that answer. In canvas_feedback the answer is listed as the ask's reply and the item is resolved (left open for a clarifying question); the result's `queue` says which (`resolved` or `open`; absent when the ask has no queue row).",
     input: answerInput.shape,
     output: "json",
   },

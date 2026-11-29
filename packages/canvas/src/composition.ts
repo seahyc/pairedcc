@@ -8,8 +8,9 @@ export const sceneInput = z.object({
   nodes: z.array(z.object({
     key,
     parentKey: key.optional(),
-    shape: z.union([createInput.required({ x: true, y: true }), imageInput.extend({ kind: z.literal("image") })]),
+    shape: z.union([createInput.required({ x: true, y: true }), imageInput.required({ x: true, y: true }).extend({ kind: z.literal("image") })]),
   })).min(1).max(100),
+  place: z.boolean().default(false).describe("true moves the whole scene, as its x/y lay it out, beside the person's selection or into the middle of their view, clear of everything; node x/y then only say where nodes sit relative to each other. Default false: node x/y are page coordinates."),
   connections: z.array(z.object({
     fromKey: key,
     toKey: key,
@@ -51,8 +52,8 @@ const targets = z.array(z.object({
 export const arrangeInput = z.object({
   objects: targets,
   layout: z.enum(["row", "column", "grid"]),
-  x: z.number().finite(),
-  y: z.number().finite(),
+  x: z.number().finite().optional().describe("Page-space left edge of the arrangement. Leave out x and y to arrange in place, from the objects' current top-left corner."),
+  y: z.number().finite().optional().describe("Page-space top edge; give both x and y or neither."),
   gap: z.number().min(0).max(2000).default(40),
   columns: z.number().int().min(1).max(100).default(3),
 });
@@ -85,7 +86,7 @@ export const duplicateInput = z.object({
 
 export function layoutPositions(
   boxes: { w: number; h: number }[],
-  input: Pick<z.infer<typeof arrangeInput>, "layout" | "x" | "y" | "gap" | "columns">,
+  input: Pick<z.infer<typeof arrangeInput>, "layout" | "gap" | "columns"> & { x: number; y: number },
 ) {
   const columns = input.layout === "row" ? boxes.length : input.layout === "column" ? 1 : input.columns;
   const widths: number[] = [], heights: number[] = [];
@@ -101,6 +102,16 @@ export function layoutPositions(
 }
 
 type Rect = { x: number; y: number; w: number; h: number };
+
+/**
+ * Where an arrangement starts: x/y when given, else in place, from the objects' current top-left
+ * corner (item 159 (e)). One without the other is refused, as for create.
+ */
+export function arrangeOrigin(boxes: readonly Rect[], input: { x?: number; y?: number }) {
+  if (input.x !== undefined && input.y !== undefined) return { x: input.x, y: input.y };
+  if (input.x !== undefined || input.y !== undefined) throw new Error("Give both x and y, or neither to arrange the objects where they are");
+  return { x: Math.min(...boxes.map((b) => b.x)), y: Math.min(...boxes.map((b) => b.y)) };
+}
 
 /**
  * The default offset for a copy: beside the originals, else below them, choosing the first

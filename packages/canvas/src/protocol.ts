@@ -3,7 +3,8 @@ import { z } from "zod";
 const shapeId = z.string().startsWith("shape:");
 const position = { x: z.number().finite(), y: z.number().finite() };
 export const imageInput = z.object({
-  ...position,
+  x: position.x.optional().describe("Left edge in canvas coordinates. Leave out x and y to place it (with its caption) beside the person's selection, or in the middle of their view, clear of everything."),
+  y: position.y.optional().describe("Top edge in canvas coordinates; give both x and y or neither."),
   src: z
     .string()
     .max(6_000_000)
@@ -76,9 +77,23 @@ export const answerInput = z
     read: z.string().max(200).optional().describe("What you read to answer, shown on the ask."),
     dimensions: z.array(z.string().trim().min(1).max(40)).min(1).max(4).optional().describe("With alternatives: up to 4 short names of what the options differ on (for example \"Cost to us\", \"Risk\"). Each option card then lists them in the same order, so the person compares down a line."),
     values: z.array(z.array(z.string().trim().min(1).max(200)).max(4)).max(4).optional().describe("With dimensions: one row per alternative, in the same order, each with one short value per dimension."),
+    arrangements: z
+      .array(z.array(z.object({ label: z.string().trim().min(1).max(40), ids: z.array(shapeId).min(1).max(20) })).min(2).max(4))
+      .min(1)
+      .max(4)
+      .optional()
+      .describe("Prototype, only in a tab opened with ?prototype=regroup: a way to group the person's objects that picking this answer applies. One arrangement with text, or one per alternative in the same order; each is 2 to 4 groups, each a short label and the IDs of objects on the ask's page that go in it (each object in one group). Picking (P) moves them into one pile per group under a heading with its label; you never move anything yourself."),
   })
   .refine((v) => Boolean(v.text) !== Boolean(v.alternatives), "Give either text or alternatives")
   .superRefine((v, ctx) => {
+    if (v.arrangements) {
+      const wanted = v.alternatives ? v.alternatives.length : 1;
+      if (v.arrangements.length !== wanted) ctx.addIssue({ code: z.ZodIssueCode.custom, message: v.alternatives ? "Give one arrangement per alternative" : "Give one arrangement with text" });
+      for (const groups of v.arrangements) {
+        const ids = groups.flatMap((g) => g.ids);
+        if (new Set(ids).size !== ids.length) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Put each object in one group of an arrangement" });
+      }
+    }
     if (!v.dimensions && !v.values) return;
     const fail = (message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, message });
     if (!v.alternatives) return fail("dimensions and values go with alternatives");
