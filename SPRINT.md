@@ -789,7 +789,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 155. ((a), (b): PR #209 open, stacked on #207, awaiting review: verify-loop-friction 6/8 → 8/8, 3 failing-first unit tests. (c) is the same choice as 150 (b), under Decisions needed.) **Friction from #207's focused attempt on task 35 (reported by the agent in `eval/agent-runs/35-ask-about-loop.json`, not yet reproduced).** (a) A card in an ask's `targets` carries `relation` ("above"), but AGENT_API documents `relation` only on `cluster` entries, so the agent could not tell whether the person selected that card or it only sits beside the ask; (b) nothing in the ask says its group is a loop the person drew (no `loop` id), so the agent could not confirm that "these" meant exactly the circled cards rather than cards within 60 px; (c) the loop's group label was its first card's words ("Landing page test: 3 days"), which reads as naming one card (same as 150 (b), a decision). Done when each is reproduced with a failing test and fixed, or recorded as a decision with the reason.
 
+156. **A full agent-usability attempt on the 35 tasks.** (Filed by build-B.) `eval/agent-runs/latest.json` is the 32-task attempt of #189; tasks 33 and 34 (#202, merged) and 35 (#207) have only focused attempts kept in their own files, and the scorecard counts tasks added since the attempt as not completed, so with 35 merged agent usability reads 32/35 (91%) and one more task would fail it. Done when a fresh agent given only AGENT_API.md and `eval/mcp-call.ts` attempts all tasks on code that holds #204, #207 and #209 merged with `claude/sprint-int`, `latest.json` records it, and its friction is filed.
+
 ## Claims
+- 156 (full agent-usability attempt on 35 tasks) | claude/sprint-agent-attempt-35 | 2026-11-29T02:03Z
 
 ## Done
 - 155 (a), (b). Friction from #207's attempt on task 35 (build-B): PR #209, stacked on #207 (targets that only sat beside a sent card say `beside: true`; an ask whose group a drawn loop made gives `loop`; resident prompt says both; verify-loop-friction 6/8 → 8/8; 863 unit tests).
