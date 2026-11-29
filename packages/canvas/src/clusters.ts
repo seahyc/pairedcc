@@ -4,13 +4,17 @@
 // A loop the person draws round some of them (item 151) makes those a group of their own.
 
 export type Point = { x: number; y: number };
-/** `loop`: the page outline of a closed pen loop the person drew (see `closedOutline`). */
-export type Placed = { id: string; x: number; y: number; w: number; h: number; loop?: readonly Point[] };
+/**
+ * `loop`: the page outline of a closed pen loop the person drew (see `closedOutline`). `names`: a
+ * short card of the person's that names the loop whose line it is written on (item 157, `canName`).
+ */
+export type Placed = { id: string; x: number; y: number; w: number; h: number; loop?: readonly Point[]; names?: boolean };
 /**
  * `ids` lists at most `maxIds` members; `count` is how many the cluster holds. `loop` is the id
- * of the pen loop that made the group, when a loop did (the loop is one of its members).
+ * of the pen loop that made the group, when a loop did (the loop is one of its members). `name` is the
+ * id of the card written on that loop's line, which names the group (item 157; also a member).
  */
-export type Cluster = { ids: string[]; count: number; bounds: { x: number; y: number; w: number; h: number }; loop?: string };
+export type Cluster = { ids: string[]; count: number; bounds: { x: number; y: number; w: number; h: number }; loop?: string; name?: string };
 
 /** How many objects a loop must hold to make a group: a loop round one is a mark (circling it), as before. */
 export const LOOP_HOLDS = 2;
@@ -40,6 +44,29 @@ function area(poly: readonly Point[]) {
   return a / 2;
 }
 
+/** How far `p` is from a closed outline's line. */
+function fromLine(p: Point, poly: readonly Point[]) {
+  let best = Infinity;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[j], b = poly[i];
+    const dx = b.x - a.x, dy = b.y - a.y, len = dx * dx + dy * dy;
+    const t = len ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len)) : 0;
+    best = Math.min(best, Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy)));
+  }
+  return best;
+}
+
+/**
+ * Whether a loop's line runs through a card's middle, as a name written on a circle's line sits
+ * astride it: within a third of the card's shorter side (at least 16 px) of its middle. A loop that
+ * only clips a card's edge does not.
+ */
+function onLine(it: Placed, poly: readonly Point[], b: Placed) {
+  const m = { x: it.x + it.w / 2, y: it.y + it.h / 2 }, reach = Math.max(16, Math.min(it.w, it.h) / 3);
+  if (m.x < b.x - reach || m.x > b.x + b.w + reach || m.y < b.y - reach || m.y > b.y + b.h + reach) return false;
+  return fromLine(m, poly) <= reach;
+}
+
 function inside(p: Point, poly: readonly Point[]) {
   let hit = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -53,12 +80,14 @@ function inside(p: Point, poly: readonly Point[]) {
  * Which loop each object belongs to: the smallest loop holding its middle among the loops that hold
  * at least LOOP_HOLDS objects. A loop inside a bigger one belongs to the bigger one, so nested loops
  * are nested groups. `groupOf[i]` is the index of the loop item `i` belongs to, `loops` the loops that
- * make groups.
+ * make groups. A card that can name (`names`) written on a group-making loop's line names that loop
+ * (`nameOf`) and belongs to it: the smallest such loop, and of several on one line the highest.
  */
 function loopMembership(items: readonly Placed[]) {
   const groupOf = new Map<number, number>();
+  const nameOf = new Map<number, number>();
   const candidates = items.flatMap((it, i) => (it.loop && it.loop.length >= 3 ? [i] : []));
-  if (!candidates.length) return { groupOf, loops: new Set<number>() };
+  if (!candidates.length) return { groupOf, loops: new Set<number>(), nameOf };
   const mid = (it: Placed) => ({ x: it.x + it.w / 2, y: it.y + it.h / 2 });
   const holds = (l: number, i: number) => {
     const b = items[l], m = mid(items[i]);
@@ -76,12 +105,20 @@ function loopMembership(items: readonly Placed[]) {
     const home = smallestFirst.find((l) => size.get(l)! > own && holds(l, i));
     if (home !== undefined) groupOf.set(i, home);
   });
-  return { groupOf, loops: new Set(loops) };
+  // Names: the highest card on each loop's line (then the leftmost), on the smallest loop it is on.
+  const namers = items.flatMap((it, i) => (it.names && !it.loop ? [i] : [])).sort((a, b) => items[a].y - items[b].y || items[a].x - items[b].x);
+  for (const i of namers) {
+    const home = smallestFirst.find((l) => !nameOf.has(l) && onLine(items[i], items[l].loop!, items[l]));
+    if (home === undefined) continue;
+    nameOf.set(home, i);
+    groupOf.set(i, home);
+  }
+  return { groupOf, loops: new Set(loops), nameOf };
 }
 
 export function clusters(items: readonly Placed[], gap = 60, max = 50, maxIds = 50): Cluster[] {
   // What a loop holds is grouped by the loop and never chained to what lies outside it.
-  const { groupOf, loops } = loopMembership(items);
+  const { groupOf, loops, nameOf } = loopMembership(items);
   const looped = (i: number) => groupOf.has(i) || loops.has(i);
   // Union-find, iterative with path compression and union by size: a long chain of
   // neighbours (a row of thousands) must not grow the call stack.
@@ -127,13 +164,14 @@ export function clusters(items: readonly Placed[], gap = 60, max = 50, maxIds = 
     // A loop inside a bigger loop is also a member of the bigger one's group: nested groups.
     if (loops.has(i) && groupOf.has(i)) add(items.length + groupOf.get(i)!);
   });
+  const loopFields = (l: number) => ({ loop: items[l].id, ...(nameOf.has(l) ? { name: items[nameOf.get(l)!].id } : {}) });
   return [...groups.entries()]
     .filter(([, g]) => g.length > 1)
     .map(([key, g]) => {
       const x = Math.min(...g.map((i) => items[i].x)), y = Math.min(...g.map((i) => items[i].y));
       const right = Math.max(...g.map((i) => items[i].x + items[i].w)), bottom = Math.max(...g.map((i) => items[i].y + items[i].h));
       // A pile of thousands must not turn the overview into a full-board dump.
-      return { ids: g.slice(0, maxIds).map((i) => items[i].id), count: g.length, bounds: { x: Math.round(x), y: Math.round(y), w: Math.round(right - x), h: Math.round(bottom - y) }, ...(key >= items.length ? { loop: items[key - items.length].id } : {}) };
+      return { ids: g.slice(0, maxIds).map((i) => items[i].id), count: g.length, bounds: { x: Math.round(x), y: Math.round(y), w: Math.round(right - x), h: Math.round(bottom - y) }, ...(key >= items.length ? loopFields(key - items.length) : {}) };
     })
     .sort((p, q) => q.count - p.count || p.bounds.x - q.bounds.x)
     .slice(0, max);

@@ -33,7 +33,7 @@ export function snippet(shape: TLShape) {
  * A group's name as the overview (O) shows it: a frame's name, else a heading in it, else its first
  * words in reading order. One function for the person's overview and for agents.
  */
-export function groupName(editor: Editor, shapes: readonly TLShape[]) {
+export function groupName(editor: Editor, shapes: readonly TLShape[], nameId?: string) {
   // A thought Check me is covering never names a group, as in O: the name would give it away.
   const covered = new Set<string>(coveredThoughts(editor).map((c) => c.id));
   const items = shapes.flatMap((s): OverviewItem[] => {
@@ -54,7 +54,7 @@ export function groupName(editor: Editor, shapes: readonly TLShape[]) {
     const own = shapes.flatMap((s) => (typeof s.meta.within === "string" ? items.filter((i) => i.frame !== undefined && i.id === s.meta.within) : []))[0];
     if (own) return groupLabel([own]);
   }
-  return items.length ? groupLabel(pileNamed || loose.length === items.length ? loose : items) : undefined;
+  return items.length ? groupLabel(pileNamed || loose.length === items.length ? loose : items, nameId) : undefined;
 }
 
 /**
@@ -72,7 +72,7 @@ function levelGroups(editor: Editor, level: readonly TLShape[], byId: Map<string
     return b ? [{ id: s.id as string, x: b.x, y: b.y, w: b.w, h: b.h, ...loopField(editor, s) }] : [];
   };
   const loose = level.filter((s) => s.type !== "frame" && !ownFrame(s));
-  const piles = clusters(loose.flatMap(box)).map((c) => ({ ...c, label: groupName(editor, c.ids.flatMap((id) => byId.get(id) ?? [])) }));
+  const piles = clusters(loose.flatMap(box)).map((c) => ({ ...c, label: groupName(editor, c.ids.flatMap((id) => byId.get(id) ?? []), c.name) }));
   const lifted = level.filter((s) => s.type !== "frame" && ownFrame(s));
   const frames = [...frameIds].flatMap((frameId) => {
     const members = [byId.get(frameId)!, ...lifted.filter((s) => ownFrame(s) === frameId)];
