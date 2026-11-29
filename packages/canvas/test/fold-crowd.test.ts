@@ -57,8 +57,17 @@ describe("at most four unfinished threads in view", () => {
   it("the folded line says how many options wait and that none is picked", () => {
     const answers = [{ text: "A · per seat", meta: {} }, { text: "B · flat", meta: { mark: "rejected" } }, { text: "C", meta: {} }];
     expect(foldLine("How should we charge?", answers)).toEqual({ question: "How should we charge?", answer: "", more: 3 });
-    expect(foldLine("How should we charge?", answers, true)).toEqual({ question: "How should we charge?", answer: "", more: 0, undecided: "3 options, none picked yet" });
+    // Only options still open count: B is crossed out.
+    expect(foldLine("How should we charge?", answers, true)).toEqual({ question: "How should we charge?", answer: "", more: 0, undecided: "2 options, none picked yet" });
+    expect(foldLine("Q", [...answers, { text: "D", meta: {} }], true).undecided).toBe("3 options, none picked yet");
     expect(foldLine("Q", [{ text: "Only", meta: {} }], true).undecided).toBe("1 answer, not picked yet");
+  });
+  it("the folded line never counts a crossed-out answer as an option", () => {
+    const out = (text: string) => ({ text, meta: { mark: "rejected" } });
+    const open = (text: string) => ({ text, meta: {} });
+    expect(foldLine("Q", [open("A"), out("B"), out("C")], true).undecided).toBe("1 option left, not picked yet");
+    expect(foldLine("Q", [out("A"), out("B"), out("C")], true).undecided).toBe("all 3 crossed out");
+    expect(foldLine("Q", [out("Only")], true).undecided).toBe("1 answer, crossed out");
   });
 });
 

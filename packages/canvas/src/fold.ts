@@ -46,6 +46,15 @@ export function primaryAnswer<T extends { meta: Meta }>(answers: readonly T[]) {
   return answer ? { answer, picked: answer.meta.mark === "picked", others: chosen.length - 1 } : undefined;
 }
 
+/** How many options of an undecided thread still wait for a pick: crossed-out ones are not counted. */
+function undecidedLine(answers: { meta: Meta }[]) {
+  const open = answers.filter((a) => a.meta.mark !== "rejected").length;
+  const crossed = answers.length - open;
+  if (open === 0) return crossed === 1 ? "1 answer, crossed out" : `all ${crossed} crossed out`;
+  if (open === 1) return crossed > 0 ? "1 option left, not picked yet" : "1 answer, not picked yet";
+  return `${open} options, none picked yet`;
+}
+
 /**
  * What the folded line says: the question, the answer the person picked (or that it is settled).
  * A thread folded only to make room (`undecided`) says instead how many answers wait for a pick.
@@ -53,8 +62,7 @@ export function primaryAnswer<T extends { meta: Meta }>(answers: readonly T[]) {
 export function foldLine(question: string, answers: { text: string; meta: Meta }[], undecided = false) {
   const q = question.trim() || "(question)";
   if (undecided) {
-    const n = answers.length;
-    return { question: q, answer: "", more: 0, undecided: n === 1 ? "1 answer, not picked yet" : `${n} options, none picked yet` };
+    return { question: q, answer: "", more: 0, undecided: undecidedLine(answers) };
   }
   const primary = primaryAnswer(answers);
   const first = primary?.answer.text.trim();
