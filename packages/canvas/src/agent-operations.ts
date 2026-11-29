@@ -47,6 +47,7 @@ import { rewriteRefusal } from "./authorship";
 import { notePlace, noteWidth } from "./note-place";
 import { blocksCreate, createSpot } from "./create-spot";
 import { windowControls } from "./window-controls";
+import { coveredBy, placedWords } from "./placed";
 import { agentStyle, collectMarks, collectFeedback, collectLooseNotes, authorOf, humanStyle, HUMAN, resolveMark } from "./scratchbook";
 import { answerAsk, levelOptionLines, listAsks, setAskStatus } from "./asks";
 import { feedbackCounts, feedbackMarkdown, filterFeedback } from "./feedback";
@@ -117,9 +118,9 @@ function personSelection(editor: Editor) {
 }
 
 /** Beside the person's selection or in the middle of their view, clear of everything (create-spot.ts). */
-function placeCreated(editor: Editor, id: string, selection: ReturnType<typeof personSelection>) {
+function placeCreated(editor: Editor, id: string, selection: ReturnType<typeof personSelection>): string | undefined {
   const made = editor.getShapePageBounds(id as TLShapeId);
-  if (!made) return;
+  if (!made) return undefined;
   const v = editor.getViewportPageBounds();
   const shape = find(editor, id);
   const others = [...editor.getPageShapeIds(editor.getCurrentPageId())]
@@ -128,16 +129,20 @@ function placeCreated(editor: Editor, id: string, selection: ReturnType<typeof p
     .flatMap((s) => editor.getShapePageBounds(s) ?? []);
   const spot = createSpot({ w: made.w, h: made.h }, { view: { x: v.x, y: v.y, w: v.w, h: v.h }, selection }, [...others, ...windowControls(editor)]);
   editor.updateShape({ id: shape.id, type: shape.type, x: spot.x + (shape.x - made.x), y: spot.y + (shape.y - made.y) });
+  return placedWords({ x: spot.x, y: spot.y, w: made.w, h: made.h }, selection, SELECTION);
 }
+
+/** How a result names the person's selection when it says where something went (item 163). */
+const SELECTION = "the person's selection";
 
 /**
  * Several objects just made, moved together as one block to where `create` without x/y puts an
  * object (item 159 (e)): an image with its caption, or a whole scene. `ids` are the block's
  * top-level objects; nothing in the block counts as in its own way.
  */
-function placeBlock(editor: Editor, ids: string[], selection: ReturnType<typeof personSelection>, newType: string) {
+function placeBlock(editor: Editor, ids: string[], selection: ReturnType<typeof personSelection>, newType: string): string | undefined {
   const boxes = ids.flatMap((id) => editor.getShapePageBounds(id as TLShapeId) ?? []);
-  if (!boxes.length) return;
+  if (!boxes.length) return undefined;
   const x = Math.min(...boxes.map((b) => b.minX)), y = Math.min(...boxes.map((b) => b.minY));
   const w = Math.max(...boxes.map((b) => b.maxX)) - x, h = Math.max(...boxes.map((b) => b.maxY)) - y;
   const inBlock = new Set<string>(editor.getShapeAndDescendantIds(ids as TLShapeId[]));
@@ -151,6 +156,7 @@ function placeBlock(editor: Editor, ids: string[], selection: ReturnType<typeof 
     const shape = find(editor, id);
     editor.updateShape({ id: shape.id, type: shape.type, x: shape.x + spot.x - x, y: shape.y + spot.y - y });
   }
+  return placedWords({ x: spot.x, y: spot.y, w, h }, selection, SELECTION);
 }
 
 /**
@@ -258,9 +264,9 @@ function composeScene(editor: Editor, value: unknown, actor: string) {
     const roots = [...objects.values()].filter(shape => shape.parentId === editor.getCurrentPageId());
     // Captions of images in the scene move with it.
     const captions = editor.getCurrentPageShapes().filter((c) => c.meta.role === "caption" && roots.some((r) => r.id === c.meta.captionFor)).map((c) => c.id);
-    if (input.place) placeBlock(editor, [...roots.map((r) => r.id), ...captions], selection, roots.some((r) => r.type === "frame") ? "frame" : "card");
+    const placed = input.place ? placeBlock(editor, [...roots.map((r) => r.id), ...captions], selection, roots.some((r) => r.type === "frame") ? "frame" : "card") : undefined;
     editor.select(...roots.map(shape => shape.id));
-    return { name: input.name, objects: Object.fromEntries([...objects].map(([key, shape]) => [key, describeObject(editor, shape.id)])), connections };
+    return { name: input.name, objects: Object.fromEntries([...objects].map(([key, shape]) => [key, describeObject(editor, shape.id)])), connections, ...(placed ? { placed } : {}) };
   });
 }
 export function image(editor: Editor, value: unknown, actor: string) {
@@ -311,10 +317,10 @@ export function image(editor: Editor, value: unknown, actor: string) {
       });
   });
   const captionId = editor.getCurrentPageShapes().find(s => s.meta.role === "caption" && s.meta.captionFor === id)?.id;
-  if (placing) placeBlock(editor, [id, ...(captionId ? [captionId] : [])], selection, "image");
+  const placed = placing ? placeBlock(editor, [id, ...(captionId ? [captionId] : [])], selection, "image") : undefined;
   const described = describeObject(editor, id);
   if (!described) throw new Error("Could not place the image");
-  return { ...described, ...(captionId ? { captionId } : {}) };
+  return { ...described, ...(captionId ? { captionId } : {}), ...(placed ? { placed } : {}) };
 }
 type Anchor = { x: number; y: number };
 /** Fixed anchors (normalised 0..1 on each shape) instead of choosing sides from the angle. */
@@ -465,7 +471,9 @@ export function annotateObject(editor: Editor, value: unknown) {
       input.author,
     );
   });
-  return describeObject(editor, id);
+  // Where the note went relative to its object, so an agent need not read coordinates (item 163 a).
+  const note = editor.getShapePageBounds(id);
+  return { ...describeObject(editor, id), ...(note ? { placed: placedWords(note, bounds) } : {}) };
 }
 type Rect = { x: number; y: number; w: number; h: number };
 const hits = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -705,7 +713,15 @@ export async function executeCommand(
             return s && !editor.isShapeOrAncestorLocked(s) ? [{ id: s.id, type: s.type, x: s.x + dx, y: s.y + dy }] : [];
           }));
         })); } finally { followPause.active = false; }
-        return { objects: shapes.map(shape => describeObject(editor, shape.id)) };
+        // What the arranged objects now lie over, so an agent can see it without a read (item 163 b):
+        // not what moved with them, connectors, or frames (a frame holds things; it is not covered).
+        const moved = shapes.flatMap((shape) => editor.getShapePageBounds(shape) ?? []);
+        const along = new Set(followers([...moving], page, moving));
+        const others = editor.getCurrentPageShapes()
+          .filter((o) => !moving.has(o.id) && !along.has(o.id) && o.type !== "arrow" && o.type !== "frame")
+          .flatMap((o) => { const b = editor.getShapePageBounds(o); return b ? [{ id: o.id as string, x: b.x, y: b.y, w: b.w, h: b.h }] : []; });
+        const covers = coveredBy(moved, others);
+        return { objects: shapes.map(shape => describeObject(editor, shape.id)), ...(covers.length ? { covers } : {}) };
       });
     }
     case "group": {
@@ -819,14 +835,14 @@ export async function executeCommand(
       const id = placing
         ? createFor(editor, { ...(command.input as object), ...placing }, actor, editor.getCurrentPageId())
         : createFor(editor, command.input, actor);
-      if (placing) placeCreated(editor, id, selection);
+      const placed = placing ? placeCreated(editor, id, selection) : undefined;
       const s = find(editor, id);
       editor.updateShape({
         id: s.id,
         type: s.type,
         meta: { ...s.meta, createdBy: actor, ...(inputs ? { inputs } : {}) },
       });
-      return describeObject(editor, id);
+      return { ...describeObject(editor, id), ...(placed ? { placed } : {}) };
     }
     case "update": {
       // The person's words stay theirs; checked before anything is written.
@@ -929,9 +945,12 @@ export async function executeCommand(
           ? ids.map((id) => find(editor, id))
           : editor.getCurrentPageShapes();
       if (!shapes.length) throw new Error("Canvas has no objects to render");
-      const bounds = editor.getShapePageBounds(shapes[0]);
-      const all = editor.getCurrentPageBounds();
-      const width = all?.w ?? bounds?.w ?? 1000;
+      // Scaled by what is drawn: the objects asked for, or the whole page (item 168 a). Scaling a
+      // few objects by the page's width drew one card a few pixels wide on any wide board.
+      const boxes = shapes.flatMap((s) => editor.getShapePageBounds(s) ?? []);
+      const width = ids && boxes.length
+        ? Math.max(...boxes.map((b) => b.maxX)) - Math.min(...boxes.map((b) => b.minX))
+        : editor.getCurrentPageBounds()?.w ?? boxes[0]?.w ?? 1000;
       const result = await editor.toImageDataUrl(shapes, {
         format: "png",
         scale: Math.min(1, 1600 / width),

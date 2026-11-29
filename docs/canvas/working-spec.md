@@ -293,7 +293,7 @@ Built on the sprint integration branch, not deployed; PR numbers refer to `seahy
 - **Foundational primitives, as derived views.** Relationship, Source, Transformation and Agent run are typed values computed from what the board already records (#23). `canvas_get` shows an object's relationships (incoming and outgoing, with hand-drawn arrows as `decorative`), its source and the transformation behind it (#26). There is no stored Relationship or Transformation record and no UI for them.
 - **Shared edits.** Reload leaves saved objects and their revisions unchanged (#17). Run undo refuses to restore a shape whose parent frame has since been deleted; an agent lists and undoes only its own runs; a learning prompt can hide only agent output (#22).
 - **Large boards.** Up to 20,000 objects per page (#14); a 10k-object board opens in about 8 s (#16). Panning a fully zoomed-out 10k board takes about 40 ms per frame, though single measurements on a busy machine range up to about 75 ms.
-- **Checks.** `pnpm eval:canvas` writes the sprint scorecard (#8). Agent usability: board tasks with machine-checked end states and recorded attempts by a fresh agent (#24), now 35 tasks (33 and 34 from #202, 35 from #207); the latest full attempt completed 35 of 35 with a median of 2 tool calls (#210). The document-editor end-to-end test signs in through the real magic-link flow (#19).
+- **Checks.** `pnpm eval:canvas` writes the sprint scorecard (#8). Agent usability: board tasks with machine-checked end states and recorded attempts by a fresh agent (#24), now 39 tasks (33 and 34 from #202, 35 from #207, 36 to 38 from #216, 39 for item 166); the latest full attempt completed 35 of 35 with a median of 2 tool calls (#210). The document-editor end-to-end test signs in through the real magic-link flow (#19).
 
 ## Sprint work merged later: 26 to 28 Nov 2026
 
@@ -311,4 +311,4 @@ Built on the sprint integration branch; PR numbers refer to `seahyc/pairedcc`. I
 - **Agent interface.** `canvas_create` without x and y puts the object beside the person's selection, or in their view, clear of everything (#190). `canvas_annotate` takes `side: "beside"` to put the note to the right of its object (#196). A feedback target carries `editedAt` when its words changed after the comment (#194). An answer's result says whether it closed the ask's queue item (#183).
 - **Checks.** `verify:all` runs every browser check that needs no model or outside service and prints a pass/fail table (#113).
 
-Not built: streaming answers; images given to the agent as pixels.
+Not built: streaming answers; the look of the whole board given to the agent as pixels. (The resident agent is given the pictures of up to three images an ask gives, item 167, and of a pen mark it gives drawn with what is around it, item 168.)
