@@ -125,6 +125,7 @@ const CHECKS = [
   { name: 'placed', file: 'verify-placed.ts', args: () => [] },
   { name: 'screenshot-scale', file: 'verify-screenshot-scale.ts', args: () => [] },
   { name: 'pen-unfilled', file: 'verify-pen-unfilled.ts', args: (d) => [d] },
+  { name: 'comment-targets', file: 'verify-comment-targets.ts', args: (d) => [d] },
   { name: 'regroup', file: 'verify-regroup.ts', args: (d) => [d] },
   { name: 'person-note', file: 'verify-person-note.ts', args: (d) => [d] },
   { name: 'agent-friction-3', file: 'verify-agent-friction-3.ts', args: () => [] },

@@ -58,6 +58,19 @@ export function pathClear(points: Point[], from: Box, to: Box, obstacles: Box[],
   return points.every((p) => !inside(p, from, -2) && !inside(p, to, -2) && !obstacles.some((o) => inside(p, o, clearance)));
 }
 
+/** How far beyond its two ends an arrow's route looks for cards to keep off. */
+export const ROUTE_REACH = 400;
+
+/**
+ * The box an arrow between `from` and `to` is routed within: round both ends, ROUTE_REACH out on
+ * every side. Nothing outside it can change the route, so it is all that need be looked at
+ * (item 165: dragging a card with comments re-routes their arrows every frame).
+ */
+export function routeReach(from: Box, to: Box, reach = ROUTE_REACH): Box {
+  const x = Math.min(from.x, to.x) - reach, y = Math.min(from.y, to.y) - reach;
+  return { x, y, w: Math.max(from.x + from.w, to.x + to.w) + reach - x, h: Math.max(from.y + from.h, to.y + to.h) + reach - y };
+}
+
 const pathLength = (points: Point[]) => points.reduce((sum, p, i) => (i ? sum + Math.hypot(p.x - points[i - 1].x, p.y - points[i - 1].y) : 0), 0);
 
 /**
@@ -67,11 +80,8 @@ const pathLength = (points: Point[]) => points.reduce((sum, p, i) => (i ? sum + 
  * undefined when no side-to-side arc within reach is clear.
  */
 export function clearRoute(from: Box, to: Box, obstacles: Box[], preferred: Route): Route | undefined {
-  const near = obstacles.filter((o) => {
-    const x = Math.min(from.x, to.x) - 400, y = Math.min(from.y, to.y) - 400;
-    const right = Math.max(from.x + from.w, to.x + to.w) + 400, bottom = Math.max(from.y + from.h, to.y + to.h) + 400;
-    return o.x < right && o.x + o.w > x && o.y < bottom && o.y + o.h > y;
-  });
+  const r = routeReach(from, to);
+  const near = obstacles.filter((o) => o.x < r.x + r.w && o.x + o.w > r.x && o.y < r.y + r.h && o.y + o.h > r.y);
   const clear = (r: Route) => pathClear(arcPoints(anchorPoint(from, r.start), anchorPoint(to, r.end), r.bend), from, to, near);
   if (clear(preferred)) return preferred;
   let best: { route: Route; cost: number } | undefined;
