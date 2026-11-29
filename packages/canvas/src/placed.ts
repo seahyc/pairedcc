@@ -19,3 +19,20 @@ export function placedWords(box: Box, ref: Box | undefined, name?: string) {
 export function coveredBy(moved: readonly Box[], others: readonly (Box & { id: string })[]) {
   return others.filter((o) => moved.some((m) => m.x < o.x + o.w && o.x < m.x + m.w && m.y < o.y + o.h && o.y < m.y + m.h)).map((o) => o.id);
 }
+
+/**
+ * Where `create` without x/y put an object (item 173 a), from the rule that chose the spot: beside
+ * the person's selection (and on which side), in their view, or below it when it had no clear room.
+ */
+export function placedFor(place: { spot: Box; at: "beside" | "view" | "below" }, selection: Box | undefined) {
+  if (place.at === "beside" && selection) return placedWords(place.spot, selection, "the person's selection");
+  return place.at === "below" ? "below the person's view (there was no clear room in it)" : "in the person's view";
+}
+
+/** The longest side a screenshot is drawn at, in pixels (item 173 d): well under a model's 8,000. */
+export const SHOT_MAX = 1600;
+
+/** The scale a screenshot of something `w` by `h` is drawn at: its own size, or its longest side at SHOT_MAX. */
+export function shotScale(w: number, h: number, max = SHOT_MAX) {
+  return Math.min(1, max / Math.max(1, w), max / Math.max(1, h));
+}
