@@ -48,7 +48,7 @@ const prepare = async (t: Task) => {
   const ctx = ctxFor({});
   await helper.call("canvas_page", { name: `Task ${t.id}` });
   await t.setup?.(ctx);
-  await page.evaluate(() => (window as any).paired.select([]));
+  if (!t.keepSelection) await page.evaluate(() => (window as any).paired.select([]));
   return ctx;
 };
 

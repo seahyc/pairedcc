@@ -19,6 +19,8 @@ export type Task = {
   id: string;
   prompt: string;
   setup?(ctx: Ctx): Promise<void>;
+  /** Keep the selection setup made (the person has something selected when the agent starts); otherwise it is cleared. */
+  keepSelection?: boolean;
   /** Returns true when done, otherwise the reason it is not. */
   check(ctx: Ctx & { read: any }): Promise<true | string> | true | string;
   solution(ctx: Ctx): Promise<void>;
