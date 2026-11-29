@@ -15,6 +15,8 @@ import { hiddenFromAgents } from "./fold";
 import { reviewDate } from "./learning/recall";
 import { unclipFromFrame } from "./frame-edge";
 import { clusterAround, relation } from "./arrangement";
+import { arrangementLine, checkArrangement } from "./regroup";
+import { prototypeEnabled } from "./prototype-flags";
 import { groupName } from "./overview";
 import { chartText, datasetText, staleReason } from "./data/model";
 import { staleness, type ChartShape, type DatasetShape } from "./data/shapes";
@@ -109,6 +111,10 @@ export function askDirect(editor: Editor, hostId: string, otherIds: string[] = [
   const skip = new Set<string>([host.id, ...others.map((s) => s.id), ...kept.map((s) => s.id)]);
   const near = beside(editor, host, skip);
   const targets = [...new Map([...kept, ...others, ...near].map((t) => [t.id, t])).values()];
+  // Sent again after an edit, a card keeps its earlier targets: those that only sat beside it then
+  // still only sit beside it, unless the person has now selected them.
+  const wasBeside = new Set(earlier?.beside ?? []);
+  const besideIds = [...near.map((t) => t.id), ...kept.filter((t) => wasBeside.has(t.id) && !others.some((o) => o.id === t.id)).map((t) => t.id)];
   const around = frameOf(editor, host);
   // A question card across the frame's edge would be cut off by it; it is lifted onto the page
   // where it is (the frame it sat in is still given as its context).
@@ -120,7 +126,7 @@ export function askDirect(editor: Editor, hostId: string, otherIds: string[] = [
     contextIds: [...targets.map((t) => t.id), ...(frame ? [frame.id] : [])],
     askedAt: Date.now(),
     sent: question,
-    ...(near.length ? { beside: near.map((t) => t.id) } : {}),
+    ...(besideIds.length ? { beside: besideIds } : {}),
   };
   editor.run(
     () => editor.updateShape({ id: host.id, type: host.type, meta: { ...host.meta, targetIds: targets.map((t) => t.id), ask } }),
@@ -363,7 +369,10 @@ function groupOf(editor: Editor, host: TLShape, skip: ReadonlySet<string>, keep:
   const name = whole.length ? groupName(editor, named) : undefined;
   // Whether the pile has words of its own to be named by, or only a placeholder ("Untitled", "2 things").
   const hasWords = named.some((s) => !askOf(s) && textOf(s));
-  return { members, more: found.more, hasWords, ...(name ? { name } : {}), ...(found.loop ? { loop: found.loop } : {}) };
+  // A loop the person left out is not named (and, like the name, not counted as withheld).
+  const loopShape = found.loop ? editor.getShape(found.loop as TLShapeId) : undefined;
+  const loopShared = Boolean(loopShape && keepForAgent([loopShape], []).kept.length);
+  return { members, more: found.more, hasWords, ...(name ? { name } : {}), ...(loopShared ? { loop: found.loop } : {}) };
 }
 
 /** Where a target sits relative to the ask's card, in words, when both are on the board and apart from each other. */
@@ -532,7 +541,13 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
     .filter((s) => s.meta.replyTo === shape.id)
     .flatMap((s) => editor.getShapePageBounds(s) ?? []);
   const bottom = Math.max(anchor.maxY, ...earlier.map((b) => b.maxY));
-  const texts = answerTexts(input);
+  // A proposed arrangement (item 153) is a prototype: refused unless the tab has it on, and every
+  // object it names must be one picking may move.
+  if (input.arrangements) {
+    if (!prototypeEnabled("regroup")) throw new Error("arrangements on canvas_answer are part of the regroup prototype, which is off in this tab. Nothing was changed. Answer without them, or the person can turn it on by opening the canvas with ?prototype=regroup.");
+    for (const groups of input.arrangements) checkArrangement(editor, groups, pageId);
+  }
+  const texts = answerTexts(input).map((text, i) => (input.arrangements ? `${text}\n${arrangementLine(input.arrangements[i])}` : text));
   // The room the person's window has beside the canvas chrome, so no answer lands off screen.
   const available = (editor.getViewportScreenBounds().w - ANSWER_CHROME) / editor.getZoomLevel();
   const layout = answerLayout({ x: anchor.x, y: bottom }, texts, available);
@@ -593,6 +608,7 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
         answeredAt,
         ...(input.alternatives ? { option: "ABCD"[i] } : {}),
         ...(input.alternatives && input.dimensions ? { dimensions: input.dimensions } : {}),
+        ...(input.arrangements ? { arrangement: { by: actor, groups: input.arrangements[i] } } : {}),
       }, pageId);
       if (input.alternatives && input.dimensions) {
         const card = editor.getShape(id as TLShapeId)!;

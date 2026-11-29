@@ -117,6 +117,7 @@ const CHECKS = [
   { name: 'ink-text', file: 'verify-ink-text.ts', args: (d) => [d] },
   { name: 'loop-friction', file: 'verify-loop-friction.ts', args: (d) => [d] },
   { name: 'beside-own', file: 'verify-beside-own.ts', args: (d) => [d] },
+  { name: 'regroup', file: 'verify-regroup.ts', args: (d) => [d] },
   { name: 'person-note', file: 'verify-person-note.ts', args: (d) => [d] },
   { name: 'agent-friction-3', file: 'verify-agent-friction-3.ts', args: () => [] },
   { name: 'ask-queue', file: 'verify-ask-queue.mjs', args: (d) => [d] },
