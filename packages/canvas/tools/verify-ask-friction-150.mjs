@@ -83,6 +83,18 @@ const truth = await p.evaluate(([ask, answer]) => {
   return b.x >= q.maxX ? 'right of' : b.y >= q.maxY ? 'under' : 'other';
 }, [cost, first.answers[0].id]);
 check('(d) and that is where it is on the board', truth === first.placed, truth);
+// (d) A beside answer pushed well down by a card in the way is still beside its ask.
+const pushed = await note(0, 2400, 300, 'Which supplier should we call first?');
+await send(pushed);
+const qb = await p.evaluate((id) => { const b = window.__pairedEditor.getShapePageBounds(id); return { x: b.x, y: b.y, maxX: b.x + b.w, maxY: b.y + b.h }; }, pushed);
+await note(0, qb.maxY + 16, 300, Array.from({ length: 14 }, (_, i) => `Supplier note line ${i + 1}`).join('\n'));
+await note(qb.maxX + 40, qb.y, 300, 'Called Northwind last week: no reply\nCalled Acme: quote pending\nGlobex: on holiday');
+const third = await command('answer', { id: pushed, text: 'Acme: their quote is the one still open.' });
+const truth3 = await p.evaluate(([ask, answer]) => {
+  const ed = window.__pairedEditor, q = ed.getShapePageBounds(ask), b = ed.getShapePageBounds(answer);
+  return { side: b.x >= q.maxX ? 'right of' : b.y >= q.maxY ? 'under' : 'other', down: Math.round(b.y - q.maxY) };
+}, [pushed, third.answers[0].id]);
+check('(d) a beside answer pushed down past the ask says where it is', truth3.side === third.placed, `board ${truth3.side} (${truth3.down} px below the ask's foot), result ${third.placed}`);
 await p.evaluate((ids) => { window.__pairedEditor.zoomToBounds(window.__pairedEditor.getShapePageBounds(ids[0]).union(window.__pairedEditor.getShapePageBounds(ids[1])).expandBy(80)); }, [cards[0], second.answers[0].id]);
 await p.waitForTimeout(400);
 await p.screenshot({ path: `${out}/stacked-answers.png` });

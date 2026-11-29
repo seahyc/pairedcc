@@ -610,7 +610,11 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
   const queue = hasCommentRow(authorOf(after), after.meta) ? (after.meta.status === "resolved" ? "resolved" : "open") : undefined;
   // Where the answer went relative to its ask ("under", or "right of" when the space under it was
   // taken), so an agent need not read the board to know (item 150 d).
-  const placed = ids.length ? whereFrom(editor, editor.getShape(ids[0] as TLShapeId)!, after).relation : undefined;
+  // Answers start either under the ask (at its left edge) or beside it (past its right edge), and a
+  // clear spot may then push them down: a beside card pushed far down is still beside, so this is
+  // read from where the card starts across, not from the larger gap.
+  const first = ids.length ? editor.getShapePageBounds(ids[0] as TLShapeId) : undefined, askBox = editor.getShapePageBounds(after);
+  const placed = first && askBox ? (first.x >= askBox.maxX ? "right of" : "under") : undefined;
   return { ask: describeAsk(editor, after), answers: ids.map((id) => describeObject(editor, id, true)), ...(placed ? { placed } : {}), ...(queue ? { queue } : {}) };
 }
 
