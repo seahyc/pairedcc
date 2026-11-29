@@ -811,6 +811,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 171. **Friction from #225's focused attempt on task 39 (reported by the agent in `eval/agent-runs/39-note-on-named-loop.json`, not yet reproduced).** (Filed by build-B.) (a) AGENT_API does not say how to attach a note to a group rather than one object (annotate the loop's stroke, the card that names it, or create a note inside the loop); (b) it does not say whether a note `canvas_annotate` places just outside a loop belongs to the group (loop members are never chained by nearness, so it does not, and only the connector ties it); (c) the loop paragraph in "Overview, then detail" is one dense paragraph. Done when each is answered in AGENT_API (and in the tool description where it is a tool question) with a docs test, or recorded as a decision with the reason.
 
 ## Claims
+- 171 | claude/sprint-group-note-docs-171 | 2026-11-29T12:22Z (build-B)
 - 170 | claude/sprint-drag-plain | 2026-11-29T12:05Z (build-A)
 
 ## Done
