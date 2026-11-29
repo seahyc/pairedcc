@@ -151,9 +151,10 @@ export function threadAsk(editor: Editor, shape: TLShape): TLShape | undefined {
 
 /**
  * The threads on a page folded only to make room (item 144), as saved with the board: what is
- * selected does not enter into it. Indexed once per change of the page's shapes.
+ * selected does not enter into it. Indexed once per change of the page's shapes, per editor: two
+ * editors in one window can hold pages with the same id and read the same change clock.
  */
-const crowdIndex = new Map<string, { key: unknown; folded: Set<string> }>();
+const crowdIndex = new WeakMap<Editor, Map<string, { key: unknown; folded: Set<string> }>>();
 function pageShapes(editor: Editor, pageId: string): readonly TLShape[] {
   if (pageId === editor.getCurrentPageId()) return editor.getCurrentPageShapes();
   return [...editor.getPageShapeIds(pageId as TLPageId)].flatMap((id) => editor.getShape(id) ?? []);
@@ -162,7 +163,9 @@ function crowdOnPage(editor: Editor, pageId: string) {
   const current = pageId === editor.getCurrentPageId();
   // Another page's shapes are not one cached list: the store's change clock says when anything changed.
   const key = current ? editor.getCurrentPageShapes() : (editor as Partial<Editor>).store?.history.get();
-  const hit = crowdIndex.get(pageId);
+  let pages = crowdIndex.get(editor);
+  if (!pages) crowdIndex.set(editor, (pages = new Map()));
+  const hit = pages.get(pageId);
   if (key !== undefined && hit?.key === key) return hit.folded;
   const threads = pageShapes(editor, pageId).flatMap((s): ThreadState[] => {
     if (!isAsk(s)) return [];
@@ -179,7 +182,7 @@ function crowdOnPage(editor: Editor, pageId: string) {
     }];
   });
   const folded = crowdFolded(threads);
-  crowdIndex.set(pageId, { key, folded });
+  pages.set(pageId, { key, folded });
   return folded;
 }
 /** Folded only because four more recent unfinished threads are open: the person has not decided it. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CROWD_LIMIT, crowdFolded, foldLine, type ThreadState } from "../src/fold";
+import type { Editor, TLShape } from "tldraw";
+import { CROWD_LIMIT, crowdFolded, foldLine, foldedUndecided, type ThreadState } from "../src/fold";
 
 // Item 144 (finding 1, working memory holds about four things): at most four unfinished threads
 // stay open on a page; an older answered but undecided thread folds to one line.
@@ -73,5 +74,33 @@ describe("the board and an agent are given the same set", () => {
   });
   it("a finished thread the person unfolded is not one of the four unfinished", () => {
     expect([...crowdFolded([t("old", 0), t("done", 9, { finished: true, choice: "open" }), t("b", 2), t("c", 3), t("d", 4)])]).toEqual([]);
+  });
+});
+
+describe("each editor keeps its own crowd index", () => {
+  // Two editors in one window (say, two canvases) can hold a page with the same id, and on a page
+  // that is not open both key the index by their store's change clock, which can read the same.
+  const editorWith = (asks: number) => {
+    const shapes: Record<string, unknown>[] = [];
+    for (let i = 0; i < asks; i++) {
+      shapes.push({ id: `shape:a${i}`, type: "card", parentId: "page:other", meta: { ask: { state: "answered", askedAt: i } }, props: {} });
+      shapes.push({ id: `shape:r${i}`, type: "card", parentId: "page:other", meta: { replyTo: `shape:a${i}` }, props: {} });
+    }
+    return {
+      getAncestorPageId: () => "page:other",
+      getCurrentPageId: () => "page:open",
+      getCurrentPageShapes: () => [],
+      getPageShapeIds: () => new Set(shapes.map((s) => s.id)),
+      getShape: (id: string) => shapes.find((s) => s.id === id),
+      store: { history: { get: () => 7 } },
+    } as unknown as Editor;
+  };
+  const ask = { id: "shape:a0", type: "card", meta: { ask: { state: "answered", askedAt: 0 } }, props: {} } as unknown as TLShape;
+  it("two editors with the same page id and change clock do not get each other's result", () => {
+    const crowdedBoard = editorWith(5);
+    const quietBoard = editorWith(1);
+    expect(foldedUndecided(crowdedBoard, ask)).toBe(true);
+    expect(foldedUndecided(quietBoard, ask)).toBe(false);
+    expect(foldedUndecided(crowdedBoard, ask)).toBe(true);
   });
 });
