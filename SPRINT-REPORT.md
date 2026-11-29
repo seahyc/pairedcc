@@ -1,8 +1,33 @@
 # Canvas sprint report, 27 Nov to 3 Dec 2026
 
-Last updated 2026-11-28T12:52Z by the review lane. Branch: `claude/sprint-int`.
+Last updated 2026-11-29T02:35Z by the review lane. Branch: `claude/sprint-int`.
 
-## Read first (28 Nov, 12:52Z)
+## Read first (29 Nov, 02:35Z)
+- **Released `ca2fc7b` plus this report** to `claude/release` at about 02:35Z, the first release of 29 Nov. Deploy status is read on the next run. What is live now is `de1f3da` (live since 28 Nov 12:38Z).
+- **Correction:** the "second release of 28 Nov" in the last report (`af491b1`) was never pushed. The sprint was paused at 12:30Z and `claude/release` stayed at `de1f3da`. Its changes (#198, #200, #201) go out in this release.
+- **What you will notice:**
+  - At most four unfinished threads stay open on a page. Older answered threads with nothing picked fold to one line, "question · 3 options, none picked yet", and pressing the line opens it (#199, P1).
+  - A loop you draw with the pen round some cards makes them a group of their own. O, the agent and an ask all see it, and the loop is never sent as a card (#204).
+  - Suggestions recognise a reason or a proposal written in Spanish, French, German, Portuguese, Italian, Dutch, Chinese or Japanese (#203).
+  - A comment's arrow goes round other cards (#200).
+- **For agents:**
+  - An ask now gives a group of up to twelve.
+  - Another question in its targets is marked as one.
+  - An answer's result says whether the answer went under or beside its ask (#205).
+  - A pen mark given with an ask says what it is drawn over (#208).
+- **Prototype only (`?prototype=regroup`):** the agent can propose an arrangement with its answer, and picking that answer piles your cards under headings in one undo step (#206). The product choice is in `SPRINT.md` under Decisions needed.
+- **Review fixes I made on the PRs:** each has a check that fails without the fix.
+  - #199: a thread you unfolded had no Fold button, so every unfold kept one of the four places for good.
+  - #203: a committed folder of verify output was removed. French "parce qu'il" gave no cue, Japanese "ものでした" gave a false one, and the German "muss" is also an English word.
+  - #205: an answer pushed down beside its ask said it went "under".
+  - #206: picking an already picked answer again arranged the cards a second time with duplicate headings, and an arrangement inside a frame could be cut off by the frame's edge (now refused).
+- **Checks on `ca2fc7b`:**
+  - Full workspace green with Postgres 16 and Redis (server 160, canvas 919, sdk 12, mcp 4, e2e 1).
+  - Headless browser suite 90/90, plus the real-server board-sync check: pass.
+  - Agent-task self-test 35/35.
+- **Still open:** #209 (an ask says which targets only sat beside the card, and which loop made its group). It has two small defects: a left-out loop's ID is still sent, and "beside" is lost when a question is edited and sent again. The fixes are being made on its branch. #210 to #212 arrived during this run.
+
+## Earlier (28 Nov, 12:52Z)
 - **Second release of the day:** `af491b1` plus this report, pushed to `claude/release` at about 12:52Z; deploy status is read on the next run. The first (`de1f3da`) is **live on paired.cc since 12:38Z** (`paired.cc deploy` success).
 - **What you will notice in the second:** a comment's arrow now goes round other cards instead of being drawn over their words, which read as a cross-out (#200). A word you bolded part of is no longer read as two words by names, suggestions and asks (#198). The README and the working spec's "implemented" sections are current (#201).
 - **Checks on `af491b1`:** workspace green (server 160, canvas 846, sdk 12, mcp 4, e2e 1); browser suite 85/85.
@@ -87,7 +112,8 @@ Last updated 2026-11-28T12:52Z by the review lane. Branch: `claude/sprint-int`.
 | `04f60c2` (code as `e2f2b7f`) | 27 Nov ~15:22Z | `success`, live on paired.cc 2026-11-27T15:24Z | Dimension lines level across option cards (#174), an ask inside a ring of cards is about the ring (#178), overview gives picks and review dates (#177), agent task 32 (#175) |
 
 | `de1f3da` (code as `7d437a6`) | 28 Nov 12:27Z | `success`, live on paired.cc 2026-11-28T12:38Z | Overview and agent clusters agree (#191), create without x/y beside the selection or in view (#190), notes beside (#196), queue editedAt (#194), compact change results (#195), AGENT_API (#192), plus #176 to #189 and #193 |
-| (this report's commit; code as `af491b1`) | 28 Nov ~12:52Z | pending (read next run) | Comment arrows go round cards (#200), a part-bold word is one word (#198), spec and README current (#201) |
+| (`af491b1`) | not pushed: the sprint paused at 12:30Z and the push did not happen | none | Carried by the next release instead |
+| (this report's commit; code as `ca2fc7b`) | 29 Nov ~02:35Z | pending (read next run) | #198, #200, #201; at most four unfinished threads open (#199); drawn loops are groups (#204); cues in eight languages (#203); asks give twelve and say beside/under (#205); pen marks say what they are over (#208); regroup prototype (#206); agent tasks 33 to 35 (#202, #207) |
 ## Notes from the 26 Nov review (still relevant)
 - **This run (11:55Z to 13:50Z): 52 PRs reviewed and merged, #40 to #90 and #96; none rejected.**
   Each was merged with the integration branch, then built and tested across the workspace
@@ -283,16 +309,16 @@ Last updated 2026-11-28T12:52Z by the review lane. Branch: `claude/sprint-int`.
 | e2e | 1 passed; needs Postgres and Redis, which `pnpm eval:canvas` now starts itself when they are installed |
 
 <!-- scorecard:start -->
-Scorecard from `pnpm eval:canvas` at 2026-11-28T01:45Z on `8cabe62`:
+Scorecard from `pnpm eval:canvas` at 2026-11-29T02:18Z on `3b26ed2`:
 
 | Measure | Target | Result | Status |
 |---|---|---|---|
 | Acceptance scenario | every step passes | 10/10 steps | pass |
 | Ask loop | every step passes | 5/5 steps | pass |
-| Agent usability | ≥90% of ≥20 tasks | 32/32 (100%), median 2 tool calls | pass |
+| Agent usability | ≥90% of ≥20 tasks | 35/35 (100%), median 2 tool calls | pass |
 | Safety of shared edits | 0 human edits lost | 0 lost; 11/11 races pass | pass |
 | Persistence | identical in a clean profile | identical | pass |
-| Performance | reported, not worse | 1k: load 919 ms, pan 16.6 ms/frame; 10k: load 6377 ms, pan 45.5 ms/frame | reported |
+| Performance | reported, not worse | 1k: load 963 ms, pan 16.7 ms/frame; 10k: load 5067 ms, pan 40.8 ms/frame | reported |
 | Existing product | green | build passes; tests: all packages pass | pass |
 <!-- scorecard:end -->
 
@@ -301,6 +327,14 @@ recorded with #57 (a fresh one is PR #97, not yet reviewed). Performance reads "
 not: see Read first.
 
 ## Merged
+- [#206](https://github.com/seahyc/pairedcc/pull/206) Regroup prototype: an answer proposes an arrangement and picking it applies it (ca2fc7b). Review: an arrangement now applies only once and only on the page (two new browser cases fail on the PR's code); conflict in principles.md resolved. verify-regroup 12/12.
+- [#207](https://github.com/seahyc/pairedcc/pull/207) Agent task 35, an ask about what a drawn loop holds (126b808). Self-test 35/35.
+- [#204](https://github.com/seahyc/pairedcc/pull/204) A pen loop round some cards makes them a group (f6560cd). Review: conflicts with #199, #205 and #208 resolved; loop-group, ink-text and ask-inside-group pass.
+- [#208](https://github.com/seahyc/pairedcc/pull/208) A pen mark given with an ask says what it is drawn over (481461e). verify-ink-text 5/5.
+- [#205](https://github.com/seahyc/pairedcc/pull/205) An ask gives up to twelve in its group, marks another question, and the answer says where it went (cd7f812). Review: the "under" or "right of" label is now read from where the card actually sits (a new browser case fails on the PR's code).
+- [#203](https://github.com/seahyc/pairedcc/pull/203) Suggestion cues in eight languages (818c48a). Review: removed a committed verify output folder; fixed French elision, a Japanese false cue and German "muss" (4 failing-first unit tests).
+- [#202](https://github.com/seahyc/pairedcc/pull/202) Agent tasks 33 and 34 (7726d3a). Self-test passes.
+- [#199](https://github.com/seahyc/pairedcc/pull/199) At most four unfinished threads open on a page (92ac1f7). Review: a thread the person unfolded can be folded again (a new browser case fails on the PR's code); AGENT_API corrected on the selected thread. verify-thread-limit 25/25.
 - [#200](https://github.com/seahyc/pairedcc/pull/200) A comment's arrow goes round other cards (af491b1). verify-arrow-clear 14/14 and 7 related checks pass; perf rerun in the PR shows no change on boards without comment arrows.
 - [#201](https://github.com/seahyc/pairedcc/pull/201) Working spec and README brought up to date (86f9751). Review: the README said no production deployment was made; corrected. PR numbers spot-checked.
 - [#198](https://github.com/seahyc/pairedcc/pull/198) A partly formatted word stays one word in every plain reading of a card (81fb991). Unit test fails on the old join; plain-runs and 6 related checks pass.

@@ -56,7 +56,7 @@ export const toolDefs: ToolDef[] = [
     name: "canvas_scene",
     op: "scene",
     description:
-      "Compose a whole editable scene in one undoable operation. Name nodes with keys, nest children under frame parentKey (coordinates local to the frame), and connect keys. Nodes can be native shapes or images. Returns key-to-object mapping with revisions. Invalid scenes leave no partial objects. Use this for research maps, comparison boards and visual explanations.",
+      "Compose a whole editable scene in one undoable operation. Name nodes with keys, nest children under frame parentKey (coordinates local to the frame), and connect keys. Nodes can be native shapes or images. Node x/y are page coordinates; pass place: true to lay the scene out with them and put it, as one block, beside the person's selection or in the middle of their view, clear of everything. Returns key-to-object mapping with revisions. Invalid scenes leave no partial objects. Use this for research maps, comparison boards and visual explanations.",
     input: sceneInput.shape,
     output: "json",
   },
@@ -64,7 +64,7 @@ export const toolDefs: ToolDef[] = [
     name: "canvas_arrange",
     op: "arrange",
     description:
-      "Arrange existing objects as a row, column or grid using actual page bounds. Input order determines placement. x/y is the page-space top-left; gap and columns control spacing. Requires every current revision; any stale or locked object rejects the entire operation. Select a frame or its children, never both.",
+      "Arrange existing objects as a row, column or grid using actual page bounds. Input order determines placement. x/y is the page-space top-left; leave both out to arrange the objects where they are, from their current top-left corner. gap and columns control spacing. Requires every current revision; any stale or locked object rejects the entire operation. Select a frame or its children, never both.",
     input: arrangeInput.shape,
     output: "json",
   },
@@ -131,7 +131,7 @@ export const toolDefs: ToolDef[] = [
     name: "canvas_image",
     op: "image",
     description:
-      "Place an image or animated GIF as an editable canvas object. Supply base64 data URL, width and height (its size on the board, not scaled for you: keep the aspect ratio and at most 600 on the longest side), optional original source URL and a short caption (shown under the image with ✦, e.g. 'B · Catch: the hand grabs the shot (rough)'). The result adds `captionId`, the caption card, which you move or remove separately. This tool does not generate images.",
+      "Place an image or animated GIF as an editable canvas object. Supply base64 data URL, width and height (its size on the board, not scaled for you: keep the aspect ratio and at most 600 on the longest side), optional original source URL and a short caption (shown under the image with ✦, e.g. 'B · Catch: the hand grabs the shot (rough)'). Leave out x and y to put it, with its caption, beside the person's selection or in the middle of their view, clear of everything. The result adds `captionId`, the caption card, which you move or remove separately. This tool does not generate images.",
     input: imageInput.shape,
     output: "json",
   },
@@ -146,7 +146,7 @@ export const toolDefs: ToolDef[] = [
     name: "canvas_annotate",
     op: "annotate",
     description:
-      "Attach a note to a specific object with a connected arrow: your read-back, critique, questions or 'Done' report. It does not close the mark it answers: canvas_resolve that. Rendered as agent work (lavender, ✦) and attributed to you. Humans add pink handwritten feedback through the toolbar. Without x/y it goes under the object (side: beside puts it to the right instead), or the nearest clear spot when that is taken, never covering anything, on a card as wide as the note needs.",
+      "Attach a note to a specific object with a connected arrow: your read-back, critique, questions or 'Done' report. It does not close the mark it answers: canvas_resolve that. Rendered as agent work (lavender, ✦) and attributed to you. Humans add pink handwritten feedback through the toolbar. Without x/y it goes under the object (side: beside puts it to the right instead, never past the next card along), or the nearest clear spot when that is taken, never covering anything, on a card as wide as the note needs.",
     // Authorship is never the caller's to set: the canvas attributes the note to the agent.
     input: annotationInput.omit({ author: true }).shape,
     output: "json",

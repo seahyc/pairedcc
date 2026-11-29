@@ -3,7 +3,8 @@ import { z } from "zod";
 const shapeId = z.string().startsWith("shape:");
 const position = { x: z.number().finite(), y: z.number().finite() };
 export const imageInput = z.object({
-  ...position,
+  x: position.x.optional().describe("Left edge in canvas coordinates. Leave out x and y to place it (with its caption) beside the person's selection, or in the middle of their view, clear of everything."),
+  y: position.y.optional().describe("Top edge in canvas coordinates; give both x and y or neither."),
   src: z
     .string()
     .max(6_000_000)
@@ -26,7 +27,7 @@ export const annotationInput = z.object({
   text: z.string().min(1).max(10000),
   x: z.number().finite().optional(),
   y: z.number().finite().optional(),
-  side: z.enum(["under", "beside"]).optional().describe("Without x/y: under the object (default) or beside it, to its right; either way the nearest clear spot, never covering anything."),
+  side: z.enum(["under", "beside"]).optional().describe("Without x/y: under the object (default) or beside it, to its right without sliding past the next card; either way the nearest clear spot, never covering anything."),
   author: z.string().max(100).default("Human"),
 });
 export const connectionInput = z.object({
