@@ -49,4 +49,24 @@ describe("prototype tool switch", () => {
     expect(instructions.startsWith(off.instructions)).toBe(true);
     expect(JSON.parse(manifestJson(false))).toEqual(off);
   });
+
+  it("leaves prototype-only fields of other tools out when switched off (canvas_answer arrangements)", () => {
+    const answer = (on: boolean) => toolManifest(on).tools.find((t) => t.name === "canvas_answer")!;
+    const props = (on: boolean) => Object.keys((answer(on).inputSchema as { properties: object }).properties);
+    expect(props(true)).toContain("arrangements");
+    expect(answer(true).description).toMatch(/arrangements/);
+    expect(props(false)).not.toContain("arrangements");
+    expect(answer(false).description).not.toMatch(/arrangements|prototype/i);
+    expect(answer(false).description).toMatch(/^Answer an ask on the board[^]*the result's `queue` says which/);
+    // The rule that holds on every board stays when the prototype sentence goes.
+    expect(answer(false).description).toContain("You never move the human's objects.");
+    expect(JSON.stringify(toolManifest(false))).not.toMatch(/\barrangements\b|prototype=regroup/i);
+  });
+
+  it("names prototype fields and sentences that exist, so stripping them cannot silently miss", () => {
+    for (const t of toolDefs.filter((d) => d.prototypeInput)) {
+      expect(t.description, t.name).toContain(t.prototypeInput!.sentence);
+      for (const field of t.prototypeInput!.fields) expect(Object.keys(t.input), t.name).toContain(field);
+    }
+  });
 });

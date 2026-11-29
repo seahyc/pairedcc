@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { sceneInput, orderedScene, layoutPositions } from "../src/composition";
+import { sceneInput, orderedScene, layoutPositions, arrangeOrigin, arrangeInput } from "../src/composition";
+import { imageInput } from "../src/protocol";
 
 describe("scene composition", () => {
   it("orders nested frames before children regardless of input order", () => {
@@ -34,5 +35,30 @@ describe("group", () => {
   });
   it("frames the combined bounds with padding on every side", () => {
     expect(frameAround([{ x: 100, y: 50, w: 200, h: 100 }, { x: 400, y: 120, w: 50, h: 300 }], 40)).toEqual({ x: 60, y: 10, w: 430, h: 450 });
+  });
+});
+
+// Item 159 (e): image, scene and arrange can leave out x/y, as create can.
+describe("placing without x/y", () => {
+  const boxes = [{ x: 300, y: 120, w: 100, h: 50 }, { x: 80, y: 400, w: 200, h: 80 }];
+  it("arranges in place, from the objects' current top-left corner, when x and y are left out", () => {
+    expect(arrangeOrigin(boxes, {})).toEqual({ x: 80, y: 120 });
+    expect(layoutPositions(boxes, { layout: "row", gap: 40, columns: 3, ...arrangeOrigin(boxes, {}) })).toEqual([{ x: 80, y: 120 }, { x: 220, y: 120 }]);
+  });
+  it("uses x and y when both are given, and refuses one without the other", () => {
+    expect(arrangeOrigin(boxes, { x: 0, y: 10 })).toEqual({ x: 0, y: 10 });
+    expect(() => arrangeOrigin(boxes, { x: 5 })).toThrow(/both x and y, or neither/);
+  });
+  it("accepts an arrange and an image without x/y, and a scene with place", () => {
+    const id = { id: "shape:a", expectedRevision: 0 };
+    expect(arrangeInput.safeParse({ objects: [id], layout: "row" }).success).toBe(true);
+    const img = { src: "data:image/png;base64,AAAA", width: 8, height: 8 };
+    expect(imageInput.safeParse(img).success).toBe(true);
+    const scene = sceneInput.parse({ place: true, nodes: [{ key: "a", shape: { kind: "note", x: 0, y: 0, text: "A" } }] });
+    expect(scene.place).toBe(true);
+    expect(sceneInput.parse({ nodes: [{ key: "a", shape: { kind: "note", x: 0, y: 0 } }] }).place).toBe(false);
+  });
+  it("still needs x/y on a scene's nodes, images included", () => {
+    expect(sceneInput.safeParse({ nodes: [{ key: "i", shape: { kind: "image", src: "data:image/png;base64,AAAA", width: 8, height: 8 } }] }).success).toBe(false);
   });
 });
