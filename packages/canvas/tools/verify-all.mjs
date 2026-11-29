@@ -85,6 +85,7 @@ const CHECKS = [
   { name: 'arrow-clear', file: 'verify-arrow-clear.mjs', args: (d) => [d] },
   { name: 'calm-pages', file: 'verify-calm-pages.mjs', args: (d) => [d] },
   { name: 'note-beside', file: 'verify-note-beside.mjs', args: (d) => [d] },
+  { name: 'ask-friction-150', file: 'verify-ask-friction-150.mjs', args: (d) => [d] },
   { name: 'plain-runs', file: 'verify-plain-runs.mjs', args: (d) => [d] },
   { name: 'feedback-edited', file: 'verify-feedback-edited.mjs', args: (d) => [d] },
   { name: 'overview-review', file: 'verify-overview-review.mjs', args: (d) => [d] },
@@ -123,6 +124,7 @@ const CHECKS = [
   { name: 'overview-lifted', file: 'verify-overview-lifted.ts', args: (d) => [d] },
   { name: 'fold', file: 'verify-fold.mjs', args: (d) => [d] },
   { name: 'focus', file: 'verify-focus.mjs', args: (d) => [d] },
+  { name: 'thread-limit', file: 'verify-thread-limit.mjs', args: (d) => [d] },
 ].filter((c) => existsSync(join(dirname(fileURLToPath(import.meta.url)), c.file)));
 const SKIPPED = [
   { name: 'board-sync-server', reason: 'needs Postgres and Redis; run `pnpm --filter @pairedcc/canvas verify:sync-server`' },
