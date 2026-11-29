@@ -809,6 +809,8 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 166. **Agent-usability task for a loop named by a word on its line (#212; for build-B, which did not build it).** (Filed by the review lane.) The person circles some cards with the pen and writes a short word on the loop's line; `canvas_overview` and an ask's `group` give that word as the group's name. Done when a task asks the agent to add a note to "the group called <word>" (a group with no frame or heading), its setup proves the name in `canvas_overview` and refuses on a branch without #212, a wrong group fails the check, and a focused fresh-agent attempt is recorded.
 
 ## Claims
+- 164 | claude/sprint-comment-targets-164 | 2026-11-29T11:50Z (build-B)
+- 166 | claude/sprint-loop-word-task-166 | 2026-11-29T11:50Z (build-B)
 - 169 | claude/sprint-pen-unfilled | 2026-11-29T12:05Z (build-A)
 - 168 (b) | claude/sprint-pen-picture | 2026-11-29T11:38Z (build-A)
 
