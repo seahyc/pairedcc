@@ -13,7 +13,7 @@ import {
   type TLShape,
   type TLShapeId,
 } from "tldraw";
-import { sceneInput, orderedScene, arrangeInput, duplicateInput, layoutPositions, groupInput, frameAround, chooseDuplicateOffset } from "./composition";
+import { sceneInput, orderedScene, arrangeInput, duplicateInput, layoutPositions, arrangeOrigin, groupInput, frameAround, chooseDuplicateOffset } from "./composition";
 import { z } from "zod";
 import {
   annotationInput,
@@ -131,6 +131,29 @@ function placeCreated(editor: Editor, id: string, selection: ReturnType<typeof p
 }
 
 /**
+ * Several objects just made, moved together as one block to where `create` without x/y puts an
+ * object (item 159 (e)): an image with its caption, or a whole scene. `ids` are the block's
+ * top-level objects; nothing in the block counts as in its own way.
+ */
+function placeBlock(editor: Editor, ids: string[], selection: ReturnType<typeof personSelection>, newType: string) {
+  const boxes = ids.flatMap((id) => editor.getShapePageBounds(id as TLShapeId) ?? []);
+  if (!boxes.length) return;
+  const x = Math.min(...boxes.map((b) => b.minX)), y = Math.min(...boxes.map((b) => b.minY));
+  const w = Math.max(...boxes.map((b) => b.maxX)) - x, h = Math.max(...boxes.map((b) => b.maxY)) - y;
+  const inBlock = new Set<string>(editor.getShapeAndDescendantIds(ids as TLShapeId[]));
+  const v = editor.getViewportPageBounds();
+  const others = [...editor.getPageShapeIds(editor.getCurrentPageId())]
+    .flatMap((other) => editor.getShape(other) ?? [])
+    .filter((s) => !inBlock.has(s.id) && blocksCreate(s.type, newType))
+    .flatMap((s) => editor.getShapePageBounds(s) ?? []);
+  const spot = createSpot({ w, h }, { view: { x: v.x, y: v.y, w: v.w, h: v.h }, selection }, [...others, ...windowControls(editor)]);
+  for (const id of ids) {
+    const shape = find(editor, id);
+    editor.updateShape({ id: shape.id, type: shape.type, x: shape.x + spot.x - x, y: shape.y + spot.y - y });
+  }
+}
+
+/**
  * Notes become cards: an agent's note is its typed card (and is selected), the person's is their
  * handwritten card, as the Write tool makes, at the width asked for. A sticky note cannot take a
  * width, so a person's note made by script would otherwise sit wider apart than it said. Other
@@ -207,6 +230,7 @@ export function atomic<T>(editor: Editor, name: string, work: () => T): T {
 
 function composeScene(editor: Editor, value: unknown, actor: string) {
   const input = sceneInput.parse(value), nodes = orderedScene(input);
+  const selection = input.place ? personSelection(editor) : undefined;
   return atomic(editor, input.name, () => {
     const objects = new Map<string, TLShape>();
     for (const node of nodes) {
@@ -232,14 +256,21 @@ function composeScene(editor: Editor, value: unknown, actor: string) {
       return connect(editor, { ...connection, fromId: from.id, toId: to.id }, actor);
     });
     const roots = [...objects.values()].filter(shape => shape.parentId === editor.getCurrentPageId());
+    // Captions of images in the scene move with it.
+    const captions = editor.getCurrentPageShapes().filter((c) => c.meta.role === "caption" && roots.some((r) => r.id === c.meta.captionFor)).map((c) => c.id);
+    if (input.place) placeBlock(editor, [...roots.map((r) => r.id), ...captions], selection, roots.some((r) => r.type === "frame") ? "frame" : "card");
     editor.select(...roots.map(shape => shape.id));
     return { name: input.name, objects: Object.fromEntries([...objects].map(([key, shape]) => [key, describeObject(editor, shape.id)])), connections };
   });
 }
 export function image(editor: Editor, value: unknown, actor: string) {
-  const input = imageInput.parse(value),
+  const parsed = imageInput.parse(value),
     assetId = AssetRecordType.createId(),
     id = createShapeId();
+  // Without x/y (item 159 (e)): made at the origin on the page, then placed with its caption as create places an object.
+  const placing = unplaced(parsed);
+  const selection = placing ? personSelection(editor) : undefined;
+  const input = { ...parsed, x: parsed.x ?? 0, y: parsed.y ?? 0 };
   const mimeType = input.src.slice(5, input.src.indexOf(";"));
   editor.markHistoryStoppingPoint("agent image");
   editor.run(() => {
@@ -280,6 +311,7 @@ export function image(editor: Editor, value: unknown, actor: string) {
       });
   });
   const captionId = editor.getCurrentPageShapes().find(s => s.meta.role === "caption" && s.meta.captionFor === id)?.id;
+  if (placing) placeBlock(editor, [id, ...(captionId ? [captionId] : [])], selection, "image");
   const described = describeObject(editor, id);
   if (!described) throw new Error("Could not place the image");
   return { ...described, ...(captionId ? { captionId } : {}) };
@@ -651,7 +683,7 @@ export async function executeCommand(
         if (!bounds) throw new Error("Object has no visible bounds");
         return bounds;
       });
-      const positions = layoutPositions(boxes, input);
+      const positions = layoutPositions(boxes, { ...input, ...arrangeOrigin(boxes, input) });
       return atomic(editor, "arrange objects", () => {
         // Comments, notes and replies about what moves come along, as with the person's own drag.
         // This one pass owns them: the drag follower is paused, so a selected object's are not moved
