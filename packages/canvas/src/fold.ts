@@ -46,6 +46,15 @@ export function primaryAnswer<T extends { meta: Meta }>(answers: readonly T[]) {
   return answer ? { answer, picked: answer.meta.mark === "picked", others: chosen.length - 1 } : undefined;
 }
 
+/** How many options of an undecided thread still wait for a pick: crossed-out ones are not counted. */
+function undecidedLine(answers: { meta: Meta }[]) {
+  const open = answers.filter((a) => a.meta.mark !== "rejected").length;
+  const crossed = answers.length - open;
+  if (open === 0) return crossed === 1 ? "1 answer, crossed out" : `all ${crossed} crossed out`;
+  if (open === 1) return crossed > 0 ? "1 option left, not picked yet" : "1 answer, not picked yet";
+  return `${open} options, none picked yet`;
+}
+
 /**
  * What the folded line says: the question, the answer the person picked (or that it is settled).
  * A thread folded only to make room (`undecided`) says instead how many answers wait for a pick.
@@ -53,8 +62,7 @@ export function primaryAnswer<T extends { meta: Meta }>(answers: readonly T[]) {
 export function foldLine(question: string, answers: { text: string; meta: Meta }[], undecided = false) {
   const q = question.trim() || "(question)";
   if (undecided) {
-    const n = answers.length;
-    return { question: q, answer: "", more: 0, undecided: n === 1 ? "1 answer, not picked yet" : `${n} options, none picked yet` };
+    return { question: q, answer: "", more: 0, undecided: undecidedLine(answers) };
   }
   const primary = primaryAnswer(answers);
   const first = primary?.answer.text.trim();
@@ -151,9 +159,10 @@ export function threadAsk(editor: Editor, shape: TLShape): TLShape | undefined {
 
 /**
  * The threads on a page folded only to make room (item 144), as saved with the board: what is
- * selected does not enter into it. Indexed once per change of the page's shapes.
+ * selected does not enter into it. Indexed once per change of the page's shapes, per editor: two
+ * editors in one window can hold pages with the same id and read the same change clock.
  */
-const crowdIndex = new Map<string, { key: unknown; folded: Set<string> }>();
+const crowdIndex = new WeakMap<Editor, Map<string, { key: unknown; folded: Set<string> }>>();
 function pageShapes(editor: Editor, pageId: string): readonly TLShape[] {
   if (pageId === editor.getCurrentPageId()) return editor.getCurrentPageShapes();
   return [...editor.getPageShapeIds(pageId as TLPageId)].flatMap((id) => editor.getShape(id) ?? []);
@@ -162,7 +171,9 @@ function crowdOnPage(editor: Editor, pageId: string) {
   const current = pageId === editor.getCurrentPageId();
   // Another page's shapes are not one cached list: the store's change clock says when anything changed.
   const key = current ? editor.getCurrentPageShapes() : (editor as Partial<Editor>).store?.history.get();
-  const hit = crowdIndex.get(pageId);
+  let pages = crowdIndex.get(editor);
+  if (!pages) crowdIndex.set(editor, (pages = new Map()));
+  const hit = pages.get(pageId);
   if (key !== undefined && hit?.key === key) return hit.folded;
   const threads = pageShapes(editor, pageId).flatMap((s): ThreadState[] => {
     if (!isAsk(s)) return [];
@@ -179,7 +190,7 @@ function crowdOnPage(editor: Editor, pageId: string) {
     }];
   });
   const folded = crowdFolded(threads);
-  crowdIndex.set(pageId, { key, folded });
+  pages.set(pageId, { key, folded });
   return folded;
 }
 /** Folded only because four more recent unfinished threads are open: the person has not decided it. */

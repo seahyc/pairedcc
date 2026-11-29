@@ -29,6 +29,12 @@ export type ToolDef = {
   output: "json" | "image";
   /** A PROTOTYPE tool, offered on the hosted endpoint only while hostedPrototypeTools is on. */
   prototype?: true;
+  /**
+   * PROTOTYPE parts of a tool that is not itself a prototype: input fields, and the sentence of
+   * the description that explains them (verbatim). Left out of the hosted manifest while
+   * hostedPrototypeTools is off.
+   */
+  prototypeInput?: { fields: string[]; sentence: string };
 };
 
 /** Instructions for an agent offered every tool, as the local stdio server does. */
@@ -195,8 +201,13 @@ export const toolDefs: ToolDef[] = [
     name: "canvas_answer",
     op: "answer",
     description:
-      "Answer an ask on the board, placed under it. Give `text` (about 60 words: one step, then stop; start from a concrete example) or 2 to 4 short `alternatives`, set side by side for the human to pick (P) or cross out (X); with alternatives, name what they differ on in `dimensions` and give each option a short value on each in `values`, so every card lists them in the same order. Set `question` when your text is a clarifying question back. `read` says what you read. Long text is cut. You never move the human's objects: in a tab opened with ?prototype=regroup (a prototype) you may propose `arrangements`, ways to group their objects, which are applied only if the human picks that answer. In canvas_feedback the answer is listed as the ask's reply and the item is resolved (left open for a clarifying question); the result's `queue` says which (`resolved` or `open`; absent when the ask has no queue row).",
+      "Answer an ask on the board, placed under it. Give `text` (about 60 words: one step, then stop; start from a concrete example) or 2 to 4 short `alternatives`, set side by side for the human to pick (P) or cross out (X); with alternatives, name what they differ on in `dimensions` and give each option a short value on each in `values`, so every card lists them in the same order. Set `question` when your text is a clarifying question back. `read` says what you read. Long text is cut. You never move the human's objects. In a tab opened with ?prototype=regroup (a prototype) you may propose `arrangements`, ways to group their objects, which are applied only if the human picks that answer. In canvas_feedback the answer is listed as the ask's reply and the item is resolved (left open for a clarifying question); the result's `queue` says which (`resolved` or `open`; absent when the ask has no queue row).",
     input: answerInput.shape,
+    prototypeInput: {
+      fields: ["arrangements"],
+      sentence:
+        " In a tab opened with ?prototype=regroup (a prototype) you may propose `arrangements`, ways to group their objects, which are applied only if the human picks that answer.",
+    },
     output: "json",
   },
   {
@@ -316,13 +327,18 @@ export const sessionIdInput = {
 export function toolManifest(includePrototypes = hostedPrototypeTools) {
   return {
     instructions: includePrototypes ? instructions : baseInstructions,
-    tools: toolDefs.filter((t) => includePrototypes || !t.prototype).map((t) => ({
-      name: t.name,
-      description: t.description,
-      op: t.op ?? null,
-      output: t.output,
-      inputSchema: z.toJSONSchema(z.object({ ...(t.op ? sessionIdInput : {}), ...t.input }), { io: "input", unrepresentable: "any" }),
-    })),
+    tools: toolDefs.filter((t) => includePrototypes || !t.prototype).map((t) => {
+      const strip = includePrototypes ? undefined : t.prototypeInput;
+      const input = { ...t.input };
+      for (const field of strip?.fields ?? []) delete input[field];
+      return {
+        name: t.name,
+        description: strip ? t.description.replace(strip.sentence, "") : t.description,
+        op: t.op ?? null,
+        output: t.output,
+        inputSchema: z.toJSONSchema(z.object({ ...(t.op ? sessionIdInput : {}), ...input }), { io: "input", unrepresentable: "any" }),
+      };
+    }),
   };
 }
 
