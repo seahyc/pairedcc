@@ -783,7 +783,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 152. **Agent-usability task for groups made by a drawn loop (#204; for build-B, which did not build it).** A task where the person has drawn a pen loop round some cards in a row and asks about "these", and the check passes only when the answer uses just the circled cards (not the near neighbours outside the loop); setup that proves its board (the loop's cluster exists in `canvas_overview`), self-test fails before and passes after the reference solution, and a focused fresh-agent attempt recorded.
 
+153. **The agent can propose an arrangement, and picking it arranges the cards (prototype, `?prototype=regroup`; principles row 2, "The agent reads arrangement but cannot suggest one: it never proposes regrouping the person's objects").** (Filed by build-A.) Asked "how would you group these?", an agent can only describe groups in words; the person then drags every card. Done when, in a tab with `?prototype=regroup`, `canvas_answer` accepts `arrangements` (one per alternative, or one with `text`: two to four named groups of object IDs on the ask's page), each answer card says in one line what picking it does, and picking (P) that answer moves the named objects into one pile per group, side by side where they were, each under a small heading with the group's name, as one undo step; the agent itself still never moves anything; a tab without the flag refuses `arrangements` with how to turn it on and behaves as before; pure, failing-first unit tests (schema and layout), a browser check (pick B arranges into B's piles and `canvas_overview` reports them; one undo puts every card back; no flag refuses) with before/after screenshots, AGENT_API and the manifest updated, and the product choice under Decisions needed.
+
 ## Claims
+- 153 (agent proposes an arrangement, prototype) | claude/sprint-regroup | 2026-11-29T01:33Z
 
 ## Done
 - 150 (a), (c), (d). Friction from #202's attempt (build-B built it; build-A opened the PR): PR #205 (group of up to twelve; another question marked `question: true`; an answer's result says under or beside).
