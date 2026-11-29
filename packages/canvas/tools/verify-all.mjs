@@ -120,6 +120,7 @@ const CHECKS = [
   { name: 'suggest-languages', file: 'verify-suggest-languages.ts', args: (d) => [d] },
   { name: 'loop-friction', file: 'verify-loop-friction.ts', args: (d) => [d] },
   { name: 'beside-own', file: 'verify-beside-own.ts', args: (d) => [d] },
+  { name: 'comment-targets', file: 'verify-comment-targets.ts', args: (d) => [d] },
   { name: 'regroup', file: 'verify-regroup.ts', args: (d) => [d] },
   { name: 'person-note', file: 'verify-person-note.ts', args: (d) => [d] },
   { name: 'agent-friction-3', file: 'verify-agent-friction-3.ts', args: () => [] },
