@@ -1,0 +1,37 @@
+{
+  "recordedAt": "2026-11-29T02:38:20.483Z",
+  "agent": "a fresh general-purpose subagent given only AGENT_API.md and eval/mcp-call.ts",
+  "results": [
+    {
+      "task": "36-note-beside-crowded",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 37
+    },
+    {
+      "task": "37-image-beside-selection",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 1,
+      "seconds": 16
+    },
+    {
+      "task": "38-scene-and-row-in-place",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 4,
+      "seconds": 48
+    }
+  ],
+  "note": "A focused attempt on tasks 36 to 38 (item 161), kept apart from latest.json so the scorecard's full attempt is not replaced by a three-task run. Run on #211 and #213 merged together. The next full attempt counts these tasks.",
+  "friction": [
+    "36: canvas_annotate with side: \"beside\" put the note above the card (the right was taken); the result has no `placed` or side field, unlike canvas_answer's `placed`, so the agent had to infer it from coordinates.",
+    "36: unclear whether canvas_annotate needs the target's expectedRevision; Start here says every change needs one, but annotate worked without it.",
+    "37: canvas_image's result says nothing about where it went relative to the selection or that it avoided overlaps; checking costs an overview call. Agents must make their own PNG; a documented minimal example would help.",
+    "38: canvas_arrange in place starts from the group's top-left (min x, min y), not the first object's spot; neither result nor docs warn when the new row covers other objects.",
+    "38: canvas_scene's node format (nested `shape: {kind, ...}`, a frame's title in `name`) is only discoverable from the full tool listing; AGENT_API's scene row has no example node.",
+    "38: a scene's new objects report revision 2, while canvas_create'd objects start at 0 and 1.",
+    "general: AGENT_API.md is about 60 KB; grepping its table rows was the efficient route."
+  ]
+}
