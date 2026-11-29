@@ -4,9 +4,12 @@
 // stdin, and replies with a fixed answer; no model is called). The picture's bytes must reach the
 // stand-in, the prompt must say which picture is which, and the answer must land beside the ask.
 // An ask about an SVG drawing (a format the model does not read) and one about words alone keep
-// the text-only call. Starts its own dev server (port 5237) unless PAIRED_URL is set:
+// the text-only call. An ask that gives a pen mark sends one picture of the mark drawn with the
+// other objects it gives (item 168 b). Starts its own dev server (port 5237) unless PAIRED_URL is set:
 //   node --import tsx tools/verify-resident-images.ts [screenshot dir]
 import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -52,8 +55,23 @@ const callFiles = () => readdirSync(calls).filter((f) => f.endsWith(".args")).le
 const argsOf = (n: number) => JSON.parse(readFileSync(join(calls, `${n}.args`), "utf8")) as string[];
 const stdinOf = (n: number) => { try { return readFileSync(join(calls, `${n}.stdin`), "utf8"); } catch { return ""; } };
 
+// The resident agent talks to the canvas through a recording proxy, so the check can see which
+// objects it asked to have drawn.
+const commands: { op: string; input: any }[] = [];
+const proxy = createServer(async (req, res) => {
+  const chunks: Buffer[] = [];
+  for await (const c of req) chunks.push(c as Buffer);
+  const body = Buffer.concat(chunks);
+  if (req.url === "/api/canvas/command") { try { commands.push(JSON.parse(body.toString()).command); } catch { /* not JSON */ } }
+  const upstream = await fetch(`${base}${req.url}`, { method: req.method, headers: { "content-type": req.headers["content-type"] ?? "application/json" }, body: req.method === "GET" ? undefined : body }).catch(() => undefined);
+  if (!upstream) { res.writeHead(502).end(); return; }
+  res.writeHead(upstream.status, { "content-type": upstream.headers.get("content-type") ?? "application/json" });
+  res.end(Buffer.from(await upstream.arrayBuffer()));
+});
+await new Promise<void>((done) => proxy.listen(0, "127.0.0.1", done));
+const proxyUrl = `http://localhost:${(proxy.address() as AddressInfo).port}`;
 const resident = spawn(join(pkg, "node_modules/.bin/tsx"), [join(pkg, "tools/resident-agent.ts")], {
-  cwd: pkg, env: { ...process.env, PAIRED_CLAUDE_BIN: stub, PAIRED_URL: base }, stdio: ["ignore", "pipe", "pipe"],
+  cwd: pkg, env: { ...process.env, PAIRED_CLAUDE_BIN: stub, PAIRED_URL: proxyUrl }, stdio: ["ignore", "pipe", "pipe"],
 });
 let residentLog = "";
 resident.stdout.on("data", (c) => (residentLog += c));
@@ -122,9 +140,55 @@ try {
   await until(() => (callFiles() > third ? true : undefined), "a third model call", 30000).catch(() => undefined);
   const args3 = callFiles() > third ? argsOf(third) : [];
   check("an ask about words alone keeps the text-only call", args3.includes("-p") && args3.includes("json") && !args3.includes("stream-json"), args3.filter((a) => a.startsWith("--")));
+
+  // 4. Item 168 (b): the person circles an option with the pen and asks under it with ⌘↵. The ask
+  // gives the circle (item 154: "A pen mark drawn over …"); the model gets one picture of the
+  // circle drawn with the options, at a readable size.
+  const ev = (fn: string, arg?: unknown) => page.evaluate(`(${fn})(window.paired, window.__pairedEditor, ${JSON.stringify(arg ?? null)})`);
+  const idOf = (r: any) => (typeof r === "string" ? r : r.id);
+  await agent.call("canvas_page", { name: "Ink" });
+  const seat = idOf(await ev("(p) => p.create({ kind: 'note', x: 0, y: 0, width: 200, text: 'Seat price at £12' })"));
+  const post = idOf(await ev("(p) => p.create({ kind: 'note', x: 300, y: 0, width: 200, text: 'Job post at £99' })"));
+  const b: any = await ev("(p, e, id) => { const b = e.getShapePageBounds(id); return { x: b.x, y: b.y, w: b.w, h: b.h }; }", post);
+  const q = idOf(await ev("(p, e, y) => p.create({ kind: 'note', x: 0, y, width: 260, text: 'Which should we test first' })", b.y + b.h + 60));
+  await ev("(p, e, ids) => { e.selectNone(); e.zoomToBounds(e.getShapesPageBounds(ids), { inset: 200, immediate: true }); }", [seat, post, q]);
+  await page.waitForTimeout(300);
+  await ev("(p, e) => void e.setCurrentTool('draw')");
+  const c = { cx: b.x + b.w / 2, cy: b.y + b.h / 2, rx: b.w / 2 + 24, ry: b.h / 2 + 24 };
+  const at = (i: number) => { const t = (i / 50) * (Math.PI * 2 - 0.15); return { x: c.cx + Math.cos(t) * c.rx, y: c.cy + Math.sin(t) * c.ry }; };
+  const screen = async (pt: { x: number; y: number }) => (await ev("(p, e, pt) => e.pageToScreen(pt)", pt)) as { x: number; y: number };
+  const s0 = await screen(at(0));
+  await page.mouse.move(s0.x, s0.y);
+  await page.mouse.down();
+  for (let i = 1; i <= 50; i++) { const s = await screen(at(i)); await page.mouse.move(s.x, s.y); }
+  await page.mouse.up();
+  await ev("(p, e) => void e.setCurrentTool('select')");
+  await page.waitForTimeout(300);
+  const fourth = callFiles();
+  await ev("(p, e, id) => void p.select([id])", q);
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await until(() => (callFiles() > fourth && stdinOf(fourth) ? true : undefined), "a fourth model call with a picture", 30000).catch(() => undefined);
+  let m4: any;
+  try { m4 = JSON.parse(stdinOf(fourth).trim()); } catch { m4 = undefined; }
+  const parts4 = (m4?.message?.content ?? []) as any[];
+  const drawn = parts4.filter((p) => p.type === "image");
+  const png = drawn[0]?.source?.data ? Buffer.from(drawn[0].source.data, "base64") : undefined;
+  const size = png && png.length > 24 ? { width: png.readUInt32BE(16), height: png.readUInt32BE(20) } : undefined;
+  if (png) writeFileSync(join(out, "pen-picture-sent-to-model.png"), png);
+  check("an ask that gives a pen mark sends one picture of it", drawn.length === 1 && drawn[0].source.media_type === "image/png", parts4.map((p) => p.type));
+  check("drawn at a readable size, with the options around it", Boolean(size && size.width >= 400 && size.width <= 1700), size);
+  const ink = (await ev("(p, e) => e.getCurrentPageShapes().filter((s) => s.type === 'draw').map((s) => s.id)")) as string[];
+  const view: any = (await agent.call("canvas_asks", { state: "all" })).asks.find((a: any) => a.id === q);
+  const given = [...(view?.targets ?? []), ...(view?.cluster ?? [])].find((t: any) => t.id === ink[0]);
+  check("the ask gives the pen mark with the ids it is drawn over", Array.isArray(given?.over) && given.over.includes(post) && !given.over.includes(seat), given);
+  const asked = commands.filter((c) => c.op === "screenshot").at(-1)?.input?.ids ?? [];
+  check("the picture draws the mark, the question card, the circled option and the other option", [ink[0], q, post, seat].every((id) => asked.includes(id)), asked);
+  const t4 = parts4.find((p) => p.type === "text")?.text ?? "";
+  check("the prompt says the pen mark is drawn in that picture", /Job post at £99[^\n]*\(drawn in picture 1, with what the ask gives around it\)/.test(t4), t4.split("\n").filter((l: string) => l.includes("pen mark") || l.includes("picture")));
   check("no page errors", errors.length === 0, errors);
 } finally {
   resident.kill();
+  proxy.close();
   await browser.close();
   await server?.stop();
 }
