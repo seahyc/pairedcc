@@ -1,8 +1,29 @@
 # Canvas sprint report, 27 Nov to 3 Dec 2026
 
-Last updated 2026-11-29T02:35Z by the review lane. Branch: `claude/sprint-int`.
+Last updated 2026-11-29T11:20Z by the review lane. Branch: `claude/sprint-int`.
 
-## Read first (29 Nov, 02:35Z)
+## Read first (29 Nov, 11:20Z)
+- **`ca2fc7b` is live on paired.cc** (`paired.cc deploy` success at 02:38Z): at most four unfinished threads open, drawn loops as groups, cues in eight languages, and the rest listed under 02:35Z below.
+- **All nine open PRs were reviewed and merged (#209 to #217); none rejected.** Released as the second release of 29 Nov: see Released. Deploy status is read on the next run.
+- **What you will notice:**
+  - Pause on a thought written in Spanish, French, German, Portuguese, Italian, Dutch, Chinese or Japanese, and its suggestions are written in that language. English stays the default whenever the language is unclear (#217). Names like "Los Angeles" or "Tour de France" in an English note stay English; I checked a handful by hand.
+  - A short word you write on the line of a loop you drew names that group in O and for the agent (#212).
+- **For agents:**
+  - An ask says which targets only sat beside the card (`beside: true`) and which drawn loop made its group (`loop`) (#209).
+  - A note asked to go beside a card no longer lands beside the next card along (#211).
+  - `canvas_image`, `canvas_scene` (`place: true`) and `canvas_arrange` can leave out x/y (#213).
+  - Agent tasks 36 to 38 were added (#216), and a fresh agent completed all 35 earlier ones in a median of 2 calls (#210).
+- **Review fixes I made on the PRs:**
+  - #215: the hosted manifest, which leaves out prototype fields, also dropped "You never move the human's objects" from `canvas_answer`. That rule is now kept, and a test checks it. Its new manifest test also failed once #213 was merged ("arrangement" in `canvas_arrange`'s x/y text); it now checks the field name.
+  - #214: the spec said the last full agent attempt was 32/32; it is now 35/35 (#210).
+  - #210, #211, #212, #216: stacked on pre-squash branches; merged with the integration branch, conflicts resolved to the reviewed code.
+- **Checks on `3e3516c`:**
+  - Full workspace green with Postgres 16 and Redis: server 160, canvas 973, sdk 12, mcp 4, e2e 1.
+  - Agent-task self-test 38/38.
+  - Headless browser suite: running at the time of this commit; the result follows in the next commit.
+- **Worth knowing:** two items were filed from this review: 165 (comment arrows and beside notes scan every object on each move, and no drag-speed measure covers them) and 166 (an agent task for #212).
+
+## Earlier (29 Nov, 02:35Z)
 - **Released `ca2fc7b` plus this report** to `claude/release` at about 02:35Z, the first release of 29 Nov. Deploy status is read on the next run. What is live now is `de1f3da` (live since 28 Nov 12:38Z).
 - **Correction:** the "second release of 28 Nov" in the last report (`af491b1`) was never pushed. The sprint was paused at 12:30Z and `claude/release` stayed at `de1f3da`. Its changes (#198, #200, #201) go out in this release.
 - **What you will notice:**
@@ -113,7 +134,7 @@ Last updated 2026-11-29T02:35Z by the review lane. Branch: `claude/sprint-int`.
 
 | `de1f3da` (code as `7d437a6`) | 28 Nov 12:27Z | `success`, live on paired.cc 2026-11-28T12:38Z | Overview and agent clusters agree (#191), create without x/y beside the selection or in view (#190), notes beside (#196), queue editedAt (#194), compact change results (#195), AGENT_API (#192), plus #176 to #189 and #193 |
 | (`af491b1`) | not pushed: the sprint paused at 12:30Z and the push did not happen | none | Carried by the next release instead |
-| (this report's commit; code as `ca2fc7b`) | 29 Nov ~02:35Z | pending (read next run) | #198, #200, #201; at most four unfinished threads open (#199); drawn loops are groups (#204); cues in eight languages (#203); asks give twelve and say beside/under (#205); pen marks say what they are over (#208); regroup prototype (#206); agent tasks 33 to 35 (#202, #207) |
+| (this report's commit; code as `ca2fc7b`) | 29 Nov ~02:35Z | `success`, live on paired.cc 2026-11-29T02:38Z | #198, #200, #201; at most four unfinished threads open (#199); drawn loops are groups (#204); cues in eight languages (#203); asks give twelve and say beside/under (#205); pen marks say what they are over (#208); regroup prototype (#206); agent tasks 33 to 35 (#202, #207) |
 ## Notes from the 26 Nov review (still relevant)
 - **This run (11:55Z to 13:50Z): 52 PRs reviewed and merged, #40 to #90 and #96; none rejected.**
   Each was merged with the integration branch, then built and tested across the workspace
@@ -297,16 +318,16 @@ Last updated 2026-11-29T02:35Z by the review lane. Branch: `claude/sprint-int`.
   of the data and learning prototypes are proven by headless scripts, not `pnpm test` (backlog 9).
 
 ## Status
-`pnpm build` and `pnpm test` pass on `20ccac9` (with Postgres 16, Redis and `JWT_SECRET` provided):
+`pnpm build` and `pnpm test` pass on `3e3516c` (with Postgres 16, Redis, `JWT_SECRET` and `TEST_DATABASE_URL` provided):
 
 | Package | Result |
 |---|---|
-| canvas | 428 passed |
-| server | 157 passed with `TEST_DATABASE_URL` set (the Postgres board suite is skipped without it) |
+| canvas | 973 passed |
+| server | 160 passed (the Postgres board suite needs `TEST_DATABASE_URL`) |
 | sdk | 12 passed |
 | mcp-server | 4 passed |
 | cli, web | no test files |
-| e2e | 1 passed; needs Postgres and Redis, which `pnpm eval:canvas` now starts itself when they are installed |
+| e2e | 1 passed; needs Postgres and Redis |
 
 <!-- scorecard:start -->
 Scorecard from `pnpm eval:canvas` at 2026-11-29T02:18Z on `3b26ed2`:
@@ -322,11 +343,18 @@ Scorecard from `pnpm eval:canvas` at 2026-11-29T02:18Z on `3b26ed2`:
 | Existing product | green | build passes; tests: all packages pass | pass |
 <!-- scorecard:end -->
 
-Measured on `20ccac9`, which has everything in the Merged list. Agent usability reports the attempt
-recorded with #57 (a fresh one is PR #97, not yet reviewed). Performance reads "regressed" and is
-not: see Read first.
+The scorecard above was measured on #210's branch (`3b26ed2`), before #211 to #217; it was not re-run on `3e3516c` in this run. The workspace tests, the agent-task self-test and the browser suite were.
 
 ## Merged
+- [#209](https://github.com/seahyc/pairedcc/pull/209) An ask says which targets only sat beside the card, and which loop made its group (07e9e2e). The two defects from the last review were fixed on the branch; verify-loop-friction 10/10.
+- [#210](https://github.com/seahyc/pairedcc/pull/210) Agent-usability attempt on all 35 tasks: 35/35, median 2 calls (36db6d2). Data only; conflicts with #209 resolved to the merged code.
+- [#211](https://github.com/seahyc/pairedcc/pull/211) A note beside a card never lands beside the next card (7db047f). The 2 new unit tests fail on the old placement; verify-beside-own 4/4 checks pass.
+- [#212](https://github.com/seahyc/pairedcc/pull/212) A word on a drawn loop's line names its group (1ce190b). Conflicts with #209 resolved (an ask's group carries both `loop` and `name`); loop-name, loop-group, loop-friction, ask-inside-group, overview-review pass.
+- [#213](https://github.com/seahyc/pairedcc/pull/213) canvas_image, canvas_scene and canvas_arrange without x/y (2dd2e61). place-without-xy, create-spot, beside-own, group pass.
+- [#214](https://github.com/seahyc/pairedcc/pull/214) Working spec after the 29 Nov merges (eecf37c). Review fix: full attempt 35/35.
+- [#215](https://github.com/seahyc/pairedcc/pull/215) Hosted schema without prototype fields, per-editor fold cache, open options counted (52b3a7e). Review fix: the "never move" rule stays in the hosted description.
+- [#216](https://github.com/seahyc/pairedcc/pull/216) Agent tasks 36 to 38 (f455175). Self-test 38/38.
+- [#217](https://github.com/seahyc/pairedcc/pull/217) Suggestions in the thought's own language (3e3516c). suggest-languages, suggest-cues, p4-suggest, suggest-phone pass.
 - [#206](https://github.com/seahyc/pairedcc/pull/206) Regroup prototype: an answer proposes an arrangement and picking it applies it (ca2fc7b). Review: an arrangement now applies only once and only on the page (two new browser cases fail on the PR's code); conflict in principles.md resolved. verify-regroup 12/12.
 - [#207](https://github.com/seahyc/pairedcc/pull/207) Agent task 35, an ask about what a drawn loop holds (126b808). Self-test 35/35.
 - [#204](https://github.com/seahyc/pairedcc/pull/204) A pen loop round some cards makes them a group (f6560cd). Review: conflicts with #199, #205 and #208 resolved; loop-group, ink-text and ask-inside-group pass.
