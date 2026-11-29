@@ -8,6 +8,7 @@ import {
   type TLShapeId,
 } from "tldraw";
 import { isLeftOut, isPinned } from "./leave-out";
+import { pickHooks } from "./mark-hooks";
 import { revision, richTextPlain, shapeName } from "./operations";
 import { buildFeedback, mayBeFeedback, type FeedbackSource } from "./feedback";
 
@@ -122,6 +123,11 @@ export function toggleMark(editor: Editor, shapes: TLShape[], mark: Mark) {
       }
       // updateShape merges metadata, so a removed key would survive; replace the record's meta instead.
       editor.store.update(s.id, (record) => ({ ...record, meta }));
+    }
+    // What else a pick does (an answer's proposed arrangement, item 153) undoes with it.
+    if (!clear && mark === "picked") {
+      const picked = targets.flatMap((s) => editor.getShape(s.id) ?? []);
+      for (const hook of pickHooks) hook(editor, picked);
     }
   });
 }
