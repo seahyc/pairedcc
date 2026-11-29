@@ -801,6 +801,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 160. **Review follow-ups from 29 Nov (review lane, verified by reading the code).** (a) #206: the hosted prototype switch (`hostedPrototypeTools`) leaves `arrangements` in `canvas_answer`'s schema and description, so a hosted manifest without prototype tools still advertises it; strip it there, with a test. (b) #199: `crowdIndex` in `src/fold.ts` is one module-level cache keyed by page id (or the store's history number for other pages), which two editors in one window can share; key it per editor (`WeakMap<Editor, …>`). (c) #199: the undecided fold line counts crossed-out answers as "options … none picked yet"; decide whether to count only open options and record it. Done when (a) and (b) have a failing-first test and a fix, and (c) is fixed or recorded under Decisions needed.
 
 ## Claims
+- 160 (review follow-ups: hosted arrangements, crowdIndex per editor, undecided count) | claude/sprint-review-160 | 2026-11-29T02:32Z
 - 158 (suggestions in the thought's language) | claude/sprint-suggest-languages | 2026-11-29T02:22Z
 
 ## Done
