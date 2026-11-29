@@ -46,7 +46,15 @@ const verdict = async (t: Task, ctx: Ctx): Promise<true | string> => {
 };
 const prepare = async (t: Task) => {
   const ctx = ctxFor({});
+  // tldraw holds at most 40 pages and silently creates no more, so a later task would be set up on
+  // an earlier task's page. Earlier tasks' pages are done with by now: remove them first.
+  await page.evaluate(() => {
+    const e = (window as any).__pairedEditor;
+    for (const p of e.getPages()) if (p.name.startsWith("Task ") && e.getPages().length > 1) e.deletePage(p.id);
+  });
   await helper.call("canvas_page", { name: `Task ${t.id}` });
+  const on = await page.evaluate(() => (window as any).__pairedEditor.getCurrentPage().name);
+  if (on !== `Task ${t.id}`) throw new Error(`task ${t.id} is not on its own page (on "${on}")`);
   await t.setup?.(ctx);
   if (!t.keepSelection) await page.evaluate(() => (window as any).paired.select([]));
   return ctx;
