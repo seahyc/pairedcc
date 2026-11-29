@@ -171,7 +171,7 @@ export function retryAsk(editor: Editor, id: string) {
   if (shape.meta.status === "resolved") resolveMark(editor, editor.getShape(shape.id)!, "open", HUMAN);
 }
 
-type Given = { id: string; type: string; author: string; text: string; mark?: AskMark; settled?: true; review?: string; inside?: Given[]; insideMore?: number };
+type Given = { id: string; type: string; author: string; text: string; mark?: AskMark; settled?: true; review?: string; over?: string[]; inside?: Given[]; insideMore?: number };
 /** How many of a selected frame's objects an ask gives, in reading order. */
 export const INSIDE_LIMIT = 20;
 // Imported material is given with its column names and where it came from.
@@ -220,12 +220,20 @@ function mediaText(editor: Editor, s: TLShape, keep: Keep = (x) => x) {
  */
 function drawText(editor: Editor, s: TLShape) {
   if (s.type !== "draw") return "";
+  return inkText(drawnOver(editor, s).map((t) => textOf(t) || shapeName(t)));
+}
+
+/** What a pen stroke is drawn over, less what is hidden from agents or left out of asks. */
+function drawnOver(editor: Editor, s: TLShape) {
   const pageId = editor.getAncestorPageId(s);
   const shapes = pageId ? [...editor.getPageShapeIds(pageId)].flatMap((id) => editor.getShape(id) ?? []) : [];
   const under = inkTargets(editor, s, shapes).flatMap((id) => editor.getShape(id as TLShapeId) ?? []).filter((t) => !hiddenFromAgents(editor, t));
   // Filtered without counting: naming what a mark is over must not change how many objects the ask says it withheld.
-  return inkText(keepForAgent(under, []).kept.map((t) => textOf(t) || shapeName(t)));
+  return keepForAgent(under, []).kept;
 }
+
+/** How many objects a pen mark's `over` lists (item 168 b). */
+const OVER_MAX = 12;
 
 const given = (editor: Editor, s: TLShape, max = 2000, keep: Keep = (x) => x): Given => {
   const source = sourceOf(s), mark = markOf(s.meta);
@@ -237,6 +245,9 @@ const given = (editor: Editor, s: TLShape, max = 2000, keep: Keep = (x) => x): G
     ...(mark ? { mark } : {}),
     ...(s.meta.settled === true ? { settled: true as const } : {}),
     ...(reviewDate(s.meta, authorOf(s)) ? { review: reviewDate(s.meta, authorOf(s)) } : {}),
+    // A pen mark also gives the ids of what it is drawn over, so an agent can look at the mark with
+    // them (item 168 b); they are what its text already names or counts.
+    ...(s.type === "draw" && drawnOver(editor, s).length ? { over: drawnOver(editor, s).slice(0, OVER_MAX).map((t) => t.id as string) } : {}),
   };
 };
 const said = (editor: Editor, s: TLShape, max: number, keep: Keep = (x) => x): HistoryEntry => {

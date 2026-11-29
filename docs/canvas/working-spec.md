@@ -311,4 +311,4 @@ Built on the sprint integration branch; PR numbers refer to `seahyc/pairedcc`. I
 - **Agent interface.** `canvas_create` without x and y puts the object beside the person's selection, or in their view, clear of everything (#190). `canvas_annotate` takes `side: "beside"` to put the note to the right of its object (#196). A feedback target carries `editedAt` when its words changed after the comment (#194). An answer's result says whether it closed the ask's queue item (#183).
 - **Checks.** `verify:all` runs every browser check that needs no model or outside service and prints a pass/fail table (#113).
 
-Not built: streaming answers; images given to the agent as pixels.
+Not built: streaming answers; the look of the whole board given to the agent as pixels. (The resident agent is given the pictures of up to three images an ask gives, item 167, and of a pen mark it gives drawn with what is around it, item 168.)
