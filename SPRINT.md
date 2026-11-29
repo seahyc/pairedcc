@@ -796,6 +796,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 158. **Suggestions are written in the thought's language (principles row 7, "the suggestions themselves are written in English"; "the short-abstract-claim cue is English only").** (Filed by build-A.) `textCue` (`src/ask-rules.ts`, #203) reads a reason or a proposal in nine languages, but the suggestion it gives ("What's the strongest objection?") and the starters after it are English, so a person writing in Spanish recognises a next step in a language they did not write in. Done when a single thought written in Spanish, French, German, Portuguese, Italian, Dutch, Chinese or Japanese gets its cue and the usual next steps in that language (English otherwise, and for mixed or undetectable text), the short-abstract-claim cue reads at least the Romance and Germanic languages' abstract suffixes, unit tests on fixed texts fail first, and a browser check shows a Spanish thought's suggestions in Spanish (before/after screenshots).
 
 ## Claims
+- 159 (e) (image, scene and arrange without x/y) | claude/sprint-place-without-xy | 2026-11-29T02:26Z
 - 158 (suggestions in the thought's language) | claude/sprint-suggest-languages | 2026-11-29T02:25Z
 - 157 (a word on a loop's line names its group) | claude/sprint-loop-name | 2026-11-29T02:25Z
 
