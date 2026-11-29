@@ -353,10 +353,12 @@ function groupOf(editor: Editor, host: TLShape, skip: ReadonlySet<string>, keep:
   const members = found.members.map((m) => ({ ...given(editor, editor.getShape(m.id as TLShapeId)!, 400, keep), relation: m.relation }));
   // The group's name, as the overview (O) shows it, from everything in it but the ask's own card
   // (an ask is never the name of what it asks about) and what the person left out.
-  const whole = clusterAround(placed, host.id, new Set(), Infinity).members.flatMap((m) => editor.getShape(m.id as TLShapeId) ?? []);
+  const around = clusterAround(placed, host.id, new Set(), Infinity);
+  const whole = around.members.flatMap((m) => editor.getShape(m.id as TLShapeId) ?? []);
   // Filtered without counting: naming the group must not change how many objects the ask says it withheld.
   const named = keepForAgent(whole, []).kept;
-  const name = whole.length ? groupName(editor, named) : undefined;
+  // A card written on the loop's line names it first (item 157), unless it was left out.
+  const name = whole.length ? groupName(editor, named, around.name) : undefined;
   // Whether the pile has words of its own to be named by, or only a placeholder ("Untitled", "2 things").
   const hasWords = named.some((s) => !askOf(s) && textOf(s));
   return { members, more: found.more, hasWords, ...(name ? { name } : {}) };
