@@ -469,3 +469,18 @@ export function levelPadsOf(meta: unknown): number[] {
   const pads = (meta as { levelPads?: unknown } | undefined)?.levelPads;
   return Array.isArray(pads) && pads.every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0) ? pads : [];
 }
+
+/**
+ * A pen stroke has no words of its own; given with an ask it says what it is drawn over (item 154),
+ * by the names of the objects under it: at most three, the rest counted.
+ */
+export function inkText(names: readonly string[]) {
+  if (!names.length) return "A pen mark, drawn over nothing with words";
+  const quote = (n: string) => {
+    const one = n.replace(/\s+/g, " ").trim();
+    return `“${one.length > 40 ? `${one.slice(0, 39)}…` : one}”`;
+  };
+  const shown = names.slice(0, 3).map(quote), more = names.length - shown.length;
+  const list = more ? `${shown.join(", ")} and ${more} more` : shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}` : shown[0];
+  return `A pen mark drawn over ${list}`;
+}

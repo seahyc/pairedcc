@@ -2,10 +2,10 @@ import { renderHtmlFromRichTextForMeasurement, type Editor, type TLPageId, type 
 import { z } from "zod";
 import { answerInput, askStates, askStatusInput, asksInput, type AskState } from "./protocol";
 import { describeObject, revision, richTextPlain, shapeName } from "./operations";
-import { HUMAN, authorOf, resolveMark } from "./scratchbook";
+import { HUMAN, authorOf, inkTargets, resolveMark } from "./scratchbook";
 import { hasCommentRow } from "./feedback";
 import { atomic, createCard, createComment, freeSpot, othersOnPage } from "./agent-operations";
-import { ANSWER_CHROME, BESIDE_GAP, OPTION_GAP, answerLayout, answerTexts, levelGaps, levelPadsOf, readsAsAnswerTo, slideRight, optionRichText, pickAnswerSpot, capWords, isQuestion, describeImage, markOf, mergeHistory, type AskMark, type HistoryEntry } from "./ask-rules";
+import { ANSWER_CHROME, BESIDE_GAP, OPTION_GAP, answerLayout, answerTexts, levelGaps, levelPadsOf, readsAsAnswerTo, slideRight, optionRichText, pickAnswerSpot, capWords, isQuestion, describeImage, inkText, markOf, mergeHistory, type AskMark, type HistoryEntry } from "./ask-rules";
 import { cardLook, cardTextWidth, type CardTone } from "./card-shape";
 import { sourceAuthor, sourceOf, sourceText } from "./import-meta";
 import { isLeftOut, isPinned, keepForAgent, pinnedFor } from "./leave-out";
@@ -197,13 +197,26 @@ function mediaText(editor: Editor, s: TLShape, keep: Keep = (x) => x) {
   return describeImage({ kind: s.type, name: asset?.props?.name, w: asset?.props?.w, h: asset?.props?.h, caption: caption ? textOf(caption) : undefined, alt: props.altText });
 }
 
+/**
+ * A pen stroke by what it is drawn over (item 154), by the rule the feedback queue uses for ink. What
+ * is hidden from agents or left out of asks under it is not named.
+ */
+function drawText(editor: Editor, s: TLShape) {
+  if (s.type !== "draw") return "";
+  const pageId = editor.getAncestorPageId(s);
+  const shapes = pageId ? [...editor.getPageShapeIds(pageId)].flatMap((id) => editor.getShape(id) ?? []) : [];
+  const under = inkTargets(editor, s, shapes).flatMap((id) => editor.getShape(id as TLShapeId) ?? []).filter((t) => !hiddenFromAgents(editor, t));
+  // Filtered without counting: naming what a mark is over must not change how many objects the ask says it withheld.
+  return inkText(keepForAgent(under, []).kept.map((t) => textOf(t) || shapeName(t)));
+}
+
 const given = (editor: Editor, s: TLShape, max = 2000, keep: Keep = (x) => x): Given => {
   const source = sourceOf(s), mark = markOf(s.meta);
   return {
     id: s.id,
     type: s.type,
     author: source ? sourceAuthor(source) : authorOf(s),
-    text: clip(sourceText(s, textOf(s)) || textOf(s) || dataText(editor, s) || mediaText(editor, s, keep) || `(${shapeName(s)}, no text)`, max),
+    text: clip(sourceText(s, textOf(s)) || textOf(s) || dataText(editor, s) || mediaText(editor, s, keep) || drawText(editor, s) || `(${shapeName(s)}, no text)`, max),
     ...(mark ? { mark } : {}),
     ...(s.meta.settled === true ? { settled: true as const } : {}),
     ...(reviewDate(s.meta, authorOf(s)) ? { review: reviewDate(s.meta, authorOf(s)) } : {}),
@@ -216,7 +229,7 @@ const said = (editor: Editor, s: TLShape, max: number, keep: Keep = (x) => x): H
   const text =
     s.type === "frame"
       ? `the frame "${shapeName(s)}", holding: ${inside(editor, s, new Set(), keep).inside.map((o) => o.text).join("; ") || "nothing with text"}`
-      : sourceText(s, textOf(s)) || textOf(s) || mediaText(editor, s, keep);
+      : sourceText(s, textOf(s)) || textOf(s) || mediaText(editor, s, keep) || drawText(editor, s);
   return { id: s.id, who: source ? sourceAuthor(source) : authorOf(s), said: clip(text, max), ...(mark ? { mark } : {}) };
 };
 /** A grouped record is given as its parts: the title line, then each field in column order. */
