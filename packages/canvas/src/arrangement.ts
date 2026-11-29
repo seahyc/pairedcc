@@ -45,7 +45,7 @@ export function clusterAround(
   keep: (ids: readonly string[]) => readonly string[] = (ids) => ids,
 ) {
   const host = items.find((i) => i.id === hostId);
-  if (!host) return { members: [], more: 0 } as { members: { id: string; relation: Relation }[]; more: number; name?: string };
+  if (!host) return { members: [], more: 0 } as { members: { id: string; relation: Relation }[]; more: number; loop?: string; name?: string };
   const all = clusters(items, CLUSTER_GAP, Infinity, Infinity);
   const mine = all.find((c) => c.ids.includes(hostId)) ?? enclosing(all, host);
   if (!mine) return { members: [], more: 0 };
@@ -58,8 +58,14 @@ export function clusterAround(
     .sort((a, b) => distance(a, host) - distance(b, host) || a.x - b.x || a.y - b.y);
   const allowed = new Set(keep(sorted.map((o) => o.id)));
   const others = sorted.filter((o) => allowed.has(o.id));
-  // `name`: the card on the loop's line that names the group (item 157), when one does.
-  return { members: others.slice(0, limit).map((o) => ({ id: o.id, relation: relation(o, host) })), more: Math.max(0, others.length - limit), ...(mine.name ? { name: mine.name } : {}) };
+  return {
+    members: others.slice(0, limit).map((o) => ({ id: o.id, relation: relation(o, host) })),
+    more: Math.max(0, others.length - limit),
+    // The loop the person drew that made this group, so the ask can say so (item 155).
+    ...(mine.loop ? { loop: mine.loop } : {}),
+    // `name`: the card on the loop's line that names the group (item 157), when one does.
+    ...(mine.name ? { name: mine.name } : {}),
+  };
 }
 
 /**

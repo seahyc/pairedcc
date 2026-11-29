@@ -15,6 +15,8 @@ import { hiddenFromAgents } from "./fold";
 import { reviewDate } from "./learning/recall";
 import { unclipFromFrame } from "./frame-edge";
 import { clusterAround, relation } from "./arrangement";
+import { arrangementLine, checkArrangement } from "./regroup";
+import { prototypeEnabled } from "./prototype-flags";
 import { groupName } from "./overview";
 import { chartText, datasetText, staleReason } from "./data/model";
 import { staleness, type ChartShape, type DatasetShape } from "./data/shapes";
@@ -36,6 +38,8 @@ const askMeta = z.object({
   read: z.string().optional(),
   /** The words sent, when the ask is the person's own card: an edit after that is a new ask. */
   sent: z.string().optional(),
+  /** Targets the person did not select but that sat right beside their card when it was sent (item 155). */
+  beside: z.array(z.string()).optional(),
 });
 export type AskMeta = z.infer<typeof askMeta>;
 
@@ -105,7 +109,12 @@ export function askDirect(editor: Editor, hostId: string, otherIds: string[] = [
   // A card that already points at something (an ask written beside an answer) keeps its targets.
   const kept = targetsOf(host).flatMap((id) => editor.getShape(id as TLShapeId) ?? []);
   const skip = new Set<string>([host.id, ...others.map((s) => s.id), ...kept.map((s) => s.id)]);
-  const targets = [...new Map([...kept, ...others, ...beside(editor, host, skip)].map((t) => [t.id, t])).values()];
+  const near = beside(editor, host, skip);
+  const targets = [...new Map([...kept, ...others, ...near].map((t) => [t.id, t])).values()];
+  // Sent again after an edit, a card keeps its earlier targets: those that only sat beside it then
+  // still only sit beside it, unless the person has now selected them.
+  const wasBeside = new Set(earlier?.beside ?? []);
+  const besideIds = [...near.map((t) => t.id), ...kept.filter((t) => wasBeside.has(t.id) && !others.some((o) => o.id === t.id)).map((t) => t.id)];
   const around = frameOf(editor, host);
   // A question card across the frame's edge would be cut off by it; it is lifted onto the page
   // where it is (the frame it sat in is still given as its context).
@@ -117,6 +126,7 @@ export function askDirect(editor: Editor, hostId: string, otherIds: string[] = [
     contextIds: [...targets.map((t) => t.id), ...(frame ? [frame.id] : [])],
     askedAt: Date.now(),
     sent: question,
+    ...(besideIds.length ? { beside: besideIds } : {}),
   };
   editor.run(
     () => editor.updateShape({ id: host.id, type: host.type, meta: { ...host.meta, targetIds: targets.map((t) => t.id), ask } }),
@@ -361,7 +371,10 @@ function groupOf(editor: Editor, host: TLShape, skip: ReadonlySet<string>, keep:
   const name = whole.length ? groupName(editor, named, around.name) : undefined;
   // Whether the pile has words of its own to be named by, or only a placeholder ("Untitled", "2 things").
   const hasWords = named.some((s) => !askOf(s) && textOf(s));
-  return { members, more: found.more, hasWords, ...(name ? { name } : {}) };
+  // A loop the person left out is not named (and, like the name, not counted as withheld).
+  const loopShape = found.loop ? editor.getShape(found.loop as TLShapeId) : undefined;
+  const loopShared = Boolean(loopShape && keepForAgent([loopShape], []).kept.length);
+  return { members, more: found.more, hasWords, ...(name ? { name } : {}), ...(loopShared ? { loop: found.loop } : {}) };
 }
 
 /** Where a target sits relative to the ask's card, in words, when both are on the board and apart from each other. */
@@ -393,7 +406,9 @@ export function describeAsk(editor: Editor, shape: TLShape) {
   // said as such, so an agent answering this one does not answer that one too (item 150 c).
   const otherQuestion = (id: string) => (id !== shape.id && askOf(editor.getShape(id as TLShapeId)) ? { question: true as const } : {});
   const givenTargets = targets.map((t) => {
-    if (t.type !== "frame") return { ...given(editor, t, 2000, keep), ...whereFrom(editor, t, shape), ...otherQuestion(t.id) };
+    // A target the person did not select, given because it sat right beside their card, says so.
+    const near = ask.beside?.includes(t.id) ? { beside: true as const } : {};
+    if (t.type !== "frame") return { ...given(editor, t, 2000, keep), ...whereFrom(editor, t, shape), ...otherQuestion(t.id), ...near };
     const held = inside(editor, t, skip, keep);
     return { ...given(editor, t, 2000, keep), inside: held.inside, ...(held.more ? { insideMore: held.more } : {}) };
   });
@@ -411,7 +426,7 @@ export function describeAsk(editor: Editor, shape: TLShape) {
   // repeated. Only what was sent: a frame past its twelve-object cap still gives the rest as the group.
   const group = editor.getShapePageBounds(shape)
     ? groupOf(editor, shape, new Set([...skip, ...frameObjects.map((s) => s.id)]), keep)
-    : { members: [], more: 0, hasWords: false };
+    : { members: [], more: 0, hasWords: false, loop: undefined };
   // A card with no named group of its own around it still sits in its frame's: the one it is in, or
   // the one it was lifted out of so the frame would not cut it off (item 132). Named as O names a frame.
   // A pile with words names the group; otherwise the card's own frame does, and only then a placeholder.
@@ -445,6 +460,8 @@ export function describeAsk(editor: Editor, shape: TLShape) {
         }
       : {}),
     ...(group.members.length ? { cluster: group.members.map((m) => ({ ...m, ...otherQuestion(m.id) })), ...(group.more ? { clusterMore: group.more } : {}) } : {}),
+    // The loop the person drew round the card and its group: "these" means what it holds.
+    ...(group.loop ? { loop: group.loop } : {}),
     // What the group the card sits in is called, even when everything in it is already a target.
     ...(groupCalled ? { group: groupCalled } : {}),
     // Counted once the parts above are built: how many objects the person kept out of this ask.
@@ -526,7 +543,13 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
     .filter((s) => s.meta.replyTo === shape.id)
     .flatMap((s) => editor.getShapePageBounds(s) ?? []);
   const bottom = Math.max(anchor.maxY, ...earlier.map((b) => b.maxY));
-  const texts = answerTexts(input);
+  // A proposed arrangement (item 153) is a prototype: refused unless the tab has it on, and every
+  // object it names must be one picking may move.
+  if (input.arrangements) {
+    if (!prototypeEnabled("regroup")) throw new Error("arrangements on canvas_answer are part of the regroup prototype, which is off in this tab. Nothing was changed. Answer without them, or the person can turn it on by opening the canvas with ?prototype=regroup.");
+    for (const groups of input.arrangements) checkArrangement(editor, groups, pageId);
+  }
+  const texts = answerTexts(input).map((text, i) => (input.arrangements ? `${text}\n${arrangementLine(input.arrangements[i])}` : text));
   // The room the person's window has beside the canvas chrome, so no answer lands off screen.
   const available = (editor.getViewportScreenBounds().w - ANSWER_CHROME) / editor.getZoomLevel();
   const layout = answerLayout({ x: anchor.x, y: bottom }, texts, available);
@@ -587,6 +610,7 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
         answeredAt,
         ...(input.alternatives ? { option: "ABCD"[i] } : {}),
         ...(input.alternatives && input.dimensions ? { dimensions: input.dimensions } : {}),
+        ...(input.arrangements ? { arrangement: { by: actor, groups: input.arrangements[i] } } : {}),
       }, pageId);
       if (input.alternatives && input.dimensions) {
         const card = editor.getShape(id as TLShapeId)!;
