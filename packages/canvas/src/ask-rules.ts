@@ -1,4 +1,5 @@
 // Rules for asks that need no editor, so they can be tested directly.
+import { SUGGESTIONS, hasAbstractEnding, thoughtLanguage } from "./thought-language";
 
 /** Cut an answer that runs long: one step, never a wall of text. */
 export function capWords(text: string, max: number) {
@@ -90,7 +91,7 @@ export function suggestQuestion(selectedText: string) {
   return /\?\s*$/.test(selectedText.trim()) ? "Answer this" : "";
 }
 
-export const starters = ["What's missing?", "Give me alternatives", "Poke holes in this"];
+export const starters = [SUGGESTIONS.en.missing, SUGGESTIONS.en.alternatives, SUGGESTIONS.en.holes];
 /** An imported record is an argument to judge, so its first starter asks exactly that. */
 export const recordStarters = ["Is this point valid?", "Is the defence enough?", "Poke holes in this"];
 
@@ -135,25 +136,29 @@ const PROPOSAL_CJK = /应该|應該|必须|必須|我们要|べき|しなけれ�
  * What one thought's own words invite, if anything (principles row 7, recognising beats
  * recalling; and row 5, concrete before abstract): a list, which matters most; a number, where it
  * comes from; a reason, the strongest objection; a proposal, what would make it wrong; a short
- * abstract claim, a concrete example. Reasons and proposals are read in several languages; the
- * abstract-claim cue is English only (it goes by English suffixes).
+ * abstract claim, a concrete example. Reasons and proposals are read in several languages, and a
+ * short abstract claim by its abstract-noun endings in English and the Romance and Germanic
+ * languages. The suggestion is written in the thought's own language (item 158), English when
+ * that is unclear.
  */
 export function textCue(text: string): string | undefined {
   const t = text.trim();
   if (!t) return undefined;
+  const lang = thoughtLanguage(t), say = SUGGESTIONS[lang];
   const lines = t.split(/\n+/).map((l) => l.trim()).filter(Boolean);
-  if (lines.length >= 2) return "Which of these matters most?";
-  if (/\p{Nd}/u.test(t)) return "Where does this number come from?";
-  if (REASON.test(t) || REASON_ELIDED.test(t) || REASON_CJK.test(t)) return "What's the strongest objection?";
-  if (PROPOSAL.test(t) || PROPOSAL_CJK.test(t)) return "What would make this wrong?";
+  if (lines.length >= 2) return say.list;
+  if (/\p{Nd}/u.test(t)) return say.number;
+  if (REASON.test(t) || REASON_ELIDED.test(t) || REASON_CJK.test(t)) return say.reason;
+  if (PROPOSAL.test(t) || PROPOSAL_CJK.test(t)) return say.proposal;
   const words = t.split(/\s+/).length;
-  if (words <= 6 && ABSTRACT.test(t)) return "Give me a concrete example";
+  if (words <= 6 && (lang === "en" ? ABSTRACT.test(t) : hasAbstractEnding(t, lang))) return say.abstract;
   return undefined;
 }
 
 /**
  * Starters chosen from what is selected, so the person recognises a next step rather than
- * recalling one. Several objects invite comparison on stated dimensions, not a verdict.
+ * recalling one. Several objects invite comparison on stated dimensions, not a verdict. One
+ * thought's starters are written in its own language (item 158); the rest are in English.
  */
 export function startersFor(selection: readonly { type: string; text: string }[], record = false): string[] {
   if (record) return recordStarters;
@@ -165,11 +170,12 @@ export function startersFor(selection: readonly { type: string; text: string }[]
   // A chart's bars, filter and selection, and a dataset's columns and first rows, go with the ask.
   if (only.type === "chart") return ["What does this show?", "What stands out here?", "What could explain this?"];
   if (only.type === "dataset") return ["What is in this data?", "What would be worth charting?", "What looks odd here?"];
-  if (/\?\s*$/.test(only.text.trim())) return ["Answer this", "What would change the answer?", "Give me alternatives"];
+  const lang = thoughtLanguage(only.text), say = SUGGESTIONS[lang];
+  if (isQuestion(only.text)) return [say.answer, say.change, say.alternatives];
   // One thought: what its words invite comes first, then the usual next step.
   const cue = textCue(only.text);
-  if (cue) return [cue, starters[0], starters[1]];
-  return starters;
+  if (cue) return [cue, say.missing, say.alternatives];
+  return lang === "en" ? starters : [say.missing, say.alternatives, say.holes];
 }
 /** How long an agent that acted on the tab counts as still connected. */
 export const RECENT_MS = 10 * 60_000;

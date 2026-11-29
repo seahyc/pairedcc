@@ -115,6 +115,7 @@ const CHECKS = [
   { name: 'ask-inside-group', file: 'verify-ask-inside-group.ts', args: (d) => [d] },
   { name: 'loop-group', file: 'verify-loop-group.ts', args: (d) => [d] },
   { name: 'ink-text', file: 'verify-ink-text.ts', args: (d) => [d] },
+  { name: 'suggest-languages', file: 'verify-suggest-languages.ts', args: (d) => [d] },
   { name: 'regroup', file: 'verify-regroup.ts', args: (d) => [d] },
   { name: 'person-note', file: 'verify-person-note.ts', args: (d) => [d] },
   { name: 'agent-friction-3', file: 'verify-agent-friction-3.ts', args: () => [] },

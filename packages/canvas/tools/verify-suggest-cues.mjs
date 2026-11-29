@@ -80,13 +80,14 @@ check('a list: which matters most', list.texts[0] === 'Which of these matters mo
 const plain = await suggestedFor('Charge per seat', origin.x + 520, origin.y + 320);
 check('a plain thought keeps the usual pair', plain.texts[0] === "What's missing?" && plain.texts[1] === 'Give me alternatives', JSON.stringify(plain.texts));
 await p.screenshot({ path: `${out}/3-plain.png` });
-// Item 149: a proposal or a reason in another language invites the same suggestion as in English.
+// Item 149: a proposal or a reason in another language invites the same suggestion as in English,
+// written in that language since item 158.
 await p.evaluate((o) => { window.__pairedEditor.centerOnPoint({ x: o.x + 500, y: o.y + 860 }, { animation: { duration: 0 } }); }, origin);
 const spanish = await suggestedFor('Deberíamos quitar el plan gratis', origin.x, origin.y + 640);
-check('a proposal in Spanish: what would make it wrong', spanish.texts[0] === 'What would make this wrong?' && spanish.texts[1] === "What's missing?", JSON.stringify(spanish.texts));
+check('a proposal in Spanish: what would make it wrong, in Spanish', spanish.texts[0] === '¿Qué haría que esto fuera un error?' && spanish.texts[1] === '¿Qué falta?', JSON.stringify(spanish.texts));
 await p.screenshot({ path: `${out}/3b-spanish-proposal.png` });
 const chinese = await suggestedFor('按席位收费，因为成本随团队增长', origin.x + 520, origin.y + 640);
-check('a reason in Chinese: the strongest objection', chinese.texts[0] === "What's the strongest objection?" && chinese.texts[1] === "What's missing?", JSON.stringify(chinese.texts));
+check('a reason in Chinese: the strongest objection, in Chinese', chinese.texts[0] === '最有力的反对意见是什么？' && chinese.texts[1] === '缺了什么？', JSON.stringify(chinese.texts));
 await p.screenshot({ path: `${out}/3c-chinese-reason.png` });
 
 // Clicking the cued suggestion writes exactly that question, sent as an ask about the thought.

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { textCue } from "../src/ask-rules";
+import { SUGGESTIONS, type Lang } from "../src/thought-language";
 
 // Item 149 (principles row 7, recognising beats recalling): a reason or a proposal written in
-// another language invites the same suggestion as in English.
-const REASON = "What's the strongest objection?";
-const PROPOSAL = "What would make this wrong?";
+// another language invites the same suggestion as in English. Since item 158 that suggestion is
+// written in the thought's own language, so each case expects its language's wording.
+const REASON = SUGGESTIONS.en.reason;
+const PROPOSAL = SUGGESTIONS.en.proposal;
 
 describe("cue words beyond English", () => {
   it.each([
@@ -24,12 +26,11 @@ describe("cue words beyond English", () => {
     ["zh", "团队已经在付费，所以价格站得住"],
     ["ja", "席ごとに課金する。チームと一緒にコストが増えるので"],
     ["ja", "チームはもう払っている。だから価格は保てる"],
-  ])("a reason in %s: %s", (_lang, text) => expect(textCue(text)).toBe(REASON));
+  ])("a reason in %s: %s", (lang, text) => expect(textCue(text)).toBe(SUGGESTIONS[lang as Lang].reason));
 
   it.each([
     ["es", "Deberíamos quitar el plan gratis"],
     ["es", "Hay que mover la bienvenida al correo"],
-    ["es", "Debería cambiar"],
     ["fr", "Il faut supprimer l'offre gratuite"],
     ["fr", "Nous devrions écrire aux équipes inactives"],
     ["de", "Wir sollten den Gratisplan streichen"],
@@ -39,11 +40,17 @@ describe("cue words beyond English", () => {
     ["nl", "We moeten het gratis plan schrappen"],
     ["zh", "我们应该取消免费版"],
     ["ja", "無料プランはやめるべき"],
-  ])("a proposal in %s: %s", (_lang, text) => expect(textCue(text)).toBe(PROPOSAL));
+  ])("a proposal in %s: %s", (lang, text) => expect(textCue(text)).toBe(SUGGESTIONS[lang as Lang].proposal));
+
+  it("a proposal too short to tell its language is still read, and answered in English", () => {
+    // Two words, one of them Spanish: not enough to be sure of the language (item 158).
+    expect(textCue("Debería cambiar")).toBe(PROPOSAL);
+    expect(textCue("Ship weekly so feedback comes sooner")).toBe(REASON);
+  });
 
   it("a reason still comes before a proposal, as in English", () => {
-    expect(textCue("我们应该取消免费版，因为没人升级")).toBe(REASON);
-    expect(textCue("Deberíamos quitar el plan gratis porque nadie paga")).toBe(REASON);
+    expect(textCue("我们应该取消免费版，因为没人升级")).toBe(SUGGESTIONS.zh.reason);
+    expect(textCue("Deberíamos quitar el plan gratis porque nadie paga")).toBe(SUGGESTIONS.es.reason);
   });
 
   it("no added cue word gives a cue on ordinary English text", () => {
