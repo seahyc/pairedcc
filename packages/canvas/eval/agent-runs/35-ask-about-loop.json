@@ -1,0 +1,19 @@
+{
+  "recordedAt": "2026-11-29T01:45:03.074Z",
+  "agent": "a fresh general-purpose subagent given only AGENT_API.md and eval/mcp-call.ts",
+  "results": [
+    {
+      "task": "35-ask-about-loop",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 33
+    }
+  ],
+  "note": "A focused attempt on task 35 (item 152), kept apart from latest.json so the scorecard's full attempt is not replaced by a one-task run. The next full attempt counts it.",
+  "friction": [
+    "35: a card in targets carries relation: \"above\", but AGENT_API lists relation only on cluster entries, so it was unclear whether the person selected it or it just sits beside the ask.",
+    "35: nothing in the ask says its group is a drawn loop (no loop id or flag), so the agent could not confirm that \"these\" meant exactly the circled cards rather than cards within 60 px.",
+    "35: the group label was the first card's words (\"Landing page test: 3 days\"), which reads as naming one card, not the circled group."
+  ]
+}
