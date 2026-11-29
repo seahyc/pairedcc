@@ -58,6 +58,16 @@ describe("scorecard rows", () => {
     expect(perfRegressions(slower.performance, allPass.performance)).toEqual(["1000 loadMs 1000 → 1300"]);
   });
 
+  it("reports dragging a card with comment arrows beside the pan, and flags it when it gets worse (item 165)", () => {
+    const drag = { objects: 1000, loadMs: 1000, panMedianFrameMs: 16.7, dragCommentArrows: 100, dragMedianFrameMs: 21.9, dragWorkMs: 7.5, dragPlainMedianFrameMs: 21.8 };
+    const now = { ...allPass, performance: [drag] };
+    expect(rows(now).find((r) => r.measure === "Performance")?.result).toBe("1k: load 1000 ms, pan 16.7 ms/frame, drag with 100 comment arrows 21.9 ms/frame (move 7.5 ms; plain card 21.8)");
+    const slower = { ...allPass, performance: [{ ...drag, dragMedianFrameMs: 30 }] };
+    expect(perfRegressions(slower.performance, now.performance)).toEqual(["1000 dragMedianFrameMs 21.9 → 30"]);
+    // A run from before the drag sample existed has nothing to compare it with.
+    expect(perfRegressions(now.performance, allPass.performance)).toEqual([]);
+  });
+
   it("fails performance when a board size cannot be measured", () => {
     expect(status({ ...allPass, performance: [{ objects: 10000, error: "limit" }] }, "Performance")).toBe("fail");
   });

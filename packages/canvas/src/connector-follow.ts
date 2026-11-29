@@ -1,5 +1,5 @@
-import type { Editor, TLArrowBinding, TLShape, TLShapeId } from "tldraw";
-import { clearRoute, type Route } from "./arrow-route";
+import { Box as TLBox, type Editor, type TLArrowBinding, type TLShape, type TLShapeId } from "tldraw";
+import { clearRoute, routeReach, type Route } from "./arrow-route";
 
 // Connectors made by `connect` (agent connections, annotations, feedback) attach to the sides
 // of their two objects that face each other. When either object moves or resizes, the
@@ -30,12 +30,22 @@ export function bendFor({ vertical, dx, dy }: { vertical: boolean; dx: number; d
 /** Shapes whose words an arrow must not be drawn over: not connectors, frames, groups or ink. */
 const UNMARKED = new Set(["arrow", "frame", "group", "draw", "line", "highlight"]);
 
-/** The boxes of everything an arrow between these two shapes must keep clear of. */
+/**
+ * The boxes of everything an arrow between these two shapes must keep clear of, within its reach
+ * (`routeReach`). On the open page they come from the editor's spatial index, so a drag that
+ * re-routes an arrow every frame does not read every object on the page (item 165); on another page
+ * the page is read whole, as before.
+ */
 export function routeObstacles(editor: Editor, from: TLShape, to: TLShape) {
   const pageId = editor.getAncestorPageId(from) ?? editor.getCurrentPageId();
   const own = new Set<string>([...editor.getShapeAndDescendantIds([from.id, to.id])]);
   for (const end of [from, to]) for (const a of editor.getShapeAncestors(end)) own.add(a.id);
-  return [...editor.getPageShapeIds(pageId)]
+  const a = editor.getShapePageBounds(from), b = editor.getShapePageBounds(to);
+  const reach = a && b ? routeReach(a, b) : undefined;
+  const ids = reach && pageId === editor.getCurrentPageId()
+    ? editor.getShapeIdsInsideBounds(new TLBox(reach.x, reach.y, reach.w, reach.h))
+    : editor.getPageShapeIds(pageId);
+  return [...ids]
     .flatMap((id) => editor.getShape(id) ?? [])
     .filter((s) => !UNMARKED.has(s.type) && !own.has(s.id))
     .flatMap((s) => editor.getShapePageBounds(s) ?? []);

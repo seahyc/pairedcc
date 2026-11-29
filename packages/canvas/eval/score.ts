@@ -3,7 +3,17 @@
 
 export type Status = "pass" | "fail" | "not run" | "reported" | "regressed";
 export type Row = { measure: string; target: string; result: string; status: Status };
-export type PerfRow = { objects: number; loadMs?: number; panMedianFrameMs?: number; error?: string };
+export type PerfRow = {
+  objects: number;
+  loadMs?: number;
+  panMedianFrameMs?: number;
+  /** Dragging a card with comments (item 165): how many comment arrows, frame time, the move's own work, and a plain card's frame time. */
+  dragCommentArrows?: number;
+  dragMedianFrameMs?: number;
+  dragWorkMs?: number;
+  dragPlainMedianFrameMs?: number;
+  error?: string;
+};
 
 export type Raw = {
   acceptance?: { steps: { name: string; pass: boolean; detail: string }[] };
@@ -24,13 +34,18 @@ export function perfRegressions(now: PerfRow[] = [], before: PerfRow[] = []) {
     const prev = before.find((b) => b.objects === row.objects);
     if (!prev) continue;
     if (row.error && !prev.error) out.push(`${row.objects}: now fails (${row.error})`);
-    for (const key of ["loadMs", "panMedianFrameMs"] as const) {
+    for (const key of ["loadMs", "panMedianFrameMs", "dragMedianFrameMs"] as const) {
       const a = row[key], b = prev[key];
       if (a !== undefined && b !== undefined && b > 0 && a > b * PERF_TOLERANCE) out.push(`${row.objects} ${key} ${b} → ${a}`);
     }
   }
   return out;
 }
+
+const dragText = (r: PerfRow) =>
+  r.dragMedianFrameMs === undefined
+    ? ""
+    : `, drag with ${r.dragCommentArrows} comment arrows ${r.dragMedianFrameMs} ms/frame (move ${r.dragWorkMs} ms; plain card ${r.dragPlainMedianFrameMs})`;
 
 export function rows(raw: Raw, previous?: Raw): Row[] {
   const out: Row[] = [];
@@ -80,7 +95,7 @@ export function rows(raw: Raw, previous?: Raw): Row[] {
   if (perf) {
     const worse = perfRegressions(perf, previous?.performance);
     const text = perf
-      .map((r) => (r.error ? `${r.objects / 1000}k: error` : `${r.objects / 1000}k: load ${r.loadMs} ms, pan ${r.panMedianFrameMs} ms/frame`))
+      .map((r) => (r.error ? `${r.objects / 1000}k: error` : `${r.objects / 1000}k: load ${r.loadMs} ms, pan ${r.panMedianFrameMs} ms/frame${dragText(r)}`))
       .join("; ");
     out.push({ measure: "Performance", target: "reported, not worse", result: worse.length ? `${text} (worse: ${worse.join(", ")})` : text, status: perf.some((r) => r.error) ? "fail" : worse.length ? "regressed" : "reported" });
   } else out.push({ measure: "Performance", target: "reported, not worse", result: "not run", status: "not run" });
