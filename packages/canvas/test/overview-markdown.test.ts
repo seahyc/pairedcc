@@ -42,6 +42,14 @@ describe("the overview as markdown", () => {
     expect(md).toContain('- "risks" (loop shape:l), 3: shape:a, shape:b, shape:l');
     expect(md).toContain('- "Pricing", 1: shape:f');
   });
+  it("names an object that has no text by its name, such as a dataset's title", () => {
+    const named = overviewMarkdown({ ...result, objects: [{ id: "shape:d", type: "dataset", name: "Café orders (synthetic)", author: "Claude", revision: 0, bounds: { x: 0, y: 0, w: 420, h: 460 } }] });
+    expect(named).toContain('- shape:d dataset "Café orders (synthetic)" by Claude, rev 0, at 0,0 420×460');
+  });
+  it("says how many members a cluster line leaves out past the cap", () => {
+    const big = overviewMarkdown({ ...result, clusters: [{ ids: ["shape:a", "shape:b"], count: 60, label: "Many" }] });
+    expect(big).toContain('- "Many", 60: shape:a, shape:b, and 58 more');
+  });
   it("says how to get the next page", () => {
     expect(lines.at(-1)).toBe('More: pass cursor "5".');
   });

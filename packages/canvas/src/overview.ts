@@ -133,10 +133,14 @@ export function overviewMarkdown(o: {
     ...(o.selection.length ? [`Selected: ${o.selection.join(", ")}.`] : []),
     ...(others.length ? [`Other pages: ${others.map((p) => `${quoted(p.name)} (${p.id})`).join(", ")}.`] : []),
   ].join(" ");
+  // A frame by its name, and anything with no words of its own (a dataset's title, an image's name),
+  // unless the name only repeats the type ("Card", "Draw").
+  const named = (x: OverviewObject) =>
+    Boolean(x.name) && x.name!.toLowerCase() !== x.type.toLowerCase() && (x.type === "frame" || (!x.text && !x.chart));
   const object = (x: OverviewObject) => {
     const b = x.bounds;
     const parts = [
-      `${x.id} ${x.type}${x.type === "frame" && x.name ? ` ${quoted(x.name)}` : ""} by ${x.author ?? "unknown"}`,
+      `${x.id} ${x.type}${named(x) ? ` ${quoted(x.name!)}` : ""} by ${x.author ?? "unknown"}`,
       `rev ${x.revision ?? 0}`,
       ...(b ? [`at ${b.x},${b.y} ${b.w}×${b.h}`] : []),
       ...(x.children ? [`${x.children} ${x.children === 1 ? "child" : "children"}`] : []),
