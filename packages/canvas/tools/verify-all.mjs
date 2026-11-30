@@ -35,6 +35,7 @@ mkdirSync(out, { recursive: true });
 // comment: leave an open comment on the board first. log: the check logs and exits 0 unless it crashes.
 const CHECKS = [
   { name: 'contain', file: 'verify-contain.mjs', args: (d) => [d] },
+  { name: 'cjk-answer-cap', file: 'verify-cjk-answer-cap.ts', args: (d) => [d] },
   { name: 'keys', file: 'verify-keys.mjs', args: (d) => [d] },
   { name: 'calm', file: 'verify-calm.mjs', args: (d) => [d], agent: true },
   { name: 'import', file: 'verify-import.mjs', args: (d) => [d, ORIGIN] },
@@ -93,10 +94,13 @@ const CHECKS = [
   { name: 'overview-review', file: 'verify-overview-review.mjs', args: (d) => [d] },
   { name: 'create-spot', file: 'verify-create-spot.mjs', args: (d) => [d] },
   { name: 'data-spot', file: 'verify-data-spot.mjs', args: (d) => [d] },
+  { name: 'frame-clear', file: 'verify-frame-clear.mjs', args: (d) => [d] },
+  { name: 'annotate-frame', file: 'verify-annotate-frame.mjs', args: (d) => [d] },
   { name: 'phone-margin', file: 'verify-phone-margin.mjs', args: (d) => [d] },
   // These start their own dev servers on other ports.
   { name: 'answer-view', file: 'verify-answer-view.mjs', args: (d) => [d] },
   { name: 'touch', file: 'verify-touch.mjs', args: (d) => [d] },
+  { name: 'hint-device', file: 'verify-hint-device.mjs', args: (d) => [d] },
   { name: 'early-agent', file: 'verify-early-agent.mjs', args: (d) => [d] },
   { name: 'ask-live', file: 'verify-ask-live.mjs', args: (d) => [d] },
   { name: 'answer-beside', file: 'verify-answer-beside.mjs', args: (d) => [d] },
@@ -143,6 +147,7 @@ const CHECKS = [
   { name: 'overview', file: 'verify-overview.mjs', args: (d) => [d] },
   { name: 'group-names', file: 'verify-group-names.ts', args: (d) => [d] },
   { name: 'answer-queue', file: 'verify-answer-queue.ts', args: () => [] },
+  { name: 'ask-nearest', file: 'verify-ask-nearest.ts', args: (d) => [d] },
   { name: 'overview-lifted', file: 'verify-overview-lifted.ts', args: (d) => [d] },
   { name: 'fold', file: 'verify-fold.mjs', args: (d) => [d] },
   { name: 'focus', file: 'verify-focus.mjs', args: (d) => [d] },
