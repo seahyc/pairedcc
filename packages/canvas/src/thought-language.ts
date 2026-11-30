@@ -95,8 +95,11 @@ const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
  * line long enough to speak for itself must not read as another language, nor hold English words
  * and none of the material's own.
  */
+/** Only the first lines of material are read for its language (item 191): enough to tell it, cheap on a big frame. */
+export const MATERIAL_LINES = 60;
+
 export function materialLanguage(texts: readonly string[]): Lang {
-  const lines = texts.flatMap((t) => t.split(/\n+/)).map((l) => l.trim()).filter(Boolean);
+  const lines = texts.flatMap((t) => t.split(/\n+/)).map((l) => l.trim()).filter(Boolean).slice(0, MATERIAL_LINES);
   const lang = thoughtLanguage(lines.join("\n"));
   if (lang === "en") return "en";
   const mixed = lines.some((line) => {

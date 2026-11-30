@@ -36,6 +36,25 @@ export function suggestionsFor(selection: readonly Selected[], record = false): 
   return startersFor(selection, record).slice(0, MAX_SUGGESTIONS);
 }
 
+/**
+ * The texts of objects in a tree, depth first in the order given, stopping once `limit` texts are
+ * found (item 191): a frame holding thousands of cards is not walked whole each time the person
+ * pauses on it. `textOf` gives an object's own text, or "" for none.
+ */
+export function collectTexts(ids: readonly string[], childrenOf: (id: string) => readonly string[], textOf: (id: string) => string, limit: number): string[] {
+  const out: string[] = [];
+  const walk = (list: readonly string[]) => {
+    for (const id of list) {
+      if (out.length >= limit) return;
+      const text = textOf(id);
+      if (text) out.push(text);
+      walk(childrenOf(id));
+    }
+  };
+  walk(ids);
+  return out;
+}
+
 /** A value of at least this many words is prose the person wrote, not a name or a code. */
 const PROSE_WORDS = 4;
 
@@ -110,7 +129,12 @@ export function suggestSpot(
     return !others.some((o) => hits(around(x, y, room), o));
   };
   const below = selection.y + selection.h + gap + (opts.under ?? 0);
-  for (let i = 0; i <= SLIDE; i++) if (clear(selection.x, below + i * step)) return { x: selection.x, y: below + i * step };
+  // Under the selection from its left edge; failing that, slid right past a window control in the
+  // way (a phone's tool strip over a record wider than the window, item 193), still starting under
+  // the selection.
+  const xs = [selection.x, ...(opts.chrome ?? []).map((c) => c.x + c.w + air)]
+    .filter((x, i) => i === 0 || (x > selection.x && x < selection.x + selection.w));
+  for (let i = 0; i <= SLIDE; i++) for (const x of xs) if (clear(x, below + i * step)) return { x, y: below + i * step };
   const right = selection.x + selection.w + gap;
   for (let i = 0; i <= SLIDE; i++) if (clear(right, selection.y + i * step)) return { x: right, y: selection.y + i * step };
   return null;
@@ -137,6 +161,21 @@ export function placeSuggestions(
     }
   }
   return null;
+}
+
+/**
+ * How far to move the view (page units; positive moves it right or down) so `box` is in it with a
+ * margin, panning just enough and never zooming (item 194). A box bigger than the view shows its
+ * top-left corner first.
+ */
+export function panToShow(box: Rect, view: Rect, margin = 0): { dx: number; dy: number } {
+  const axis = (start: number, size: number, vStart: number, vSize: number) => {
+    if (size + 2 * margin > vSize) return start - margin - vStart;
+    if (start + size + margin > vStart + vSize) return start + size + margin - (vStart + vSize);
+    if (start - margin < vStart) return start - margin - vStart;
+    return 0;
+  };
+  return { dx: axis(box.x, box.w, view.x, view.w), dy: axis(box.y, box.h, view.y, view.h) };
 }
 
 /** A key for "this selection, as it stands": suggestions are offered once per selection. */
