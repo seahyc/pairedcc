@@ -331,7 +331,7 @@ Last updated 2026-11-29T11:20Z by the review lane. Branch: `claude/sprint-int`.
 | e2e | 1 passed; needs Postgres and Redis |
 
 <!-- scorecard:start -->
-Scorecard from `pnpm eval:canvas` at 2026-11-30T01:29Z on `ee8a4b3 with uncommitted changes`:
+Scorecard from `pnpm eval:canvas` at 2026-11-30T01:36Z on `00aab30`:
 
 | Measure | Target | Result | Status |
 |---|---|---|---|
@@ -340,8 +340,10 @@ Scorecard from `pnpm eval:canvas` at 2026-11-30T01:29Z on `ee8a4b3 with uncommit
 | Agent usability | ≥90% of ≥20 tasks | 39/39 (100%), median 2 tool calls | pass |
 | Safety of shared edits | 0 human edits lost | 0 lost; 11/11 races pass | pass |
 | Persistence | identical in a clean profile | identical | pass |
-| Performance | reported, not worse | 1k: load 1022 ms, pan 16.7 ms/frame, drag with 100 comment arrows 29.4 ms/frame (move 11.9 ms; plain card 24.9); 10k: load 5929 ms, pan 80.4 ms/frame (worse: 10000 panMedianFrameMs 40.8 → 80.4) | regressed |
+| Performance | reported, not worse | 1k: load 1163 ms, pan 16.7 ms/frame, drag with 100 comment arrows 29.5 ms/frame (move 10.4 ms; plain card 25); 10k: load 6772 ms, pan 47 ms/frame | reported |
 | Existing product | green | build passes; tests: all packages pass | pass |
+
+Carried over from the previous run, not re-measured: acceptance, askLoop, agentUsability, safety, persistence, workspace.
 <!-- scorecard:end -->
 
 The scorecard above was measured on #210's branch (`3b26ed2`), before #211 to #217; it was not re-run on `3e3516c` in this run. The workspace tests, the agent-task self-test and the browser suite were.

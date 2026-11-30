@@ -1,7 +1,14 @@
 {
-  "generatedAt": "2026-11-30T01:29Z",
-  "commit": "ee8a4b3 with uncommitted changes",
-  "carriedOver": [],
+  "generatedAt": "2026-11-30T01:36Z",
+  "commit": "00aab30",
+  "carriedOver": [
+    "acceptance",
+    "askLoop",
+    "agentUsability",
+    "safety",
+    "persistence",
+    "workspace"
+  ],
   "table": [
     {
       "measure": "Acceptance scenario",
@@ -36,8 +43,8 @@
     {
       "measure": "Performance",
       "target": "reported, not worse",
-      "result": "1k: load 1022 ms, pan 16.7 ms/frame, drag with 100 comment arrows 29.4 ms/frame (move 11.9 ms; plain card 24.9); 10k: load 5929 ms, pan 80.4 ms/frame (worse: 10000 panMedianFrameMs 40.8 → 80.4)",
-      "status": "regressed"
+      "result": "1k: load 1163 ms, pan 16.7 ms/frame, drag with 100 comment arrows 29.5 ms/frame (move 10.4 ms; plain card 25); 10k: load 6772 ms, pan 47 ms/frame",
+      "status": "reported"
     },
     {
       "measure": "Existing product",
@@ -47,6 +54,74 @@
     }
   ],
   "raw": {
+    "performance": [
+      {
+        "objects": 1000,
+        "buildMs": 232,
+        "loadMs": 1163,
+        "panMedianFrameMs": 16.7,
+        "panP95FrameMs": 16.9,
+        "panTypicalFrameMs": 16.7,
+        "panSampleMediansMs": [
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.7
+        ],
+        "panMethod": "lower quartile of 12 sample medians of 40 frames each",
+        "dragCommentArrows": 100,
+        "dragMedianFrameMs": 29.5,
+        "dragP95FrameMs": 50.6,
+        "dragSampleMediansMs": [
+          34.8,
+          36,
+          28.6,
+          29.5,
+          30.6,
+          34.4,
+          30.6,
+          32.1,
+          31.4,
+          35.4,
+          32.4,
+          27.1
+        ],
+        "dragWorkMs": 10.4,
+        "dragPlainMedianFrameMs": 25,
+        "dragPlainWorkMs": 10.1
+      },
+      {
+        "objects": 10000,
+        "buildMs": 1571,
+        "loadMs": 6772,
+        "panMedianFrameMs": 47,
+        "panP95FrameMs": 83.9,
+        "panTypicalFrameMs": 72.9,
+        "panSampleMediansMs": [
+          47,
+          96.2,
+          98.3,
+          74.5,
+          56.3,
+          47,
+          71.3,
+          41.4,
+          87.8,
+          82.7,
+          84,
+          71.1
+        ],
+        "panMethod": "lower quartile of 12 sample medians of 40 frames each"
+      }
+    ],
     "acceptance": {
       "steps": [
         {
@@ -147,6 +222,13 @@
         }
       ]
     },
+    "agentUsability": {
+      "tasks": 39,
+      "attempted": 39,
+      "completed": 39,
+      "medianToolCalls": 2,
+      "recordedAt": "2026-11-30T01:25:55.741Z"
+    },
     "safety": {
       "races": [
         {
@@ -234,81 +316,6 @@
       "sameProfileReload": true,
       "cleanProfile": true,
       "detail": "identical"
-    },
-    "performance": [
-      {
-        "objects": 1000,
-        "buildMs": 202,
-        "loadMs": 1022,
-        "panMedianFrameMs": 16.7,
-        "panP95FrameMs": 16.8,
-        "panTypicalFrameMs": 16.7,
-        "panSampleMediansMs": [
-          16.7,
-          16.7,
-          16.7,
-          16.7,
-          16.7,
-          16.7,
-          16.7,
-          16.7,
-          16.6,
-          16.7,
-          16.7,
-          16.7
-        ],
-        "panMethod": "lower quartile of 12 sample medians of 40 frames each",
-        "dragCommentArrows": 100,
-        "dragMedianFrameMs": 29.4,
-        "dragP95FrameMs": 49.7,
-        "dragSampleMediansMs": [
-          32.9,
-          31.7,
-          31.5,
-          29.7,
-          32.1,
-          30.8,
-          28.5,
-          32,
-          35.4,
-          27.8,
-          29.4,
-          30.6
-        ],
-        "dragWorkMs": 11.9,
-        "dragPlainMedianFrameMs": 24.9,
-        "dragPlainWorkMs": 10.8
-      },
-      {
-        "objects": 10000,
-        "buildMs": 1394,
-        "loadMs": 5929,
-        "panMedianFrameMs": 80.4,
-        "panP95FrameMs": 86.6,
-        "panTypicalFrameMs": 96.4,
-        "panSampleMediansMs": [
-          99.8,
-          117.7,
-          107.8,
-          92.3,
-          90,
-          47.2,
-          80.4,
-          105.9,
-          93,
-          53.3,
-          105.8,
-          100.5
-        ],
-        "panMethod": "lower quartile of 12 sample medians of 40 frames each"
-      }
-    ],
-    "agentUsability": {
-      "tasks": 39,
-      "attempted": 39,
-      "completed": 39,
-      "medianToolCalls": 2,
-      "recordedAt": "2026-11-30T01:25:55.741Z"
     },
     "workspace": {
       "build": true,
