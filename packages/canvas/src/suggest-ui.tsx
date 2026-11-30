@@ -3,11 +3,12 @@ import { useEditor, useValue, type Editor, type TLShape, type TLShapeId } from "
 import { askOf, createAsk, writtenByPerson } from "./asks";
 import { sendAsk } from "./ask-ui";
 import { recordOf, selectedRecords } from "./import-board";
+import { MATERIAL_LINES } from "./thought-language";
 import type { ChartShape, DatasetShape } from "./data/shapes";
 import { HUMAN_CARD_W } from "./agent-operations";
 import { richTextPlain } from "./operations";
 import { textLines } from "./text-lines";
-import { datasetWords, panToShow, SUGGEST_FONT, SUGGEST_LINE, SUGGEST_LINE_TOUCH, SUGGEST_PAUSE_MS, selectionKey, suggestScale, placeSuggestions, suggestionsFor, type Rect, type Selected } from "./suggest";
+import { collectTexts, datasetWords, panToShow, SUGGEST_FONT, SUGGEST_LINE, SUGGEST_LINE_TOUCH, SUGGEST_PAUSE_MS, selectionKey, suggestScale, placeSuggestions, suggestionsFor, type Rect, type Selected } from "./suggest";
 import { TOUCH } from "./keys";
 import { windowControls } from "./window-controls";
 
@@ -33,21 +34,26 @@ function holdsOf(editor: Editor, s: TLShape): string {
   }
   const record = recordOf(editor, s) ?? s;
   const name = record.type === "frame" && "name" in record.props ? String(record.props.name ?? "") : "";
-  const inside = editor.getSortedChildIdsForParent(record.id).flatMap(function walk(id): string[] {
-    const child = editor.getShape(id);
-    if (!child) return [];
-    const own = "richText" in child.props ? [textLines(child.props.richText).trim()] : child.type === "frame" && "name" in child.props ? [String(child.props.name ?? "")] : [];
-    return [...own, ...editor.getSortedChildIdsForParent(id).flatMap(walk)];
-  });
+  const inside = collectTexts(
+    editor.getSortedChildIdsForParent(record.id),
+    (id) => editor.getSortedChildIdsForParent(id as TLShapeId),
+    (id) => {
+      const child = editor.getShape(id as TLShapeId);
+      if (!child) return "";
+      if ("richText" in child.props) return textLines(child.props.richText).trim();
+      return child.type === "frame" && "name" in child.props ? String(child.props.name ?? "") : "";
+    },
+    MATERIAL_LINES,
+  );
   const self = record === s ? [] : ["richText" in record.props ? textLines(record.props.richText).trim() : ""];
   return [name, ...self, ...inside].filter(Boolean).join("\n");
 }
 
-function describe(editor: Editor, s: TLShape): Selected {
+function describe(editor: Editor, s: TLShape, withHolds = false): Selected {
   return {
     type: s.type,
     text: "richText" in s.props ? textLines(s.props.richText).trim() : "",
-    holds: holdsOf(editor, s) || undefined,
+    holds: withHolds ? holdsOf(editor, s) || undefined : undefined,
     byPerson: writtenByPerson(s),
     untouchedSeed: s.meta.seed === true && typeof s.meta.updatedAt !== "number",
     conversation: Boolean(askOf(s)) || s.meta.role === "annotation" || s.meta.role === "caption" || Boolean(s.meta.replyTo) || s.type === "prompt",
@@ -57,6 +63,8 @@ function describe(editor: Editor, s: TLShape): Selected {
 
 /** Screen px kept clear of the window's controls when a new card is brought into view. */
 const CHROME = { left: 80, top: 56, right: 16, bottom: 90 };
+/** The narrowest a card made from a suggestion is drawn to fit a phone's window. */
+const MIN_CARD_W = 160;
 
 function showCard(editor: Editor, id: string) {
   const box = editor.getShapePageBounds(id as TLShapeId);
@@ -64,6 +72,14 @@ function showCard(editor: Editor, id: string) {
   const z = editor.getZoomLevel(), v = editor.getViewportPageBounds();
   // The board's own state line under an ask counts as part of it.
   const view = { x: v.x + CHROME.left / z, y: v.y + CHROME.top / z, w: v.w - (CHROME.left + CHROME.right) / z, h: v.h - (CHROME.top + CHROME.bottom) / z };
+  // On a phone the card can be wider than the room beside the tool strip: narrow it to fit, so it is
+  // shown whole rather than run past the window's edge (its height follows its text).
+  const room = view.w - 32 / z;
+  const shape = editor.getShape(id as TLShapeId);
+  if (shape?.type === "card" && box.w > room && room >= MIN_CARD_W) {
+    editor.updateShape({ id: shape.id, type: "card", props: { w: Math.floor(room) } });
+    box.w = Math.floor(room);
+  }
   const { dx, dy } = panToShow({ x: box.x, y: box.y, w: box.w, h: box.h + STATUS_ROOM }, view, 16 / z);
   if (!dx && !dy) return;
   const camera = editor.getCamera();
@@ -76,7 +92,10 @@ type Offer = { key: string; texts: string[]; x: number; y: number; w: number; h:
 export function offerFor(editor: Editor): Offer | null {
   if (!editor.isIn("select.idle") || editor.getEditingShapeId()) return null;
   const shapes = editor.getSelectedShapes().filter((s) => s.type !== "arrow");
-  const texts = suggestionsFor(shapes.map((s) => describe(editor, s)), selectedRecords(editor).length === 1);
+  const record = selectedRecords(editor).length === 1;
+  // What the selection holds is read for its language only when it will get suggestions (item 191).
+  if (!suggestionsFor(shapes.map((s) => describe(editor, s)), record).length) return null;
+  const texts = suggestionsFor(shapes.map((s) => describe(editor, s, true)), record);
   const box = editor.getSelectionPageBounds();
   if (!texts.length || !box) return null;
   // Everything else on the page: not the selection, not what it holds or sits in.
