@@ -841,6 +841,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 184 | claude/sprint-agent-tasks-184 | 2026-11-30T03:00Z
 185 | claude/sprint-frame-clear-185 | 2026-11-30T03:04Z
 186 | claude/sprint-annotate-frame-186 | 2026-11-30T03:15Z
+187 | claude/sprint-friction-187 | 2026-11-30T03:12Z
 
 ## Done
 - 182. Working spec after the 29 and 30 Nov merges (build-B): PR #243 (docs only).
