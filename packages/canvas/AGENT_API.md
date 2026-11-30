@@ -159,12 +159,13 @@ curl -s http://localhost:5183/api/canvas/command \
 | `pageId`, `pageName` | The page it is on |
 | `createdAt`, `updatedAt` | ISO times; absent on marks made before timestamps were recorded |
 | `replies` | Agent answers attached to the item: `id`, `author`, `text`, `createdAt` |
+| `ask` | Present only when the item is an Ask, even one that reads like a comment: `waiting`, `working`, `answered` or `failed`. Answer it with `canvas_answer`; `reply` refuses it until it is answered |
 
 `notes` lists other things the human wrote on the board (plain notes and text) since timestamps were recorded, so nothing typed during a session is missed.
 
 Each of an item's `targets` gives `id`, `type`, `name` and `text`, and `editedAt` (ISO) when the target's words changed after the comment, pick or ink was made (for an Ask, after the question was sent; a formatting change such as bold does not count): the person may already have dealt with it, or the comment may no longer fit, so read the target's current text before acting on it.
 
-`reply` (`id`, `text`) puts your answer directly under the item and threads it in the queue. The item must be on the open page. Replying does not change the item or its revision, so `resolve` it afterwards with the revision you read. `resolve` closes an item on any page and records who closed it; the human can reopen it. Use a fresh `requestId` for every read: a repeated ID returns the earlier result.
+`reply` (`id`, `text`) puts your answer directly under the item and threads it in the queue. The item must be on the open page. An item with an `ask` that is not yet `answered` is refused with a message that says to use `canvas_answer`, and nothing changes; once answered, a follow-up reply is allowed. Replying does not change the item or its revision, so `resolve` it afterwards with the revision you read. `resolve` closes an item on any page and records who closed it; the human can reopen it. Use a fresh `requestId` for every read: a repeated ID returns the earlier result.
 
 **After acting on a pick or reject.** The item's `id` is the picked or rejected object itself. Do the work, then say what you did and close the item:
 
@@ -327,7 +328,7 @@ The response is `{ "id": "transport request ID", "ok": true, "result": ... }`. F
 | `annotate` | `targetId`, `text`, optional `x`, `y`, `side` (`under`, the default, or `beside`); creates a targeted note and bound connector. With `side: "beside"` the note goes 60 px right of the target, level with its top, or the nearest clear spot to its right within 600 px that is nearer the target than anything else (it never slides past the next card along, where it would read as that card's note), else the nearest clear side where it is the target's, 60 px out when that is free. Without a position the note goes 60 px under the target; when that is taken, to the nearest clear spot around it (under it while that is within 200 px of the target, otherwise level beside it or above it, whichever is nearest), never covering anything. On a crowded grid a short note fits in the gap under its card. The card is as wide as the note needs: 200 px for a few words, up to 420 px for a paragraph. The result's `placed` says where the note went relative to its target (`under`, `right of`, `above` or `left of`), so you know when a crowded board sent it to another side |
 | `resolve` | Mark `id` (feedback note, picked/rejected object or ink stroke), `expectedRevision`, `status` (open or resolved); works on any page |
 | `feedback` | Optional `status`, `allPages`, `format`; returns the board-wide feedback queue with replies |
-| `reply` | Feedback item `id`, `text`; places an agent answer under the item |
+| `reply` | Feedback item `id`, `text`; places an agent answer under the item. Refused for an Ask not yet answered (`ask` set): use `answer` |
 | `asks` | Optional `state`, and `page` ("all", the default, or "current" for the open page only); lists the human's asks with their context |
 | `ask_status` | Ask `id`, `state` (working, failed, waiting), optional `note`, `error` |
 | `answer` | Ask `id` and either `text` or 2 to 4 `alternatives`; optional `read`, `question`, and with alternatives `dimensions` and `values` |
