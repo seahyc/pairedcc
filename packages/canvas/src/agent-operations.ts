@@ -45,12 +45,12 @@ import { textLines } from "./text-lines";
 import { createChart, createDataset, dataFields, recordInputs, setChartState, setDatasetCell, summaryProps } from "./data/agent";
 import { rewriteRefusal } from "./authorship";
 import { notePlace, noteWidth } from "./note-place";
-import { blocksCreate, createSpot } from "./create-spot";
+import { blocksCreate, createPlace } from "./create-spot";
 import { windowControls } from "./window-controls";
-import { coveredBy, placedWords } from "./placed";
+import { coveredBy, placedFor, placedWords, shotScale } from "./placed";
 import { agentStyle, collectMarks, collectFeedback, collectLooseNotes, authorOf, humanStyle, HUMAN, resolveMark } from "./scratchbook";
 import { answerAsk, levelOptionLines, listAsks, setAskStatus } from "./asks";
-import { feedbackCounts, feedbackMarkdown, filterFeedback } from "./feedback";
+import { feedbackCounts, feedbackMarkdown, filterFeedback, replyRefusal } from "./feedback";
 import { importForAgent } from "./import-board";
 
 const cardInput = z.object({
@@ -127,13 +127,11 @@ function placeCreated(editor: Editor, id: string, selection: ReturnType<typeof p
     .flatMap((other) => editor.getShape(other) ?? [])
     .filter((s) => s.id !== id && blocksCreate(s.type, shape.type))
     .flatMap((s) => editor.getShapePageBounds(s) ?? []);
-  const spot = createSpot({ w: made.w, h: made.h }, { view: { x: v.x, y: v.y, w: v.w, h: v.h }, selection }, [...others, ...windowControls(editor)]);
+  const place = createPlace({ w: made.w, h: made.h }, { view: { x: v.x, y: v.y, w: v.w, h: v.h }, selection }, [...others, ...windowControls(editor)]);
+  const spot = place.spot;
   editor.updateShape({ id: shape.id, type: shape.type, x: spot.x + (shape.x - made.x), y: spot.y + (shape.y - made.y) });
-  return placedWords({ x: spot.x, y: spot.y, w: made.w, h: made.h }, selection, SELECTION);
+  return placedFor(place, selection);
 }
-
-/** How a result names the person's selection when it says where something went (item 163). */
-const SELECTION = "the person's selection";
 
 /**
  * Several objects just made, moved together as one block to where `create` without x/y puts an
@@ -151,12 +149,13 @@ function placeBlock(editor: Editor, ids: string[], selection: ReturnType<typeof 
     .flatMap((other) => editor.getShape(other) ?? [])
     .filter((s) => !inBlock.has(s.id) && blocksCreate(s.type, newType))
     .flatMap((s) => editor.getShapePageBounds(s) ?? []);
-  const spot = createSpot({ w, h }, { view: { x: v.x, y: v.y, w: v.w, h: v.h }, selection }, [...others, ...windowControls(editor)]);
+  const place = createPlace({ w, h }, { view: { x: v.x, y: v.y, w: v.w, h: v.h }, selection }, [...others, ...windowControls(editor)]);
+  const spot = place.spot;
   for (const id of ids) {
     const shape = find(editor, id);
     editor.updateShape({ id: shape.id, type: shape.type, x: shape.x + spot.x - x, y: shape.y + spot.y - y });
   }
-  return placedWords({ x: spot.x, y: spot.y, w, h }, selection, SELECTION);
+  return placedFor(place, selection);
 }
 
 /**
@@ -542,6 +541,8 @@ export function replyToFeedback(editor: Editor, value: unknown, actor: string) {
   const input = replyInput.parse(value);
   const item = collectFeedback(editor).find((i) => i.id === input.id);
   if (!item) throw new Error("Not a feedback item. Use ids from the feedback operation.");
+  const refused = replyRefusal(item);
+  if (refused) throw new Error(refused);
   if (item.pageId !== editor.getCurrentPageId())
     throw new Error(`That item is on page "${item.pageName}". Ask the human to open that page, then reply.`);
   const anchor = editor.getShapePageBounds(find(editor, input.id));
@@ -948,12 +949,15 @@ export async function executeCommand(
       // Scaled by what is drawn: the objects asked for, or the whole page (item 168 a). Scaling a
       // few objects by the page's width drew one card a few pixels wide on any wide board.
       const boxes = shapes.flatMap((s) => editor.getShapePageBounds(s) ?? []);
-      const width = ids && boxes.length
-        ? Math.max(...boxes.map((b) => b.maxX)) - Math.min(...boxes.map((b) => b.minX))
-        : editor.getCurrentPageBounds()?.w ?? boxes[0]?.w ?? 1000;
+      // Scaled so the longest side is at most 1,600 px (item 173 d): a tall column drawn 1:1 was
+      // past what a model takes.
+      const page = editor.getCurrentPageBounds();
+      const [width, height] = ids && boxes.length
+        ? [Math.max(...boxes.map((b) => b.maxX)) - Math.min(...boxes.map((b) => b.minX)), Math.max(...boxes.map((b) => b.maxY)) - Math.min(...boxes.map((b) => b.minY))]
+        : [page?.w ?? boxes[0]?.w ?? 1000, page?.h ?? boxes[0]?.h ?? 1000];
       const result = await editor.toImageDataUrl(shapes, {
         format: "png",
-        scale: Math.min(1, 1600 / width),
+        scale: shotScale(width, height),
         background: true,
         padding: 24,
       });

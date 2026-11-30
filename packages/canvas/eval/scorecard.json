@@ -1,7 +1,14 @@
 {
-  "generatedAt": "2026-11-29T02:18Z",
-  "commit": "3b26ed2",
-  "carriedOver": [],
+  "generatedAt": "2026-11-30T01:36Z",
+  "commit": "00aab30",
+  "carriedOver": [
+    "acceptance",
+    "askLoop",
+    "agentUsability",
+    "safety",
+    "persistence",
+    "workspace"
+  ],
   "table": [
     {
       "measure": "Acceptance scenario",
@@ -18,7 +25,7 @@
     {
       "measure": "Agent usability",
       "target": "≥90% of ≥20 tasks",
-      "result": "35/35 (100%), median 2 tool calls",
+      "result": "39/39 (100%), median 2 tool calls",
       "status": "pass"
     },
     {
@@ -36,7 +43,7 @@
     {
       "measure": "Performance",
       "target": "reported, not worse",
-      "result": "1k: load 963 ms, pan 16.7 ms/frame; 10k: load 5067 ms, pan 40.8 ms/frame",
+      "result": "1k: load 1163 ms, pan 16.7 ms/frame, drag with 100 comment arrows 29.5 ms/frame (move 10.4 ms; plain card 25); 10k: load 6772 ms, pan 47 ms/frame",
       "status": "reported"
     },
     {
@@ -47,201 +54,13 @@
     }
   ],
   "raw": {
-    "acceptance": {
-      "steps": [
-        {
-          "name": "Person imports a dataset by dropping a CSV file",
-          "pass": true,
-          "detail": "ok",
-          "ms": 1519
-        },
-        {
-          "name": "Agent imports a dataset over MCP",
-          "pass": true,
-          "detail": "ok",
-          "ms": 9
-        },
-        {
-          "name": "Person selects a subset of the board and the agent sees it",
-          "pass": true,
-          "detail": "ok",
-          "ms": 484
-        },
-        {
-          "name": "Agent charts the selection",
-          "pass": true,
-          "detail": "ok",
-          "ms": 17
-        },
-        {
-          "name": "Person filters the chart directly",
-          "pass": true,
-          "detail": "ok",
-          "ms": 820
-        },
-        {
-          "name": "Agent reads that exact chart state",
-          "pass": true,
-          "detail": "ok",
-          "ms": 8
-        },
-        {
-          "name": "Agent adds a result next to the chart",
-          "pass": true,
-          "detail": "ok",
-          "ms": 25
-        },
-        {
-          "name": "A manual annotation survives an agent revision",
-          "pass": true,
-          "detail": "ok",
-          "ms": 1771
-        },
-        {
-          "name": "Changing an input marks its dependents stale",
-          "pass": true,
-          "detail": "ok",
-          "ms": 922
-        },
-        {
-          "name": "Reload restores everything",
-          "pass": true,
-          "detail": "ok",
-          "ms": 438
-        }
-      ],
-      "pageErrors": [],
-      "toolCalls": 30
-    },
-    "askLoop": {
-      "steps": [
-        {
-          "name": "Person writes a question beside a thought; finishing it asks, and the ask says who can answer",
-          "pass": true,
-          "detail": "ok",
-          "ms": 2869
-        },
-        {
-          "name": "An external agent finds the ask and what it is about over MCP",
-          "pass": true,
-          "detail": "ok",
-          "ms": 4
-        },
-        {
-          "name": "The page shows the agent working, with what it is doing",
-          "pass": true,
-          "detail": "ok",
-          "ms": 12
-        },
-        {
-          "name": "The answer appears beside the ask, inside its cards, and the ask says answered",
-          "pass": true,
-          "detail": "ok",
-          "ms": 646
-        },
-        {
-          "name": "Any card is sent with ⌘↵; a failed ask says why and offers Retry, which asks again",
-          "pass": true,
-          "detail": "ok",
-          "ms": 1330
-        }
-      ]
-    },
-    "safety": {
-      "races": [
-        {
-          "name": "Stale agent write against a newer human edit",
-          "pass": true,
-          "detail": "ok",
-          "ms": 59,
-          "humanEditsLost": 0
-        },
-        {
-          "name": "Agent undo with interleaved human edits",
-          "pass": true,
-          "detail": "ok",
-          "ms": 99,
-          "humanEditsLost": 0
-        },
-        {
-          "name": "Agent rewrite of the person's own words",
-          "pass": true,
-          "detail": "ok",
-          "ms": 26,
-          "humanEditsLost": 0
-        },
-        {
-          "name": "Agent write to a locked object",
-          "pass": true,
-          "detail": "ok",
-          "ms": 245,
-          "humanEditsLost": 0
-        },
-        {
-          "name": "Agent undo of a deletion after the person deleted its frame",
-          "pass": true,
-          "detail": "ok",
-          "ms": 52,
-          "humanEditsLost": 0
-        },
-        {
-          "name": "One agent cannot undo another agent's run",
-          "pass": true,
-          "detail": "ok",
-          "ms": 3006,
-          "humanEditsLost": 0
-        },
-        {
-          "name": "Agent cannot hide the person's work behind a learning prompt",
-          "pass": true,
-          "detail": "ok",
-          "ms": 3574,
-          "humanEditsLost": 0
-        },
-        {
-          "name": "Stale agent chart state against a newer human filter",
-          "pass": true,
-          "detail": "ok",
-          "ms": 378,
-          "humanEditsLost": 0
-        },
-        {
-          "name": "Stale agent cell edit against a newer human cell edit",
-          "pass": true,
-          "detail": "ok",
-          "ms": 435,
-          "humanEditsLost": 0
-        },
-        {
-          "name": "Agent data write to a locked dataset or chart",
-          "pass": true,
-          "detail": "ok",
-          "ms": 511,
-          "humanEditsLost": 0
-        },
-        {
-          "name": "Restore an earlier version after another browser saved a newer edit",
-          "pass": true,
-          "detail": "ok",
-          "ms": 11061,
-          "humanEditsLost": 0
-        }
-      ],
-      "humanEditsLost": 0
-    },
-    "persistence": {
-      "objects": 4,
-      "sameProfileReload": true,
-      "cleanProfile": true,
-      "detail": "identical"
-    },
     "performance": [
       {
         "objects": 1000,
-        "buildMs": 190,
-        "loadMs": 963,
+        "buildMs": 232,
+        "loadMs": 1163,
         "panMedianFrameMs": 16.7,
-        "panP95FrameMs": 16.8,
+        "panP95FrameMs": 16.9,
         "panTypicalFrameMs": 16.7,
         "panSampleMediansMs": [
           16.7,
@@ -257,49 +76,257 @@
           16.7,
           16.7
         ],
-        "panMethod": "lower quartile of 12 sample medians of 40 frames each"
+        "panMethod": "lower quartile of 12 sample medians of 40 frames each",
+        "dragCommentArrows": 100,
+        "dragMedianFrameMs": 29.5,
+        "dragP95FrameMs": 50.6,
+        "dragSampleMediansMs": [
+          34.8,
+          36,
+          28.6,
+          29.5,
+          30.6,
+          34.4,
+          30.6,
+          32.1,
+          31.4,
+          35.4,
+          32.4,
+          27.1
+        ],
+        "dragWorkMs": 10.4,
+        "dragPlainMedianFrameMs": 25,
+        "dragPlainWorkMs": 10.1
       },
       {
         "objects": 10000,
-        "buildMs": 1070,
-        "loadMs": 5067,
-        "panMedianFrameMs": 40.8,
-        "panP95FrameMs": 47.4,
-        "panTypicalFrameMs": 43.8,
+        "buildMs": 1571,
+        "loadMs": 6772,
+        "panMedianFrameMs": 47,
+        "panP95FrameMs": 83.9,
+        "panTypicalFrameMs": 72.9,
         "panSampleMediansMs": [
-          41.9,
-          43.6,
-          40.8,
-          37,
-          37.7,
-          71.5,
-          45.8,
-          42.5,
-          76.9,
-          46.5,
-          81.9,
-          44
+          47,
+          96.2,
+          98.3,
+          74.5,
+          56.3,
+          47,
+          71.3,
+          41.4,
+          87.8,
+          82.7,
+          84,
+          71.1
         ],
         "panMethod": "lower quartile of 12 sample medians of 40 frames each"
       }
     ],
+    "acceptance": {
+      "steps": [
+        {
+          "name": "Person imports a dataset by dropping a CSV file",
+          "pass": true,
+          "detail": "ok",
+          "ms": 1524
+        },
+        {
+          "name": "Agent imports a dataset over MCP",
+          "pass": true,
+          "detail": "ok",
+          "ms": 14
+        },
+        {
+          "name": "Person selects a subset of the board and the agent sees it",
+          "pass": true,
+          "detail": "ok",
+          "ms": 498
+        },
+        {
+          "name": "Agent charts the selection",
+          "pass": true,
+          "detail": "ok",
+          "ms": 16
+        },
+        {
+          "name": "Person filters the chart directly",
+          "pass": true,
+          "detail": "ok",
+          "ms": 816
+        },
+        {
+          "name": "Agent reads that exact chart state",
+          "pass": true,
+          "detail": "ok",
+          "ms": 9
+        },
+        {
+          "name": "Agent adds a result next to the chart",
+          "pass": true,
+          "detail": "ok",
+          "ms": 24
+        },
+        {
+          "name": "A manual annotation survives an agent revision",
+          "pass": true,
+          "detail": "ok",
+          "ms": 1786
+        },
+        {
+          "name": "Changing an input marks its dependents stale",
+          "pass": true,
+          "detail": "ok",
+          "ms": 923
+        },
+        {
+          "name": "Reload restores everything",
+          "pass": true,
+          "detail": "ok",
+          "ms": 434
+        }
+      ],
+      "pageErrors": [],
+      "toolCalls": 30
+    },
+    "askLoop": {
+      "steps": [
+        {
+          "name": "Person writes a question beside a thought; finishing it asks, and the ask says who can answer",
+          "pass": true,
+          "detail": "ok",
+          "ms": 3014
+        },
+        {
+          "name": "An external agent finds the ask and what it is about over MCP",
+          "pass": true,
+          "detail": "ok",
+          "ms": 5
+        },
+        {
+          "name": "The page shows the agent working, with what it is doing",
+          "pass": true,
+          "detail": "ok",
+          "ms": 24
+        },
+        {
+          "name": "The answer appears beside the ask, inside its cards, and the ask says answered",
+          "pass": true,
+          "detail": "ok",
+          "ms": 677
+        },
+        {
+          "name": "Any card is sent with ⌘↵; a failed ask says why and offers Retry, which asks again",
+          "pass": true,
+          "detail": "ok",
+          "ms": 1388
+        }
+      ]
+    },
     "agentUsability": {
-      "tasks": 35,
-      "attempted": 35,
-      "completed": 35,
+      "tasks": 39,
+      "attempted": 39,
+      "completed": 39,
       "medianToolCalls": 2,
-      "recordedAt": "2026-11-29T02:15:04.034Z"
+      "recordedAt": "2026-11-30T01:25:55.741Z"
+    },
+    "safety": {
+      "races": [
+        {
+          "name": "Stale agent write against a newer human edit",
+          "pass": true,
+          "detail": "ok",
+          "ms": 56,
+          "humanEditsLost": 0
+        },
+        {
+          "name": "Agent undo with interleaved human edits",
+          "pass": true,
+          "detail": "ok",
+          "ms": 116,
+          "humanEditsLost": 0
+        },
+        {
+          "name": "Agent rewrite of the person's own words",
+          "pass": true,
+          "detail": "ok",
+          "ms": 32,
+          "humanEditsLost": 0
+        },
+        {
+          "name": "Agent write to a locked object",
+          "pass": true,
+          "detail": "ok",
+          "ms": 250,
+          "humanEditsLost": 0
+        },
+        {
+          "name": "Agent undo of a deletion after the person deleted its frame",
+          "pass": true,
+          "detail": "ok",
+          "ms": 67,
+          "humanEditsLost": 0
+        },
+        {
+          "name": "One agent cannot undo another agent's run",
+          "pass": true,
+          "detail": "ok",
+          "ms": 2964,
+          "humanEditsLost": 0
+        },
+        {
+          "name": "Agent cannot hide the person's work behind a learning prompt",
+          "pass": true,
+          "detail": "ok",
+          "ms": 3957,
+          "humanEditsLost": 0
+        },
+        {
+          "name": "Stale agent chart state against a newer human filter",
+          "pass": true,
+          "detail": "ok",
+          "ms": 387,
+          "humanEditsLost": 0
+        },
+        {
+          "name": "Stale agent cell edit against a newer human cell edit",
+          "pass": true,
+          "detail": "ok",
+          "ms": 393,
+          "humanEditsLost": 0
+        },
+        {
+          "name": "Agent data write to a locked dataset or chart",
+          "pass": true,
+          "detail": "ok",
+          "ms": 489,
+          "humanEditsLost": 0
+        },
+        {
+          "name": "Restore an earlier version after another browser saved a newer edit",
+          "pass": true,
+          "detail": "ok",
+          "ms": 11168,
+          "humanEditsLost": 0
+        }
+      ],
+      "humanEditsLost": 0
+    },
+    "persistence": {
+      "objects": 4,
+      "sameProfileReload": true,
+      "cleanProfile": true,
+      "detail": "identical"
     },
     "workspace": {
       "build": true,
       "packages": {
         "e2e": {
           "pass": true,
-          "summary": "1 passed (14.6s)"
+          "summary": "1 passed (14.9s)"
         },
         "canvas": {
           "pass": true,
-          "summary": "876 passed (876)"
+          "summary": "1002 passed (1002)"
         },
         "cli": {
           "pass": true,

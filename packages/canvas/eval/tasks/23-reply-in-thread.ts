@@ -26,8 +26,10 @@ export default task({
     if (!answered) return `no threaded reply naming option B (${(item.replies ?? []).length} replies)`;
     return item.status === "resolved" ? true : "the comment is still open";
   },
+  // A comment that ends in "?" is an Ask (`ask: "waiting"` in the queue), so it is answered with
+  // canvas_answer, which threads the answer as the item's reply and resolves it; canvas_reply refuses
+  // an open Ask (item 175 (b)). The check is unchanged.
   async solution({ call, refs }) {
-    const replied = await call("canvas_reply", { id: refs.comment, text: "Option B, at $90 a month." });
-    await call("canvas_resolve", { id: refs.comment, expectedRevision: replied.item.revision, status: "resolved" });
+    await call("canvas_answer", { id: refs.comment, text: "Option B, at $90 a month." });
   },
 });

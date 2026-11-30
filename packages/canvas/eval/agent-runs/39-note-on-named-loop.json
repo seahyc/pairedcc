@@ -1,0 +1,19 @@
+{
+  "recordedAt": "2026-11-29T12:03:13.519Z",
+  "agent": "a fresh general-purpose subagent given only AGENT_API.md and eval/mcp-call.ts",
+  "results": [
+    {
+      "task": "39-note-on-named-loop",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 39
+    }
+  ],
+  "note": "A focused attempt on task 39 (item 166), kept apart from latest.json so the scorecard's full attempt is not replaced by a one-task run. The next full attempt counts it.",
+  "friction": [
+    "39: AGENT_API does not say how to attach a note to a group rather than one object: annotate the loop's stroke, annotate the card that names it, or create a note inside the loop. The agent annotated the loop.",
+    "39: it is unclear whether a note placed just outside a loop (canvas_annotate puts it 60 px under) counts as part of the group, since loop members are never chained by nearness; only the connector ties it to the group.",
+    "39: the loop paragraph in 'Overview, then detail' is one dense paragraph; enough, but hard to scan."
+  ]
+}
