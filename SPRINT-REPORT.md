@@ -364,7 +364,7 @@ Scorecard from `pnpm eval:canvas` at 2026-11-30T01:36Z on `00aab30`:
 |---|---|---|---|
 | Acceptance scenario | every step passes | 10/10 steps | pass |
 | Ask loop | every step passes | 5/5 steps | pass |
-| Agent usability | ≥90% of ≥20 tasks | 39/39 (100%), median 2 tool calls | pass |
+| Agent usability | ≥90% of ≥20 tasks | 41/42 (98%), median 2 tool calls | pass |
 | Safety of shared edits | 0 human edits lost | 0 lost; 11/11 races pass | pass |
 | Persistence | identical in a clean profile | identical | pass |
 | Performance | reported, not worse | 1k: load 1163 ms, pan 16.7 ms/frame, drag with 100 comment arrows 29.5 ms/frame (move 10.4 ms; plain card 25); 10k: load 6772 ms, pan 47 ms/frame | reported |
