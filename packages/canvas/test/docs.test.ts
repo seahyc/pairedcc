@@ -74,6 +74,10 @@ describe("AGENT_API.md starts with what most tasks need (item 135)", () => {
     // A fresh agent that stopped at Start here would otherwise reply and leave the Ask waiting.
     expect(start).toMatch(/item with an `ask` field[^.]*`canvas_answer`/);
   });
+  it("says to answer in the language the person wrote in (item 189)", () => {
+    // A fresh agent skimming Start here for a Chinese question found the rule only deep in Asks.
+    expect(start).toMatch(/`canvas_answer`[^.]*language the person wrote in/);
+  });
   it("links only to sections that exist", () => {
     const links = [...start.matchAll(/\]\(#([a-z0-9-]+)\)/g)].map((m) => m[1]);
     expect(links.length).toBeGreaterThan(0);
