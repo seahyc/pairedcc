@@ -6,6 +6,7 @@ import {
   feedbackTitle,
   filterFeedback,
   mayBeFeedback,
+  replyRefusal,
   textEditStamps,
   type FeedbackSource,
 } from "../src/feedback";
@@ -269,5 +270,16 @@ describe("a target edited around an Ask from an existing card", () => {
     const [thought, q] = asked(t0 + 2000);
     const bare = { ...q, meta: { ...q.meta, ask: { state: "waiting", attempt: 0, contextIds: [] } } };
     expect(buildFeedback([thought, bare])[0].targets[0].editedAt).toBe(new Date(t0 + 2000).toISOString());
+  });
+});
+
+// Item 175 (b): a reply to an open Ask would leave it waiting; the refusal says to answer it.
+describe("replying to an item that is an Ask", () => {
+  it("is refused while the Ask is waiting, working or failed, pointing to canvas_answer", () => {
+    for (const ask of ["waiting", "working", "failed"]) expect(replyRefusal({ ask })).toMatch(/canvas_answer/);
+  });
+  it("is allowed on a comment, a pick and an Ask already answered", () => {
+    expect(replyRefusal({})).toBeUndefined();
+    expect(replyRefusal({ ask: "answered" })).toBeUndefined();
   });
 });

@@ -77,6 +77,11 @@ try {
   const next = await ev("(p, e) => e.getInstanceState().stylesForNextShape['tldraw:fill']");
   check("the next rectangle still gets a solid fill", next === "solid", next);
   await page.screenshot({ path: join(out, "pen-unfilled-after-loop.png") });
+  // Item 173 (c): a loop the person filled on purpose keeps its fill when undo brings it back.
+  const loopId = (await ev("(p, e) => e.getCurrentPageShapes().find((s) => s.type === 'draw' && !s.meta.seed).id")) as string;
+  await ev("(p, e, id) => { e.markHistoryStoppingPoint('fill'); e.updateShape({ id, type: 'draw', props: { fill: 'solid' } }); e.markHistoryStoppingPoint('delete'); e.deleteShapes([id]); e.undo(); }", loopId);
+  const back = await ev("(p, e, id) => e.getShape(id)?.props.fill", loopId);
+  check("a loop filled on purpose keeps its fill when undo brings it back", back === "solid", back);
   check("no page errors", errors.length === 0, errors);
 } finally {
   await browser.close();

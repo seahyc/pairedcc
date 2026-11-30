@@ -1947,7 +1947,7 @@ function App() {
     // Timestamps: when each object was made and when its text last changed.
     // A pen stroke the person draws is never filled, so a loop never hides what it circles (item 169).
     editor.sideEffects.registerBeforeCreateHandler("shape", (shape, source) =>
-      source === "user" ? unfilledPen({ ...shape, meta: { ...shape.meta, createdAt: Date.now() } }) : shape,
+      source === "user" ? unfilledPen({ ...shape, meta: { ...shape.meta, createdAt: Date.now() } }, editor.getCurrentToolId()) : shape,
     );
     editor.sideEffects.registerBeforeChangeHandler("shape", (previous, next, source) => {
       if (source !== "user" || !("richText" in previous.props) || !("richText" in next.props)) return next;
