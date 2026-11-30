@@ -1,0 +1,37 @@
+{
+  "recordedAt": "2026-11-30T01:48:07.388Z",
+  "agent": "a fresh general-purpose subagent given only AGENT_API.md and eval/mcp-call.ts",
+  "results": [
+    {
+      "task": "40-note-right-of-crowded",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 4,
+      "seconds": 86
+    },
+    {
+      "task": "41-row-clear-of-person",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 36
+    },
+    {
+      "task": "42-ask-about-circled",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 22
+    }
+  ],
+  "note": "A focused attempt on tasks 40 to 42 (item 176), kept apart from latest.json so the scorecard's full attempt is not replaced by a three-task run. The next full attempt counts it.",
+  "friction": [
+    "40: canvas_read with text returns only the matching card, so seeing what crowds it took a second call (canvas_overview).",
+    "40: AGENT_API does not say that annotate never moves an agent's card in the way; the agent worked out from coordinates that the 24 px gap could not hold the note and moved the blocker first, so it never saw a placed other than 'right of'.",
+    "41: the operations table's arrange row says 'Guarded objects' without the [{id, expectedRevision}] shape (given only under Compose); one extra doc lookup.",
+    "41: arrange has no way to find a clear spot near where the objects are; covers reports overlap only after the fact, so the agent computed x/y from overview bounds.",
+    "41: the table says arrange in place starts from the top-left of the box round all of them; the Compose section says 'from their current top-left corner'.",
+    "42: the ask's group was labelled with Plan A's words (the plan not circled), while only the pen mark's over/text names Plan B; an agent skimming group could answer March. AGENT_API does not say how group relates to a circling mark.",
+    "42: both plans came as targets with beside: true and relation 'above', which say nothing about which was circled."
+  ]
+}
