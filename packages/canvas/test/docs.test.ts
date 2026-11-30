@@ -74,6 +74,15 @@ describe("AGENT_API.md starts with what most tasks need (item 135)", () => {
     // A fresh agent that stopped at Start here would otherwise reply and leave the Ask waiting.
     expect(start).toMatch(/item with an `ask` field[^.]*`canvas_answer`/);
   });
+  it("says in one table which tool answers what (item 175 (f))", () => {
+    // Reply, annotate and answer were spread over several paragraphs: one row each, in Start here.
+    const rows = start.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("| ") && !/^\|[- |]+\|$/.test(l));
+    const row = (tool: string) => rows.find((r) => r.includes(`\`${tool}\``));
+    expect(row("canvas_answer")).toMatch(/ask/i);
+    expect(row("canvas_reply")).toMatch(/comment/i);
+    expect(row("canvas_annotate")).toBeTruthy();
+    expect(new Set([row("canvas_answer"), row("canvas_reply"), row("canvas_annotate")]).size).toBe(3);
+  });
   it("says to answer in the language the person wrote in (item 189)", () => {
     // A fresh agent skimming Start here for a Chinese question found the rule only deep in Asks.
     expect(start).toMatch(/`canvas_answer`[^.]*language the person wrote in/);
