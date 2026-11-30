@@ -7,7 +7,7 @@ import type { ChartShape, DatasetShape } from "./data/shapes";
 import { HUMAN_CARD_W } from "./agent-operations";
 import { richTextPlain } from "./operations";
 import { textLines } from "./text-lines";
-import { datasetWords, SUGGEST_FONT, SUGGEST_LINE, SUGGEST_LINE_TOUCH, SUGGEST_PAUSE_MS, selectionKey, suggestScale, suggestSize, suggestSpot, suggestionsFor, type Rect, type Selected } from "./suggest";
+import { datasetWords, SUGGEST_FONT, SUGGEST_LINE, SUGGEST_LINE_TOUCH, SUGGEST_PAUSE_MS, selectionKey, suggestScale, placeSuggestions, suggestionsFor, type Rect, type Selected } from "./suggest";
 import { TOUCH } from "./keys";
 import { windowControls } from "./window-controls";
 
@@ -55,7 +55,7 @@ function describe(editor: Editor, s: TLShape): Selected {
   };
 }
 
-type Offer = { key: string; texts: string[]; x: number; y: number; w: number; h: number; scale: number; targetIds: string[] };
+type Offer = { key: string; texts: string[]; x: number; y: number; w: number; h: number; scale: number; targetIds: string[]; cardHere: boolean };
 
 /** The suggestions for what is selected now, placed clear of everything, or null. */
 export function offerFor(editor: Editor): Offer | null {
@@ -84,13 +84,10 @@ export function offerFor(editor: Editor): Offer | null {
   const chrome: Rect[] = windowControls(editor);
   const v = editor.getViewportPageBounds(), view = { x: v.x, y: v.y, w: v.w, h: v.h };
   const sel = { x: box.x, y: box.y, w: box.w, h: box.h };
-  // Both suggestions if they fit; on a narrow window, the first alone rather than none.
-  for (const shown of [texts, texts.slice(0, 1)]) {
-    const size = suggestSize(shown, { scale, touch: TOUCH });
-    const spot = suggestSpot(sel, size, others, { under, scale, view, room: CARD_ROOM, chrome });
-    if (spot) return { key: selectionKey(shapes.map((s) => s.id)), texts: shown, ...spot, ...size, scale, targetIds: shapes.map((s) => s.id) };
-  }
-  return null;
+  // Both suggestions if they fit; on a narrow window, the first alone rather than none; in a tight
+  // gap (a record in a stack, item 185), without room for the card, which then goes beside.
+  const placed = placeSuggestions(sel, texts, others, { under, scale, view, room: CARD_ROOM, chrome, touch: TOUCH });
+  return placed && { key: selectionKey(shapes.map((s) => s.id)), ...placed, scale, targetIds: shapes.map((s) => s.id) };
 }
 
 /**
@@ -154,7 +151,7 @@ export function SuggestLayer() {
   const choose = (text: string) => {
     done.current.add(offer.key);
     setOffer(null);
-    const id = createAsk(editor, { targetIds: offer.targetIds, question: text, at: { x: offer.x, y: offer.y } });
+    const id = createAsk(editor, { targetIds: offer.targetIds, question: text, at: offer.cardHere ? { x: offer.x, y: offer.y } : undefined });
     sendAsk(editor, id);
     // Sent as it stands, like a card sent with Ask: nothing stays selected, so the bar never
     // covers the thought the question is about; the ask's state line says what happens.
