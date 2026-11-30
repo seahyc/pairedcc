@@ -331,17 +331,19 @@ Last updated 2026-11-29T11:20Z by the review lane. Branch: `claude/sprint-int`.
 | e2e | 1 passed; needs Postgres and Redis |
 
 <!-- scorecard:start -->
-Scorecard from `pnpm eval:canvas` at 2026-11-29T02:18Z on `3b26ed2`:
+Scorecard from `pnpm eval:canvas` at 2026-11-30T02:29Z on `03ea2ce with uncommitted changes`:
 
 | Measure | Target | Result | Status |
 |---|---|---|---|
 | Acceptance scenario | every step passes | 10/10 steps | pass |
 | Ask loop | every step passes | 5/5 steps | pass |
-| Agent usability | ≥90% of ≥20 tasks | 35/35 (100%), median 2 tool calls | pass |
+| Agent usability | ≥90% of ≥20 tasks | 41/42 (98%), median 2 tool calls | pass |
 | Safety of shared edits | 0 human edits lost | 0 lost; 11/11 races pass | pass |
 | Persistence | identical in a clean profile | identical | pass |
 | Performance | reported, not worse | 1k: load 963 ms, pan 16.7 ms/frame; 10k: load 5067 ms, pan 40.8 ms/frame | reported |
 | Existing product | green | build passes; tests: all packages pass | pass |
+
+Carried over from the previous run, not re-measured: acceptance, askLoop, safety, persistence, performance, workspace.
 <!-- scorecard:end -->
 
 The scorecard above was measured on #210's branch (`3b26ed2`), before #211 to #217; it was not re-run on `3e3516c` in this run. The workspace tests, the agent-task self-test and the browser suite were.
