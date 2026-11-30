@@ -829,7 +829,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 182. (Claimed by build-B.) **The working spec's implemented sections after the 29 and 30 Nov merges (item 8, docs).** (Filed by build-B.) `docs/canvas/working-spec.md` was last brought up to date by #214 (through #210); #211 to #234 are not in it (placed and covers, x/y left out of image, scene, arrange, dataset and chart, the resident agent seeing images and pen marks, a loop's word naming its group, suggestions in the thought's language, comments about what they point at, drag performance, reply refused on an open Ask, 42 agent tasks, its "Not built" line about pixels). Done when each claim is checked against the merged commit or the code, and `build:canvas` and `test:canvas` pass.
 
 ## Claims
-179 (10k pan: choose and record) | claude/sprint-pan-reading-zoom | 2026-11-30T02:40Z
+179 (10k pan: choose and record) | claude/sprint-pan-reading-zoom | 2026-11-30T02:33Z
 182 (working spec after 29-30 Nov merges) | claude/sprint-spec-sync-4 | 2026-11-30T02:33Z
 181 (abstract cue in Chinese and Japanese) | claude/sprint-abstract-cjk | 2026-11-30T02:27Z
 
