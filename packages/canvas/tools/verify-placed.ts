@@ -68,6 +68,12 @@ try {
   check("arranging onto the person's grid lists the cards it now covers", Array.isArray(onto.covers) && onto.covers.some((c: string) => grid.includes(c)) && !onto.covers.some((c: string) => steps.some((s) => s.id === c)), onto.covers);
   const clear = await agent.call("canvas_arrange", { objects: await objs(), layout: "row", x: 2000, y: 1500 });
   check("arranging into clear space says nothing about covering", clear.covers === undefined, clear.covers);
+  // Item 173 (a): with the person's card selected but panned out of view, the object goes in the
+  // view, and placed says so, not "right of the person's selection".
+  const away = await ev("(p) => p.create({ kind: 'note', x: 9000, y: 9000, width: 200, text: 'Far off' })");
+  await ev("(p, e, id) => { p.select([typeof id === 'string' ? id : id.id]); e.setCamera({ x: 0, y: 0, z: 1 }, { immediate: true }); }", away);
+  const off = await agent.call("canvas_create", { kind: "note", text: "While it is off screen" });
+  check("with the selection off screen, placed says it went in the person's view", off.placed === "in the person's view", off.placed);
   check("no page errors", errors.length === 0, errors.slice(0, 3));
 } finally {
   await browser.close();

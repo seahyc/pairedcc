@@ -1,5 +1,5 @@
 // Rules for asks that need no editor, so they can be tested directly.
-import { SUGGESTIONS, hasAbstractEnding, materialLanguage, thoughtLanguage } from "./thought-language";
+import { SHORT_CJK, SUGGESTIONS, hasAbstractEnding, materialLanguage, thoughtLanguage } from "./thought-language";
 
 /** Cut an answer that runs long: one step, never a wall of text. */
 export function capWords(text: string, max: number) {
@@ -150,8 +150,8 @@ const PROPOSAL_CJK = /应该|應該|必须|必須|我们要|べき|しなけれ�
  * comes from; a reason, the strongest objection; a proposal, what would make it wrong; a short
  * abstract claim, a concrete example. Reasons and proposals are read in several languages, and a
  * short abstract claim by its abstract-noun endings in English and the Romance and Germanic
- * languages. The suggestion is written in the thought's own language (item 158), English when
- * that is unclear.
+ * languages, and by listed abstract nouns in Chinese and Japanese (item 181). The suggestion is
+ * written in the thought's own language (item 158), English when that is unclear.
  */
 export function textCue(text: string): string | undefined {
   const t = text.trim();
@@ -162,8 +162,11 @@ export function textCue(text: string): string | undefined {
   if (/\p{Nd}/u.test(t)) return say.number;
   if (REASON.test(t) || REASON_ELIDED.test(t) || REASON_CJK.test(t)) return say.reason;
   if (PROPOSAL.test(t) || PROPOSAL_CJK.test(t)) return say.proposal;
-  const words = t.split(/\s+/).length;
-  if (words <= 6 && (lang === "en" ? ABSTRACT.test(t) : hasAbstractEnding(t, lang))) return say.abstract;
+  // Chinese and Japanese are written without spaces: short is counted in characters (item 181).
+  const short = lang === "zh" || lang === "ja"
+    ? (t.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu) ?? []).length <= SHORT_CJK
+    : t.split(/\s+/).length <= 6;
+  if (short && (lang === "en" ? ABSTRACT.test(t) : hasAbstractEnding(t, lang))) return say.abstract;
   return undefined;
 }
 
@@ -198,9 +201,22 @@ export function startersFor(selection: readonly { type: string; text: string; ho
 /** How long an agent that acted on the tab counts as still connected. */
 export const RECENT_MS = 10 * 60_000;
 
-/** What an ask shows under itself, for each state. */
-export function askStatusLine(
-  ask: { state: string; agent?: string; note?: string; error?: string; read?: string; askedAt: number; startedAt?: number; answeredAt?: number },
+type StatusAsk = { state: string; agent?: string; note?: string; error?: string; read?: string; askedAt: number; startedAt?: number; answeredAt?: number };
+type StatusOpts = Parameters<typeof statusLineOf>[1];
+
+/**
+ * What an ask shows under itself, for each state. `whole` marks a line that says what to do next
+ * (failed, nobody listening, and on paired.cc an account no agent listens for, whose lines are
+ * "waiting"): it is never cut to one line (item 173), and goes where it has room (item 172).
+ */
+export function askStatusLine(ask: StatusAsk, opts: StatusOpts) {
+  const line = statusLineOf(ask, opts);
+  const whole = line.tone === "failed" || line.tone === "nobody" || (opts.listeners === null && line.tone === "waiting");
+  return whole ? { ...line, whole: true as const } : line;
+}
+
+function statusLineOf(
+  ask: StatusAsk,
   opts: {
     listeners: string[] | null;
     hosted?: boolean;
@@ -391,6 +407,27 @@ export function slideRight(box: XYWH, others: readonly XYWH[], reach = 1600) {
     x = Math.max(x + 28, ...blocking.map((o) => o.x + o.w + 8 + 1));
   }
   return undefined;
+}
+
+/** Room a state line needs to show every line (up to four, with its button): page units. */
+export const STATUS_FULL = 84;
+/** Gap between a question and a state line placed beside it. */
+export const STATUS_SIDE_GAP = 14;
+
+/**
+ * Where a state line that is never cut short (failed, or nobody listening: it says what to do
+ * next) goes: under its question when there is room for every line, else beside the question when
+ * that side is clear, so it is never drawn over a card close under the question (item 172). With
+ * the side taken too, or off the screen, it stays under, as before.
+ */
+export function statusSpot(q: XYWH, others: readonly XYWH[], width: number, view?: XYWH): { side: "under" | "beside"; x: number; y: number } {
+  const under = { side: "under" as const, x: q.x, y: q.y + q.h };
+  if (statusRoom(q, others, width) >= STATUS_FULL) return under;
+  const box = { x: q.x + q.w + STATUS_SIDE_GAP, y: q.y, w: width, h: Math.max(STATUS_FULL, q.h) };
+  const hit = (o: XYWH) => o.x < box.x + box.w && o.x + o.w > box.x && o.y < box.y + box.h && o.y + o.h > box.y;
+  // Beside must be on screen too (a phone has no room right of the card): else under, as before.
+  const offScreen = view !== undefined && box.x + box.w > view.x + view.w;
+  return offScreen || others.some(hit) ? under : { side: "beside", x: box.x, y: box.y };
 }
 
 /**

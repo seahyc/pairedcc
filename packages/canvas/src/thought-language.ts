@@ -110,9 +110,29 @@ export function materialLanguage(texts: readonly string[]): Lang {
   return mixed ? "en" : lang;
 }
 
-/** Whether a word of the thought ends like an abstract noun in its language. */
+/**
+ * Abstract nouns in Chinese and Japanese (item 181). Written without spaces, so a suffix cannot be
+ * told from the end of one word and the start of the next ("天气变化快", the weather changes fast,
+ * holds 变化 after 天气): nouns built with 性 or 化 are listed, and only 主义 / 主義 is read as a
+ * suffix, on a stem of two characters. A katakana word with さ (シンプルさ) is the Japanese "-ness".
+ * Simplified and traditional forms are both listed.
+ */
+// A listed noun followed by one of these starts a compound that names a thing or a place, not a
+// claim: 文化祭 (school festival), 文化宫 (cultural palace), 透明胶带 (sticky tape), 自由行 (a
+// self-guided trip), 自由が丘 (a district of Tokyo).
+const COMPOUND = "(?![祭宫宮胶膠行丘館馆节節街路区區]|が丘)";
+const ABSTRACT_CJK: Record<"zh" | "ja", RegExp> = {
+  zh: new RegExp(`(?:价值|價值|质量|質量|品质|品質|自由|信任|透明|公平|文化|战略|戰略|愿景|願景|增长|增長|效率|体验|體驗|创新|創新|责任|責任|重要性|可靠性|灵活性|靈活性|一致性|可用性|安全性|稳定性|穩定性|简单性|簡單性|可持续性|可持續性|多样性|多樣性|必要性|可行性|数字化|數字化|现代化|現代化|自动化|自動化|全球化|个性化|個性化|标准化|標準化)${COMPOUND}|(?<=\\p{Script=Han}{2})(?:主义|主義)`, "u"),
+  // A katakana word with さ, the long-vowel mark ー included; not さん (Mr. or Ms.) nor さえ (even).
+  ja: new RegExp(`(?:価値|品質|自由|信頼|透明|公平|文化|戦略|ビジョン|成長|効率|体験|革新|責任|重要性|信頼性|柔軟性|一貫性|透明性|安全性|安定性|多様性|必要性|可能性|生産性|利便性|持続可能性|デジタル化|自動化|標準化|グローバル化)${COMPOUND}|(?<=\\p{Script=Han}{2})主義|\\p{Script=Katakana}[\\p{Script=Katakana}ー]{2,}さ(?![んえ])`, "u"),
+};
+/** A Chinese or Japanese thought of at most this many characters is short. */
+export const SHORT_CJK = 10;
+
+/** Whether a word of the thought ends like an abstract noun in its language (or, in Chinese and Japanese, is one). */
 export function hasAbstractEnding(text: string, lang: Lang) {
-  if (lang === "en" || lang === "zh" || lang === "ja") return false;
+  if (lang === "zh" || lang === "ja") return ABSTRACT_CJK[lang].test(text.normalize("NFC"));
+  if (lang === "en") return false;
   return (text.normalize("NFC").toLowerCase().match(/\p{L}+/gu) ?? []).some((w) => endingOf[lang].test(w));
 }
 

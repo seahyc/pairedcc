@@ -48,7 +48,9 @@ export function loopField(editor: Editor, shape: TLShape): { loop?: Point[]; nam
  * fill (for rectangles), and a closed pen loop took it too, covering the card it circles in solid
  * colour. The first board's example loop never had a fill; neither does the person's.
  */
-export function unfilledPen<S extends { type: string; props: object }>(shape: S): S {
-  if (shape.type !== "draw" || (shape.props as { fill?: unknown }).fill === "none") return shape;
+export function unfilledPen<S extends { type: string; props: object }>(shape: S, tool: string): S {
+  // Only a stroke the pen is drawing (item 173 c): a pasted or duplicated pen shape, or one undo
+  // brings back, keeps the fill the person may have given it.
+  if (tool !== "draw" || shape.type !== "draw" || (shape.props as { fill?: unknown }).fill === "none") return shape;
   return { ...shape, props: { ...shape.props, fill: "none" } };
 }

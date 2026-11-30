@@ -280,14 +280,47 @@ function seeded(id: string) {
 type Pt = { x: number; y: number; z: number };
 const strokeOpts = { thinning: 0.65, smoothing: 0.55, streamline: 0.35, simulatePressure: false } as const;
 
-function markerStroke(editor: Editor, arrow: TLShape) {
+/** The page points of an arrow's drawn body. */
+function arrowPoints(editor: Editor, arrow: TLShape) {
   const geometry = editor.getShapeGeometry(arrow) as unknown as {
     children?: { vertices: { x: number; y: number }[]; isLabel?: boolean }[];
     vertices: { x: number; y: number }[];
   };
   const body = geometry.children?.find((c) => !c.isLabel) ?? geometry;
   const transform = editor.getShapePageTransform(arrow);
-  const pts = body.vertices.map((v) => transform.applyToPoint(v));
+  return body.vertices.map((v) => transform.applyToPoint(v));
+}
+
+type MarkerStroke = { id: string; body: string; head: string; color: string };
+
+/**
+ * Item 170: each arrow's marker stroke, kept while its points and colour are the same. Moving one
+ * card re-draws its own arrows only, not every arrow on the page (100 comment arrows made a drag
+ * re-draw 100 strokes a frame). Entries for arrows no longer on the page are dropped.
+ */
+export function strokeCache<T>() {
+  const kept = new Map<string, { key: string; value: T }>();
+  return {
+    get(id: string, key: string, make: () => T) {
+      const hit = kept.get(id);
+      if (hit && hit.key === key) return hit.value;
+      const value = make();
+      kept.set(id, { key, value });
+      return value;
+    },
+    keep(ids: ReadonlySet<string>) {
+      for (const id of kept.keys()) if (!ids.has(id)) kept.delete(id);
+    },
+    get size() {
+      return kept.size;
+    },
+  };
+}
+
+/** What an arrow's stroke depends on: its points (to a tenth of a pixel) and its colour. */
+export const strokeKey = (pts: readonly { x: number; y: number }[], color: string) => `${color}|${pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}`;
+
+function markerStroke(editor: Editor, arrow: TLShape, pts = arrowPoints(editor, arrow)): MarkerStroke | null {
   if (pts.length < 2) return null;
   const rand = seeded(arrow.id);
 
@@ -346,23 +379,30 @@ function markerStroke(editor: Editor, arrow: TLShape) {
   return { id: arrow.id, body: getSvgPathFromPoints(outline, true), head, color: inkColors[color] ?? "#1d1d1f" };
 }
 
-/** Marker-style connectors for every arrow on the page. */
+const markerCaches = new WeakMap<Editor, ReturnType<typeof strokeCache<MarkerStroke | null>>>();
+
+/** Marker-style connectors for every arrow on the page, each re-drawn only when it changed. */
 export function MarkerArrows() {
   const editor = useEditor();
   const strokes = useValue(
     "marker arrows",
-    () =>
-      editor
-        .getCurrentPageShapes()
-        .filter((s) => s.type === "arrow")
-        .flatMap((s) => {
-          try {
-            const stroke = markerStroke(editor, s);
-            return stroke ? [stroke] : [];
-          } catch {
-            return [];
-          }
-        }),
+    () => {
+      const arrows = editor.getCurrentPageShapes().filter((s) => s.type === "arrow");
+      let cache = markerCaches.get(editor);
+      if (!cache) markerCaches.set(editor, (cache = strokeCache<MarkerStroke | null>()));
+      const out = arrows.flatMap((s) => {
+        try {
+          const pts = arrowPoints(editor, s);
+          const color = "color" in s.props && typeof s.props.color === "string" ? s.props.color : "black";
+          const stroke = cache!.get(s.id, strokeKey(pts, color), () => markerStroke(editor, s, pts));
+          return stroke ? [stroke] : [];
+        } catch {
+          return [];
+        }
+      });
+      cache.keep(new Set(arrows.map((a) => a.id as string)));
+      return out;
+    },
     [editor],
   );
   return (
