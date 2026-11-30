@@ -841,7 +841,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 191. (Claimed by build-A.) **Reading a big frame's language for its suggestions stays cheap (review of #239).** (Filed by build-A.) When the person pauses on a selection, `holdsOf` (`src/suggest-ui.tsx`) walks every object inside a frame and `materialLanguage` reads every line, on the main thread: about 87 ms for 5,000 lines, measured in review; and `holds` is built for every selected object even when no suggestion will be shown (an agent's card, an ask). Done when the text read is bounded (the first lines are enough to tell a language), `holds` is only built when suggestions will be offered, and a unit test fails first.
 
 ## Claims
-191 (big frame language read) | claude/sprint-holds-bounded | 2026-11-30T03:31Z
+191 (big frame language read) | claude/sprint-holds-bounded | 2026-11-30T03:25Z
 184 | claude/sprint-agent-tasks-184 | 2026-11-30T03:00Z
 185 | claude/sprint-frame-clear-185 | 2026-11-30T03:04Z
 186 | claude/sprint-annotate-frame-186 | 2026-11-30T03:15Z
