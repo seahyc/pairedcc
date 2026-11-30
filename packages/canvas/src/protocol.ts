@@ -71,7 +71,7 @@ export const askStatusInput = z.object({
 export const answerInput = z
   .object({
     id: shapeId.describe("Ask id from canvas_asks."),
-    text: z.string().min(1).max(700).optional().describe("One short answer, about 60 words. One step, then stop."),
+    text: z.string().min(1).max(700).optional().describe("One short answer, about 60 words (about 120 characters in Chinese or Japanese), in the person's language. One step, then stop."),
     alternatives: z.array(z.string().min(1).max(400)).min(2).max(4).optional().describe("2 to 4 short options placed side by side, when the ask is a choice."),
     question: z.boolean().default(false).describe("True when `text` is a clarifying question back to the human; the ask then stays open."),
     read: z.string().max(200).optional().describe("What you read to answer, shown on the ask."),
