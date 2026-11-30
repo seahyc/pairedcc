@@ -124,6 +124,7 @@ const CHECKS = [
   { name: 'suggest-languages', file: 'verify-suggest-languages.ts', args: (d) => [d] },
   { name: 'suggest-material', file: 'verify-suggest-material.ts', args: (d) => [d] },
   { name: 'loop-friction', file: 'verify-loop-friction.ts', args: (d) => [d] },
+  { name: 'overview-markdown', file: 'verify-overview-markdown.ts', args: (d) => [d] },
   { name: 'beside-own', file: 'verify-beside-own.ts', args: (d) => [d] },
   { name: 'status-room', file: 'verify-status-room.ts', args: (d) => [d] },
   { name: 'status-whole', file: 'verify-status-whole.ts', args: (d) => [d] },
