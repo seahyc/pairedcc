@@ -63,6 +63,8 @@ check("a dataset without x/y is not drawn across the person's frame edge", withi
 const ch = await command('chart', { datasetId: ds.id, state: { x: 'region', y: 'orders' } });
 const cb = await bounds(ch.id);
 check("its chart is not drawn across the person's frame edge either", within(cb, fb) || !overlaps(cb, fb), `chart ${fmt(cb)}; placed: ${ch.placed}`);
+// Item 187 (a): placed under its dataset because the view had no room, the result still names the dataset.
+check("the chart's placed says where it is relative to its dataset", /its dataset/.test(ch.placed ?? ''), `placed: ${ch.placed}`);
 await p.evaluate(({ f, d, c }) => { const e = window.__pairedEditor; e.zoomToBounds(e.getShapesPageBounds([f, d, c]), { inset: 80, immediate: true }); }, { f: frame, d: ds.id, c: ch.id });
 await p.waitForTimeout(400);
 await p.screenshot({ path: `${out}/frame-clear-data.png` });

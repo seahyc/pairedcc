@@ -6,7 +6,7 @@ Start the development server (`pnpm dev:canvas`) and open http://localhost:5183/
 
 This file is long; most tasks need only this section and the one it points to.
 
-- **The person is waiting for an answer.** `canvas_asks` lists waiting asks. Each ask carries its whole context (`targets`, `frame`, `cluster`, `group`, `history`), so answer from it without reading the board. Then `canvas_answer` with `{ id, text }` (one short card) or `{ id, alternatives }` (two to four options to pick from). See [Asks](#asks).
+- **The person is waiting for an answer.** `canvas_asks` lists waiting asks, each with its context (`targets`, `frame`, `cluster`, `group`, `history`); a lone card gets the group just above or left of it as `cluster` (`clusterNearest`). Answer from that; with no `targets`, no `frame` and no `cluster`, look around with `canvas_overview` first. Then `canvas_answer` with `{ id, text }` (one short card) or `{ id, alternatives }` (two to four options). See [Asks](#asks).
 - **Look before you act.** `canvas_overview` gives one level of the page: short entries and `clusters`, the piles the person made. Then use `canvas_read` with `ids` or `text`, or `canvas_get`, for just the objects you need. See [Overview, then detail](#overview-then-detail).
 - **The person's marks.** `canvas_feedback` lists their comments, picks, rejects and ink. Answer a comment with `canvas_reply`, and close what you addressed with `canvas_resolve`. A note never closes a mark: after acting on a pick or reject, resolve it too; it stays picked. An item with an `ask` field is an Ask, answered with `canvas_answer`, which also closes it. See [The feedback queue](#the-feedback-queue).
 - **Which tool says something to the person:**
@@ -361,7 +361,7 @@ The response is `{ "id": "transport request ID", "ok": true, "result": ... }`. F
 | `undo_run` | `runId`; reverses that run only, or fails listing conflicts |
 | `converge` | Prototype: `sourceIds`, `text`, optional `points` (each `text` and its `sourceIds`), `name`, `x`, `y`; synthesis card with lettered derived-from arrows |
 | `dataset` | Prototype: optional `x`, `y` (both or neither; without them it goes where `create` puts an object, and the result's `placed` says where), optional size; `synthetic: "orders"` or `columns`, `rows`, `title`, `source` |
-| `chart` | Prototype: optional `x`, `y` (both or neither; without them it goes beside its dataset, clear of everything, and `placed` says so, for example `right of its dataset`), optional size, `datasetId`, `state` (x, y, aggregate, filter, selected) |
+| `chart` | Prototype: optional `x`, `y` (both or neither; without them it goes beside its dataset, clear of everything, and `placed` says so, for example `right of its dataset`; when the person's view had no room beside it, it says both, for example `under its dataset, below the person's view (there was no clear room in it)`), optional size, `datasetId`, `state` (x, y, aggregate, filter, selected) |
 | `chart_state` | Prototype: `id`, `expectedRevision`, partial `state`; recomputes on current data |
 | `cell` | Prototype: `id`, `expectedRevision`, `row`, `column`, `value`; marks dependents stale |
 
