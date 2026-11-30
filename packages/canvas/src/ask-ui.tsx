@@ -196,8 +196,6 @@ export function AskLayer() {
         const line = askStatusLine(a.ask, { listeners: hosted ? listeners : (listeners ?? []), hosted, now: Math.max(now, Date.now()), given: a.given, recent });
         // A line that says what to do next (failed, unheard, no agent for this account) is never cut short.
         const whole = "whole" in line && line.whole === true;
-        // A failed or unheard ask says what to do next; that is never cut short.
-        const whole = line.tone === "failed" || line.tone === "nobody";
         const tight = a.tight && !whole;
         const beside = whole && a.full?.side === "beside";
         const spot = beside && a.full ? { x: a.full.x, y: a.full.y - 6 } : { x: a.x, y: a.y };

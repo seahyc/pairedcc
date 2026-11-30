@@ -402,8 +402,6 @@ export function slideRight(box: XYWH, others: readonly XYWH[], reach = 1600) {
 
 /** Room a state line needs to show every line (up to four, with its button): page units. */
 export const STATUS_FULL = 84;
-/** Room a state line needs to show every line (up to three, with its button): page units. */
-export const STATUS_FULL = 64;
 /** Gap between a question and a state line placed beside it. */
 export const STATUS_SIDE_GAP = 14;
 
