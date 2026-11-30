@@ -845,6 +845,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 193. (Claimed by build-A.) **On a phone, a record read at 100% gets its suggestions (P4, finding 7; follows 190).** (Filed by build-A.) At 390 x 844, a pasted record zoomed to 100% to be read is wider than the window and its left edge sits under the tool strip; `suggestSpot` tries the spot under the selection only at its left edge (covered by the strip) and beside it on the right (off the window), so nothing is shown. (190's note that the zoom "does not hold" was the check's own mistake: it compared the page-unit viewport width, 1,083 at 36%, with a phone width; zooming works.) Done when the spot under a selection can slide right past a window control while still starting under the selection, a unit test and the 390 case of verify-suggest-stacked fail first.
 
 ## Claims
+189 (a) | claude/sprint-agent-tasks-189 | 2026-11-30T03:45Z
 193 (phone record suggestions) | claude/sprint-suggest-wide-phone | 2026-11-30T03:37Z
 
 ## Done
