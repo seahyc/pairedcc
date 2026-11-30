@@ -1,8 +1,34 @@
 # Canvas sprint report, 27 Nov to 3 Dec 2026
 
-Last updated 2026-11-29T11:20Z by the review lane. Branch: `claude/sprint-int`.
+Last updated 2026-11-30T02:40Z by the review lane. Branch: `claude/sprint-int`.
 
-## Read first (29 Nov, 11:20Z)
+## Read first (30 Nov, 02:40Z)
+- **`0606e35` is live on paired.cc** (`paired.cc deploy` success at 29 Nov 11:38Z).
+- **All nine open PRs were reviewed and merged (#226 to #234); none rejected.** Release waits for the full browser suite on the merged branch (running). It also carries #218 to #225, which another session merged on 29 Nov around 12:00Z. They pass the checks below.
+- **What you will notice:**
+  - A state line that tells you what to do next is never drawn over the card under it. "Failed", "nobody is listening" and, on paired.cc, "no agent for this account / ask it in your chat" now go beside the question when the space under it is taken, and are never cut short (#228, #230).
+  - Dragging a card on a board with many comment arrows is smoother. Only that card's arrows are re-drawn (#224, #227).
+  - A loop you draw round a card never hides it (#221).
+- **For agents:**
+  - `canvas_reply` on an Ask that has not been answered is refused, with a message that says to use `canvas_answer`. A fresh agent tripped on this. Once the Ask is answered, a follow-up reply is allowed (#233).
+  - `canvas_dataset` and `canvas_chart` can leave out x/y. A chart then goes beside its dataset (#232).
+  - `placed` says "in the person's view" when the selection was off screen, and "below the view" when there was no room (#229).
+  - Screenshots fit 1,600 px on their longest side (#229).
+  - AGENT_API says how to put a note on a group (#226).
+  - Agent tasks 40 to 42 were added (#234), and a fresh agent completed all 39 earlier tasks in a median of 2 calls (#231).
+- **Review fixes I made:**
+  - #233: the browser check `feedback-mcp` left a comment ending in "?" and replied to it. That comment is an Ask, so the new refusal failed the check. The check now uses a plain comment and replies only to items that are not Asks (pushed on the PR branch).
+  - #232: its last review commit (a dataset or chart placed without x/y must be made on the page, not inside a frame that covers the origin) was lost when I resolved its conflict with #229. I restored it on `claude/sprint-int` (`a4226da`), and data-spot now passes 2/2.
+  - #232 and #229 changed the same `placed` line. Both behaviours are kept: a chart says "right of its dataset", and create says "in the person's view" or "below".
+  - #228 and #230 conflicted in the browser-check list, and were resolved by keeping both.
+- **Checks on `a4226da`:**
+  - Full workspace green with Postgres 16 and Redis: server 160, canvas 1026, sdk 12, mcp 4, e2e 1.
+  - Agent-task self-test 42/42.
+  - Real-server board sync: pass.
+  - Headless browser suite: 105/105 on the combined PRs before merging, with the #233 fix. A full re-run on the merged branch is in progress.
+- **Worth knowing:** the review lane did not review #218 to #225 before they were merged. They are covered by the browser suite and the tests above.
+
+## Earlier (29 Nov, 11:20Z)
 - **`ca2fc7b` is live on paired.cc** (`paired.cc deploy` success at 02:38Z): at most four unfinished threads open, drawn loops as groups, cues in eight languages, and the rest listed under 02:35Z below.
 - **All nine open PRs were reviewed and merged (#209 to #217); none rejected.** Released as `0606e35` at 11:35Z, the second release of 29 Nov: **live on paired.cc since 11:38Z** (`paired.cc deploy` success).
 - **What you will notice:**
@@ -136,6 +162,7 @@ Last updated 2026-11-29T11:20Z by the review lane. Branch: `claude/sprint-int`.
 | (`af491b1`) | not pushed: the sprint paused at 12:30Z and the push did not happen | none | Carried by the next release instead |
 | (this report's commit; code as `ca2fc7b`) | 29 Nov ~02:35Z | `success`, live on paired.cc 2026-11-29T02:38Z | #198, #200, #201; at most four unfinished threads open (#199); drawn loops are groups (#204); cues in eight languages (#203); asks give twelve and say beside/under (#205); pen marks say what they are over (#208); regroup prototype (#206); agent tasks 33 to 35 (#202, #207) |
 | `0606e35` (code as `3e3516c`) | 29 Nov 11:35Z | `success`, live on paired.cc 2026-11-29T11:38Z | #209 to #217: suggestions in the thought's language, a word on a loop's line names it, ask `beside`/`loop`, beside notes stay with their card, image/scene/arrange without x/y, hosted schema without prototype fields, agent tasks 36 to 38 |
+| (pending; code as `a4226da`) | not yet pushed | none | #218 to #234: state lines beside the question when the space under it is taken, and never cut short on paired.cc; faster drags with comment arrows; pen loops unfilled; reply refused on open Asks; dataset/chart without x/y; agent tasks 39 to 42 |
 ## Notes from the 26 Nov review (still relevant)
 - **This run (11:55Z to 13:50Z): 52 PRs reviewed and merged, #40 to #90 and #96; none rejected.**
   Each was merged with the integration branch, then built and tested across the workspace
@@ -349,6 +376,15 @@ Carried over from the previous run, not re-measured: acceptance, askLoop, agentU
 The scorecard above was measured on #210's branch (`3b26ed2`), before #211 to #217; it was not re-run on `3e3516c` in this run. The workspace tests, the agent-task self-test and the browser suite were.
 
 ## Merged
+- [#226](https://github.com/seahyc/pairedcc/pull/226) How to put a note on a group, and that the note does not join it (9578be0). group-note 6/6.
+- [#227](https://github.com/seahyc/pairedcc/pull/227) Moving a card re-draws only its own arrows' marker strokes (2ad495d). The stroke cache is keyed on points and colour; the stroke depends on nothing else (checked).
+- [#228](https://github.com/seahyc/pairedcc/pull/228) A state line that says what to do goes beside the question when a card is close under it (c1af5b9). status-room 9/9, contain pass.
+- [#229](https://github.com/seahyc/pairedcc/pull/229) Review follow-ups to #218 to #222: placed wording, picture slot, pen fill only while drawing, tall screenshots (7494873).
+- [#230](https://github.com/seahyc/pairedcc/pull/230) On paired.cc the no-agent line is kept whole (7e15d33). Its merge with the integration branch was corrected to the reviewed code. status-whole 6/6.
+- [#231](https://github.com/seahyc/pairedcc/pull/231) Full agent attempt: 39/39, median 2 calls (a451e2f). Data only.
+- [#232](https://github.com/seahyc/pairedcc/pull/232) Dataset and chart without x/y; a chart goes beside its dataset (a4f2ce8, with a4226da). data-spot pass.
+- [#233](https://github.com/seahyc/pairedcc/pull/233) A reply to an open Ask is refused and points to canvas_answer (217e6b9). Review fix to feedback-mcp; reply-ask pass.
+- [#234](https://github.com/seahyc/pairedcc/pull/234) Agent tasks 40 to 42 (8278ad8). Self-test 42/42. They were written by a lane that did not build #218 or #222.
 - [#209](https://github.com/seahyc/pairedcc/pull/209) An ask says which targets only sat beside the card, and which loop made its group (07e9e2e). The two defects from the last review were fixed on the branch; verify-loop-friction 10/10.
 - [#210](https://github.com/seahyc/pairedcc/pull/210) Agent-usability attempt on all 35 tasks: 35/35, median 2 calls (36db6d2). Data only; conflicts with #209 resolved to the merged code.
 - [#211](https://github.com/seahyc/pairedcc/pull/211) A note beside a card never lands beside the next card (7db047f). The 2 new unit tests fail on the old placement; verify-beside-own 4/4 checks pass.
