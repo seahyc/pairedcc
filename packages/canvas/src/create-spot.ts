@@ -105,9 +105,20 @@ function middleOfView(size: Size, view: Rect, others: Rect[], all: Rect[]): Rect
 }
 
 export function createSpot(size: Size, where: { view: Rect; selection?: Rect }, others: Rect[]): Rect {
+  return createPlace(size, where, others).spot;
+}
+
+/**
+ * `createSpot`, and which rule chose it (item 173 a): `beside` the selection, in the middle of the
+ * `view`, or `below` the view when it had no clear room, so a result can say where the object went.
+ */
+export function createPlace(size: Size, where: { view: Rect; selection?: Rect }, others: Rect[]): { spot: Rect; at: "beside" | "view" | "below" } {
   const { view, selection } = where;
   // Only what is near the view can be in the way of a spot in it.
   const reach = { x: view.x - FAR, y: view.y - FAR, w: view.w + 2 * FAR, h: view.h + 2 * FAR };
   const near = others.filter((o) => hits(o, reach));
-  return (selection && besideSelection(selection, size, view, near)) || middleOfView(size, view, near, others);
+  const next = selection && besideSelection(selection, size, view, near);
+  if (next) return { spot: next, at: "beside" };
+  const spot = middleOfView(size, view, near, others);
+  return { spot, at: inView(spot, view) ? "view" : "below" };
 }

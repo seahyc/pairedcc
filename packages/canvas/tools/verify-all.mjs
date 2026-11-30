@@ -88,8 +88,10 @@ const CHECKS = [
   { name: 'ask-friction-150', file: 'verify-ask-friction-150.mjs', args: (d) => [d] },
   { name: 'plain-runs', file: 'verify-plain-runs.mjs', args: (d) => [d] },
   { name: 'feedback-edited', file: 'verify-feedback-edited.mjs', args: (d) => [d] },
+  { name: 'reply-ask', file: 'verify-reply-ask.mjs', args: (d) => [d] },
   { name: 'overview-review', file: 'verify-overview-review.mjs', args: (d) => [d] },
   { name: 'create-spot', file: 'verify-create-spot.mjs', args: (d) => [d] },
+  { name: 'data-spot', file: 'verify-data-spot.mjs', args: (d) => [d] },
   { name: 'phone-margin', file: 'verify-phone-margin.mjs', args: (d) => [d] },
   // These start their own dev servers on other ports.
   { name: 'answer-view', file: 'verify-answer-view.mjs', args: (d) => [d] },
@@ -115,12 +117,18 @@ const CHECKS = [
   { name: 'ask-inside-group', file: 'verify-ask-inside-group.ts', args: (d) => [d] },
   { name: 'loop-group', file: 'verify-loop-group.ts', args: (d) => [d] },
   { name: 'place-without-xy', file: 'verify-place-without-xy.ts', args: (d) => [d] },
+  { name: 'suggest-stacked', file: 'verify-suggest-stacked.ts', args: (d) => [d] },
   { name: 'loop-name', file: 'verify-loop-name.ts', args: (d) => [d] },
   { name: 'ink-text', file: 'verify-ink-text.ts', args: (d) => [d] },
+  { name: 'abstract-cjk', file: 'verify-abstract-cjk.ts', args: (d) => [d] },
   { name: 'suggest-languages', file: 'verify-suggest-languages.ts', args: (d) => [d] },
+  { name: 'suggest-material', file: 'verify-suggest-material.ts', args: (d) => [d] },
   { name: 'loop-friction', file: 'verify-loop-friction.ts', args: (d) => [d] },
   { name: 'overview-markdown', file: 'verify-overview-markdown.ts', args: (d) => [d] },
   { name: 'beside-own', file: 'verify-beside-own.ts', args: (d) => [d] },
+  { name: 'status-room', file: 'verify-status-room.ts', args: (d) => [d] },
+  { name: 'status-whole', file: 'verify-status-whole.ts', args: (d) => [d] },
+  { name: 'group-note', file: 'verify-group-note.ts', args: (d) => [d] },
   { name: 'resident-images', file: 'verify-resident-images.ts', args: (d) => [d] },
   { name: 'placed', file: 'verify-placed.ts', args: () => [] },
   { name: 'screenshot-scale', file: 'verify-screenshot-scale.ts', args: () => [] },
@@ -206,7 +214,8 @@ try {
           await tab.evaluate((i) => window.paired.select([i]), id);
           await tab.keyboard.press('c');
           await tab.waitForTimeout(400);
-          await tab.keyboard.type('Is this the right first step?', { delay: 0 });
+          // Not a question: a comment ending in "?" is an Ask, which canvas_reply refuses (item 175 (b)).
+          await tab.keyboard.type('Check this is the right first step', { delay: 0 });
           await tab.keyboard.press('Escape');
           await tab.waitForTimeout(1500);
         }

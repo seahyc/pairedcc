@@ -74,10 +74,30 @@ describe("AGENT_API.md starts with what most tasks need (item 135)", () => {
     // A fresh agent that stopped at Start here would otherwise reply and leave the Ask waiting.
     expect(start).toMatch(/item with an `ask` field[^.]*`canvas_answer`/);
   });
+  it("says in one table which tool answers what (item 175 (f))", () => {
+    // Reply, annotate and answer were spread over several paragraphs: one row each, in Start here.
+    const rows = start.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("| ") && !/^\|[- |]+\|$/.test(l));
+    const row = (tool: string) => rows.find((r) => r.includes(`\`${tool}\``));
+    expect(row("canvas_answer")).toMatch(/ask/i);
+    expect(row("canvas_reply")).toMatch(/comment/i);
+    expect(row("canvas_annotate")).toBeTruthy();
+    expect(new Set([row("canvas_answer"), row("canvas_reply"), row("canvas_annotate")]).size).toBe(3);
+  });
   it("links only to sections that exist", () => {
     const links = [...start.matchAll(/\]\(#([a-z0-9-]+)\)/g)].map((m) => m[1]);
     expect(links.length).toBeGreaterThan(0);
     expect(links.filter((l) => !anchors.has(l))).toEqual([]);
+  });
+  it("says how to put a note on a group, and whether it joins it (item 171)", () => {
+    // A fresh agent asked for a note on "the group called risks" could not tell what to target.
+    const annotate = toolDefs.find((t) => t.name === "canvas_annotate")!.description;
+    expect(annotate).toMatch(/group[^.]*(loop|frame)/i);
+    expect(agentApi).toMatch(/note on a group[^.]*`canvas_annotate`[^.]*`targetId`[^.]*loop/i);
+    expect(agentApi).toMatch(/not a member of (its|the group's) cluster/i);
+  });
+  it("gives the overview's clusters and drawn loops their own paragraphs (item 171)", () => {
+    expect(agentApi).toMatch(/^Clusters: /m);
+    expect(agentApi).toMatch(/^Drawn loops: /m);
   });
   it("puts the prototype sections after the core ones (item 136)", () => {
     // An agent reading from the top meets overview, asks and the feedback queue before any prototype.

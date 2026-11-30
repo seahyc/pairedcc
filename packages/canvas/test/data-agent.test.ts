@@ -16,6 +16,12 @@ describe("data prototype agent operations", () => {
     expect(datasetInput.safeParse({ x: 0, y: 0, synthetic: "payroll" }).success).toBe(false);
     expect(datasetInput.safeParse({ x: 0, y: 0, columns: [{ name: "a", type: "date" }] }).success).toBe(false);
   });
+  it("takes x and y as optional, so a dataset or chart can be placed for the agent (item 175 (a))", () => {
+    expect(datasetInput.safeParse({ synthetic: "orders" }).success).toBe(true);
+    expect(chartInput.safeParse({ datasetId: "shape:d", state: { x: "region", y: "orders" } }).success).toBe(true);
+    expect(toolDefs.find((t) => t.op === "dataset")?.description).toMatch(/Without x and y/);
+    expect(toolDefs.find((t) => t.op === "chart")?.description).toMatch(/beside its dataset/);
+  });
   it("fills chart defaults and requires a dataset id", () => {
     const c = chartInput.parse({ x: 0, y: 0, datasetId: "shape:d", state: { x: "region", y: "orders" } });
     expect(c.state).toEqual({ x: "region", y: "orders", aggregate: "sum", filter: {}, selected: [] });
