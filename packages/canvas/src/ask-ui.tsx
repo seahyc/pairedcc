@@ -158,7 +158,7 @@ export function AskLayer() {
       heard.current = { page: pageId, states };
       return;
     }
-    const said = asks.flatMap((a) => askAnnouncement(heard.current!.states.get(a.id), { ...a.ask, state: states.get(a.id) ?? a.ask.state, question: a.question }, a.answers) ?? []);
+    const said = asks.flatMap((a) => askAnnouncement(heard.current!.states.get(a.id), { ...a.ask, state: states.get(a.id) ?? a.ask.state, question: a.question, held: a.held }, a.answers) ?? []);
     heard.current.states = states;
     // The same words twice in a row still have to change the region to be said.
     if (said.length) setAnnouncement((previous) => liveText(previous, said.join(" ")));

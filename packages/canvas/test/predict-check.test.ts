@@ -71,3 +71,12 @@ describe("the state line of a question whose answer is held", () => {
     expect(askStatusLine(ask, opts).text).toBe("Claude answered in 4s");
   });
 });
+
+import { askAnnouncement } from "../src/ask-rules";
+
+describe("what a screen reader hears when the answer is held", () => {
+  it("says it came and waits for the guess, not that it is under the ask", () => {
+    expect(askAnnouncement("working", { state: "answered", agent: "Claude", held: true }, 1)).toBe("Claude answered. It is held until you commit your guess or skip.");
+    expect(askAnnouncement("working", { state: "answered", agent: "Claude" }, 1)).toBe("Claude answered, under your ask.");
+  });
+});

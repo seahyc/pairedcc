@@ -147,6 +147,8 @@ const inQueue = await queueHas('a flat plan costs less');
 check('the held answer is not in the queue', inQueue !== true, String(inQueue));
 const line = await stateLine(cardId);
 check('the question says the answer came and is held', /answered/.test(line) && /held until you commit your guess/.test(line), line);
+const heard = await p.evaluate(() => document.querySelector('[data-ask-announcer]')?.textContent ?? '');
+check('a screen reader hears that the answer came and is held', /held until you commit your guess/.test(heard) && !/under your ask/.test(heard), heard);
 shown = await promptText(id2);
 check('the prompt says the answer has come and waits for the guess', /The answer has come/.test(shown), shown);
 await p.screenshot({ path: `${out}/predict-check-held.png` });

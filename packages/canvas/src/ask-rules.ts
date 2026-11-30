@@ -452,7 +452,7 @@ export function statusRoom(q: XYWH, others: readonly XYWH[], width: number) {
  */
 export function askAnnouncement(
   previous: string | undefined,
-  ask: { state: string; question?: string; agent?: string; note?: string; error?: string },
+  ask: { state: string; question?: string; agent?: string; note?: string; error?: string; held?: boolean },
   answers: number,
 ): string | undefined {
   if (previous === ask.state) return undefined;
@@ -463,6 +463,8 @@ export function askAnnouncement(
     case "working":
       return `${ask.agent ?? "An agent"} is working on your ask${ask.note ? `: ${ask.note}` : ""}.`;
     case "answered":
+      // Held behind the person's guess (Check me before it came, item 197): not shown yet.
+      if (ask.held) return `${who} answered. It is held until you commit your guess or skip.`;
       return `${who} answered${answers > 1 ? ` with ${answers} options` : ""}, under your ask.`;
     case "failed":
       return `Your ask failed${ask.error ? `: ${ask.error}` : ""}. Retry is under the ask.`;
