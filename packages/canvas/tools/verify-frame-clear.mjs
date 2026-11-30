@@ -94,6 +94,17 @@ const bigB = await bounds(big.f);
 const beside = await command('create', { kind: 'note', text: 'Lease ends in March' });
 const bb = await bounds(beside.id);
 check('beside the person\'s card in a frame they are working in, the note is wholly inside the frame', within(bb, bigB), `note ${fmt(bb)}, frame ${fmt(bigB)}; placed: ${beside.placed}`);
+// It is in that frame, so it moves with it when the person drags the frame, as their card does.
+const moved = await p.evaluate(({ f, c, n }) => {
+  const e = window.__pairedEditor, before = e.getShapePageBounds(n), card = e.getShapePageBounds(c);
+  const parent = e.getShape(n).parentId;
+  const fr = e.getShape(f);
+  e.updateShape({ id: f, type: 'frame', x: fr.x + 150 });
+  const after = e.getShapePageBounds(n), cardAfter = e.getShapePageBounds(c);
+  e.updateShape({ id: f, type: 'frame', x: fr.x });
+  return { inFrame: parent === f, noteDx: Math.round(after.x - before.x), cardDx: Math.round(cardAfter.x - card.x) };
+}, { f: big.f, c: big.c, n: beside.id });
+check('that note is in the frame and moves with it, as the person\'s card does', moved.inFrame && moved.noteDx === 150 && moved.cardDx === 150, JSON.stringify(moved));
 check('the person\'s frames and cards were not moved', JSON.stringify(await bounds(frame)) === JSON.stringify(fb) && JSON.stringify(await bounds(big.f)) === JSON.stringify(bigB), '');
 check('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close();
