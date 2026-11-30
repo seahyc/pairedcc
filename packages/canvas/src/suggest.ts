@@ -116,5 +116,28 @@ export function suggestSpot(
   return null;
 }
 
+/**
+ * Where the suggestions go and how many are shown: both if they fit, else the first alone, each
+ * with room beside them for the card a click makes. Failing that (a record in a stack, item 185),
+ * the same without that room: the suggestions still cover nothing, and the card a click makes
+ * goes to a clear spot of its own beside the selection (`cardHere: false`). Null when nothing fits.
+ */
+export function placeSuggestions(
+  selection: Rect,
+  texts: readonly string[],
+  others: readonly Rect[],
+  opts: { under?: number; view?: Rect; scale?: number; room?: { w: number; h: number }; chrome?: readonly Rect[]; touch?: boolean } = {},
+): { texts: string[]; x: number; y: number; w: number; h: number; cardHere: boolean } | null {
+  const tries = [texts.slice(), texts.slice(0, 1)].filter((t, i) => t.length && (i === 0 || texts.length > 1));
+  for (const cardHere of [true, false]) {
+    for (const shown of tries) {
+      const size = suggestSize(shown, { scale: opts.scale, touch: opts.touch });
+      const spot = suggestSpot(selection, size, others, { ...opts, room: cardHere ? opts.room : undefined });
+      if (spot) return { texts: shown, ...spot, ...size, cardHere };
+    }
+  }
+  return null;
+}
+
 /** A key for "this selection, as it stands": suggestions are offered once per selection. */
 export const selectionKey = (ids: readonly string[]) => [...ids].sort().join(",");

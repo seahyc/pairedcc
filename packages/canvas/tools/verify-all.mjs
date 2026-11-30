@@ -117,6 +117,7 @@ const CHECKS = [
   { name: 'ask-inside-group', file: 'verify-ask-inside-group.ts', args: (d) => [d] },
   { name: 'loop-group', file: 'verify-loop-group.ts', args: (d) => [d] },
   { name: 'place-without-xy', file: 'verify-place-without-xy.ts', args: (d) => [d] },
+  { name: 'suggest-stacked', file: 'verify-suggest-stacked.ts', args: (d) => [d] },
   { name: 'loop-name', file: 'verify-loop-name.ts', args: (d) => [d] },
   { name: 'ink-text', file: 'verify-ink-text.ts', args: (d) => [d] },
   { name: 'abstract-cjk', file: 'verify-abstract-cjk.ts', args: (d) => [d] },
