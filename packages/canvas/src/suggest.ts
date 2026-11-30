@@ -139,5 +139,20 @@ export function placeSuggestions(
   return null;
 }
 
+/**
+ * How far to move the view (page units; positive moves it right or down) so `box` is in it with a
+ * margin, panning just enough and never zooming (item 194). A box bigger than the view shows its
+ * top-left corner first.
+ */
+export function panToShow(box: Rect, view: Rect, margin = 0): { dx: number; dy: number } {
+  const axis = (start: number, size: number, vStart: number, vSize: number) => {
+    if (size + 2 * margin > vSize) return start - margin - vStart;
+    if (start + size + margin > vStart + vSize) return start + size + margin - (vStart + vSize);
+    if (start - margin < vStart) return start - margin - vStart;
+    return 0;
+  };
+  return { dx: axis(box.x, box.w, view.x, view.w), dy: axis(box.y, box.h, view.y, view.h) };
+}
+
 /** A key for "this selection, as it stands": suggestions are offered once per selection. */
 export const selectionKey = (ids: readonly string[]) => [...ids].sort().join(",");

@@ -7,7 +7,7 @@ import type { ChartShape, DatasetShape } from "./data/shapes";
 import { HUMAN_CARD_W } from "./agent-operations";
 import { richTextPlain } from "./operations";
 import { textLines } from "./text-lines";
-import { datasetWords, SUGGEST_FONT, SUGGEST_LINE, SUGGEST_LINE_TOUCH, SUGGEST_PAUSE_MS, selectionKey, suggestScale, placeSuggestions, suggestionsFor, type Rect, type Selected } from "./suggest";
+import { datasetWords, panToShow, SUGGEST_FONT, SUGGEST_LINE, SUGGEST_LINE_TOUCH, SUGGEST_PAUSE_MS, selectionKey, suggestScale, placeSuggestions, suggestionsFor, type Rect, type Selected } from "./suggest";
 import { TOUCH } from "./keys";
 import { windowControls } from "./window-controls";
 
@@ -53,6 +53,21 @@ function describe(editor: Editor, s: TLShape): Selected {
     conversation: Boolean(askOf(s)) || s.meta.role === "annotation" || s.meta.role === "caption" || Boolean(s.meta.replyTo) || s.type === "prompt",
     blank: "richText" in s.props && !textOf(s),
   };
+}
+
+/** Screen px kept clear of the window's controls when a new card is brought into view. */
+const CHROME = { left: 80, top: 56, right: 16, bottom: 90 };
+
+function showCard(editor: Editor, id: string) {
+  const box = editor.getShapePageBounds(id as TLShapeId);
+  if (!box) return;
+  const z = editor.getZoomLevel(), v = editor.getViewportPageBounds();
+  // The board's own state line under an ask counts as part of it.
+  const view = { x: v.x + CHROME.left / z, y: v.y + CHROME.top / z, w: v.w - (CHROME.left + CHROME.right) / z, h: v.h - (CHROME.top + CHROME.bottom) / z };
+  const { dx, dy } = panToShow({ x: box.x, y: box.y, w: box.w, h: box.h + STATUS_ROOM }, view, 16 / z);
+  if (!dx && !dy) return;
+  const camera = editor.getCamera();
+  editor.setCamera({ x: camera.x - dx, y: camera.y - dy, z: camera.z }, { animation: { duration: 160 } });
 }
 
 type Offer = { key: string; texts: string[]; x: number; y: number; w: number; h: number; scale: number; targetIds: string[]; cardHere: boolean };
@@ -153,6 +168,10 @@ export function SuggestLayer() {
     setOffer(null);
     const id = createAsk(editor, { targetIds: offer.targetIds, question: text, at: offer.cardHere ? { x: offer.x, y: offer.y } : undefined });
     sendAsk(editor, id);
+    // The card may run past the window: beside a pasted record when there was no room where the
+    // suggestion was, or at the suggestion's spot near the window's edge. Pan just enough to show
+    // it, keeping the zoom (item 194).
+    showCard(editor, id);
     // Sent as it stands, like a card sent with Ask: nothing stays selected, so the bar never
     // covers the thought the question is about; the ask's state line says what happens.
     editor.selectNone();
