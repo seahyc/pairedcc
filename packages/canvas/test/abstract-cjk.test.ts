@@ -40,6 +40,15 @@ describe("what is not a short abstract claim stays as it was", () => {
     expect(textCue("质量提高了20%")).toBe("这个数字从哪里来？");
   });
 
+  it("names, places and compounds that hold an abstract noun are not claims (review of #241)", () => {
+    for (const text of ["スミスさんが来た", "ジョンさんに会う", "マリアさんへ電話", "テレビさえあれば", "明日は文化祭", "自由が丘に行く", "买透明胶带", "文化宫见", "自由行去泰国"]) expect(textCue(text), text).toBeUndefined();
+  });
+
+  it("a katakana word with a long vowel mark still takes さ", () => {
+    expect(textCue("スピーディーさが大事")).toBe(JA);
+    expect(textCue("クリーンさが大事")).toBe(JA);
+  });
+
   it("English and the other languages are untouched", () => {
     expect(textCue("Simplicity matters")).toBe("Give me a concrete example");
     expect(textCue("Ship the demo on Monday")).toBeUndefined();
