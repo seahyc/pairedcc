@@ -13,6 +13,8 @@ export const MAX_SUGGESTIONS = 2;
 export type Selected = {
   type: string;
   text: string;
+  /** The words of what it holds (a frame's name and contents, a record's fields, a dataset's or chart's words): read for their language. */
+  holds?: string;
   /** Made by the person (their writing, their import, their frame or chart). */
   byPerson: boolean;
   /** A first-board card the person has not written over. */
@@ -32,6 +34,25 @@ export function suggestionsFor(selection: readonly Selected[], record = false): 
   if (!selection.length) return [];
   if (selection.some((s) => !s.byPerson || s.untouchedSeed || s.conversation || s.blank)) return [];
   return startersFor(selection, record).slice(0, MAX_SUGGESTIONS);
+}
+
+/** A value of at least this many words is prose the person wrote, not a name or a code. */
+const PROSE_WORDS = 4;
+
+/**
+ * A dataset's words for reading its language (item 180): its title, its column names and the
+ * values that are prose. Short values are left out: they are mostly names of places, people or
+ * products ("Asunción", "Logroño"), which would make an English table read as Spanish.
+ */
+export function datasetWords(data: { title: string; columns: readonly { name: string }[]; rows: readonly Record<string, unknown>[] } | undefined, firstRows = 20): string[] {
+  if (!data) return [];
+  const prose = data.rows.slice(0, firstRows).flatMap((r) =>
+    data.columns.flatMap((c) => {
+      const v = r[c.name];
+      return typeof v === "string" && (v.match(/\p{L}+/gu) ?? []).length >= PROSE_WORDS ? [v] : [];
+    }),
+  );
+  return [data.title, ...data.columns.map((c) => c.name), ...prose];
 }
 
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -92,6 +113,29 @@ export function suggestSpot(
   for (let i = 0; i <= SLIDE; i++) if (clear(selection.x, below + i * step)) return { x: selection.x, y: below + i * step };
   const right = selection.x + selection.w + gap;
   for (let i = 0; i <= SLIDE; i++) if (clear(right, selection.y + i * step)) return { x: right, y: selection.y + i * step };
+  return null;
+}
+
+/**
+ * Where the suggestions go and how many are shown: both if they fit, else the first alone, each
+ * with room beside them for the card a click makes. Failing that (a record in a stack, item 185),
+ * the same without that room: the suggestions still cover nothing, and the card a click makes
+ * goes to a clear spot of its own beside the selection (`cardHere: false`). Null when nothing fits.
+ */
+export function placeSuggestions(
+  selection: Rect,
+  texts: readonly string[],
+  others: readonly Rect[],
+  opts: { under?: number; view?: Rect; scale?: number; room?: { w: number; h: number }; chrome?: readonly Rect[]; touch?: boolean } = {},
+): { texts: string[]; x: number; y: number; w: number; h: number; cardHere: boolean } | null {
+  const tries = [texts.slice(), texts.slice(0, 1)].filter((t, i) => t.length && (i === 0 || texts.length > 1));
+  for (const cardHere of [true, false]) {
+    for (const shown of tries) {
+      const size = suggestSize(shown, { scale: opts.scale, touch: opts.touch });
+      const spot = suggestSpot(selection, size, others, { ...opts, room: cardHere ? opts.room : undefined });
+      if (spot) return { texts: shown, ...spot, ...size, cardHere };
+    }
+  }
   return null;
 }
 

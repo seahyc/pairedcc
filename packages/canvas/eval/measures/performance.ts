@@ -78,11 +78,27 @@ export async function performanceMeasure(browser: Browser, base: string, sizes =
       const samples = [];
       for (let k = 0; k < pan_.samples; k++) samples.push(await frames(page, pan_.frames));
       const pan = summarisePan(samples, pan_.frames);
+      // The same pan at 100% zoom in the middle of the board, where a person reads and moves cards
+      // (item 183): zoomed to fit, all 10k objects are drawn at a size nobody can read, and that
+      // figure is tldraw drawing them, not the canvas's own work.
+      await page.evaluate(() => {
+        const editor = (window as any).__pairedEditor, b = editor.getCurrentPageBounds();
+        editor.centerOnPoint({ x: b.x + b.w / 2, y: b.y + b.h / 2 }, { animation: { duration: 0 } });
+        editor.setCamera({ ...editor.getCamera(), z: 1 });
+        editor.centerOnPoint({ x: b.x + b.w / 2, y: b.y + b.h / 2 }, { animation: { duration: 0 } });
+      });
+      steps.push("reading zoom");
+      await frames(page, pan_.frames);
+      const readingSamples = [];
+      for (let k = 0; k < pan_.samples; k++) readingSamples.push(await frames(page, pan_.frames));
+      const reading = summarisePan(readingSamples, pan_.frames);
+      // Back to the whole board, as the drag sample has always been taken.
+      await page.evaluate(() => void (window as any).__pairedEditor.zoomToFit());
       // Dragging a card with comments (item 165, review lane): each comment's arrow is re-routed
       // round other cards on every move, so drag cost grows with the board. Taken at 1k only.
       const drag = size === DRAG_AT ? await dragSample(page, base, session, pan_) : undefined;
       if (drag) steps.push("dragged");
-      results.push({ objects: size, buildMs: Math.round(buildMs), loadMs, panMedianFrameMs: pan.median, panP95FrameMs: pan.p95, panTypicalFrameMs: pan.typical, panSampleMediansMs: pan.sampleMedians, panMethod: pan.method, ...(drag ?? {}) });
+      results.push({ objects: size, buildMs: Math.round(buildMs), loadMs, panMedianFrameMs: pan.median, panReadingFrameMs: reading.median, panReadingSampleMediansMs: reading.sampleMedians, panP95FrameMs: pan.p95, panTypicalFrameMs: pan.typical, panSampleMediansMs: pan.sampleMedians, panMethod: pan.method, ...(drag ?? {}) });
     } catch (error) {
       results.push({ objects: size, error: error instanceof Error ? error.message.split("\n")[0] : String(error), ...(process.env.EVAL_TRACE ? { steps } : {}) });
     } finally {

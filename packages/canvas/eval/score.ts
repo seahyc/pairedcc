@@ -7,6 +7,8 @@ export type PerfRow = {
   objects: number;
   loadMs?: number;
   panMedianFrameMs?: number;
+  /** The same pan at 100% zoom, where cards can be read (item 183); the figure above is zoomed to fit the whole board. */
+  panReadingFrameMs?: number;
   /** Dragging a card with comments (item 165): how many comment arrows, frame time, the move's own work, and a plain card's frame time. */
   dragCommentArrows?: number;
   dragMedianFrameMs?: number;
@@ -34,13 +36,15 @@ export function perfRegressions(now: PerfRow[] = [], before: PerfRow[] = []) {
     const prev = before.find((b) => b.objects === row.objects);
     if (!prev) continue;
     if (row.error && !prev.error) out.push(`${row.objects}: now fails (${row.error})`);
-    for (const key of ["loadMs", "panMedianFrameMs", "dragMedianFrameMs"] as const) {
+    for (const key of ["loadMs", "panMedianFrameMs", "panReadingFrameMs", "dragMedianFrameMs"] as const) {
       const a = row[key], b = prev[key];
       if (a !== undefined && b !== undefined && b > 0 && a > b * PERF_TOLERANCE) out.push(`${row.objects} ${key} ${b} → ${a}`);
     }
   }
   return out;
 }
+
+const readingText = (r: PerfRow) => (r.panReadingFrameMs === undefined ? "" : ` zoomed to fit, ${r.panReadingFrameMs} at 100%`);
 
 const dragText = (r: PerfRow) =>
   r.dragMedianFrameMs === undefined
@@ -95,7 +99,7 @@ export function rows(raw: Raw, previous?: Raw): Row[] {
   if (perf) {
     const worse = perfRegressions(perf, previous?.performance);
     const text = perf
-      .map((r) => (r.error ? `${r.objects / 1000}k: error` : `${r.objects / 1000}k: load ${r.loadMs} ms, pan ${r.panMedianFrameMs} ms/frame${dragText(r)}`))
+      .map((r) => (r.error ? `${r.objects / 1000}k: error` : `${r.objects / 1000}k: load ${r.loadMs} ms, pan ${r.panMedianFrameMs} ms/frame${readingText(r)}${dragText(r)}`))
       .join("; ");
     out.push({ measure: "Performance", target: "reported, not worse", result: worse.length ? `${text} (worse: ${worse.join(", ")})` : text, status: perf.some((r) => r.error) ? "fail" : worse.length ? "regressed" : "reported" });
   } else out.push({ measure: "Performance", target: "reported, not worse", result: "not run", status: "not run" });
