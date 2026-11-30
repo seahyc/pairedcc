@@ -79,7 +79,7 @@ export async function performanceMeasure(browser: Browser, base: string, sizes =
       for (let k = 0; k < pan_.samples; k++) samples.push(await frames(page, pan_.frames));
       const pan = summarisePan(samples, pan_.frames);
       // The same pan at 100% zoom in the middle of the board, where a person reads and moves cards
-      // (item 179): zoomed to fit, all 10k objects are drawn at a size nobody can read, and that
+      // (item 183): zoomed to fit, all 10k objects are drawn at a size nobody can read, and that
       // figure is tldraw drawing them, not the canvas's own work.
       await page.evaluate(() => {
         const editor = (window as any).__pairedEditor, b = editor.getCurrentPageBounds();

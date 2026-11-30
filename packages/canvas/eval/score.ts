@@ -7,7 +7,7 @@ export type PerfRow = {
   objects: number;
   loadMs?: number;
   panMedianFrameMs?: number;
-  /** The same pan at 100% zoom, where cards can be read (item 179); the figure above is zoomed to fit the whole board. */
+  /** The same pan at 100% zoom, where cards can be read (item 183); the figure above is zoomed to fit the whole board. */
   panReadingFrameMs?: number;
   /** Dragging a card with comments (item 165): how many comment arrows, frame time, the move's own work, and a plain card's frame time. */
   dragCommentArrows?: number;
