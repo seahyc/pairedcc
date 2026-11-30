@@ -118,6 +118,7 @@ const CHECKS = [
   { name: 'loop-name', file: 'verify-loop-name.ts', args: (d) => [d] },
   { name: 'ink-text', file: 'verify-ink-text.ts', args: (d) => [d] },
   { name: 'suggest-languages', file: 'verify-suggest-languages.ts', args: (d) => [d] },
+  { name: 'suggest-material', file: 'verify-suggest-material.ts', args: (d) => [d] },
   { name: 'loop-friction', file: 'verify-loop-friction.ts', args: (d) => [d] },
   { name: 'beside-own', file: 'verify-beside-own.ts', args: (d) => [d] },
   { name: 'resident-images', file: 'verify-resident-images.ts', args: (d) => [d] },
