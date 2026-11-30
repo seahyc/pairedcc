@@ -1,5 +1,5 @@
 // Rules for asks that need no editor, so they can be tested directly.
-import { SUGGESTIONS, hasAbstractEnding, thoughtLanguage } from "./thought-language";
+import { SHORT_CJK, SUGGESTIONS, hasAbstractEnding, materialLanguage, thoughtLanguage } from "./thought-language";
 
 /** Cut an answer that runs long: one step, never a wall of text. */
 export function capWords(text: string, max: number) {
@@ -105,7 +105,7 @@ export function suggestQuestion(selectedText: string) {
 
 export const starters = [SUGGESTIONS.en.missing, SUGGESTIONS.en.alternatives, SUGGESTIONS.en.holes];
 /** An imported record is an argument to judge, so its first starter asks exactly that. */
-export const recordStarters = ["Is this point valid?", "Is the defence enough?", "Poke holes in this"];
+export const recordStarters = [SUGGESTIONS.en.valid, SUGGESTIONS.en.defence, SUGGESTIONS.en.holes];
 
 /** A whole word in any script: no letter, mark or digit right before or after it. */
 const word = (alternatives: string) => new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])(?:${alternatives})(?![\\p{L}\\p{M}\\p{N}])`, "iu");
@@ -150,8 +150,8 @@ const PROPOSAL_CJK = /应该|應該|必须|必須|我们要|べき|しなけれ�
  * comes from; a reason, the strongest objection; a proposal, what would make it wrong; a short
  * abstract claim, a concrete example. Reasons and proposals are read in several languages, and a
  * short abstract claim by its abstract-noun endings in English and the Romance and Germanic
- * languages. The suggestion is written in the thought's own language (item 158), English when
- * that is unclear.
+ * languages, and by listed abstract nouns in Chinese and Japanese (item 181). The suggestion is
+ * written in the thought's own language (item 158), English when that is unclear.
  */
 export function textCue(text: string): string | undefined {
   const t = text.trim();
@@ -162,39 +162,61 @@ export function textCue(text: string): string | undefined {
   if (/\p{Nd}/u.test(t)) return say.number;
   if (REASON.test(t) || REASON_ELIDED.test(t) || REASON_CJK.test(t)) return say.reason;
   if (PROPOSAL.test(t) || PROPOSAL_CJK.test(t)) return say.proposal;
-  const words = t.split(/\s+/).length;
-  if (words <= 6 && (lang === "en" ? ABSTRACT.test(t) : hasAbstractEnding(t, lang))) return say.abstract;
+  // Chinese and Japanese are written without spaces: short is counted in characters (item 181).
+  const short = lang === "zh" || lang === "ja"
+    ? (t.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu) ?? []).length <= SHORT_CJK
+    : t.split(/\s+/).length <= 6;
+  if (short && (lang === "en" ? ABSTRACT.test(t) : hasAbstractEnding(t, lang))) return say.abstract;
   return undefined;
 }
 
 /**
  * Starters chosen from what is selected, so the person recognises a next step rather than
- * recalling one. Several objects invite comparison on stated dimensions, not a verdict. One
- * thought's starters are written in its own language (item 158); the rest are in English.
+ * recalling one. Several objects invite comparison on stated dimensions, not a verdict. They are
+ * written in the language of the material (items 158 and 180): one thought's own words, or for
+ * several objects, a frame, a chart, a dataset or a record, the text of all of them and of what
+ * they hold (`holds`: a frame's name and contents, a record's fields, a dataset's title, columns
+ * and values). English when that is unclear.
  */
-export function startersFor(selection: readonly { type: string; text: string }[], record = false): string[] {
-  if (record) return recordStarters;
-  if (selection.length > 1) return ["Compare these", "What dimensions do these differ on?", "What do they have in common?"];
+export function startersFor(selection: readonly { type: string; text: string; holds?: string }[], record = false): string[] {
   const [only] = selection;
+  // One thought is read as one text, as textCue reads it, so its cue and next steps agree.
+  const one = !record && selection.length === 1 && !only.holds && only.type !== "frame" && only.type !== "chart" && only.type !== "dataset";
+  const lang = one ? thoughtLanguage(only.text) : materialLanguage(selection.flatMap((s) => [s.text, s.holds ?? ""]));
+  const say = SUGGESTIONS[lang];
+  if (record) return [say.valid, say.defence, say.holes];
   if (!only) return starters;
+  if (selection.length > 1) return [say.compare, say.differ, say.common];
   // A frame is what the person put together, and its contents are sent with the ask (`inside`).
-  if (only.type === "frame") return ["What do these have in common?", "What is missing from this group?", "Which of these matters most?"];
+  if (only.type === "frame") return [say.groupCommon, say.groupMissing, say.list];
   // A chart's bars, filter and selection, and a dataset's columns and first rows, go with the ask.
-  if (only.type === "chart") return ["What does this show?", "What stands out here?", "What could explain this?"];
-  if (only.type === "dataset") return ["What is in this data?", "What would be worth charting?", "What looks odd here?"];
-  const lang = thoughtLanguage(only.text), say = SUGGESTIONS[lang];
+  if (only.type === "chart") return [say.shows, say.standsOut, say.explain];
+  if (only.type === "dataset") return [say.dataIn, say.dataChart, say.dataOdd];
   if (isQuestion(only.text)) return [say.answer, say.change, say.alternatives];
   // One thought: what its words invite comes first, then the usual next step.
   const cue = textCue(only.text);
   if (cue) return [cue, say.missing, say.alternatives];
-  return lang === "en" ? starters : [say.missing, say.alternatives, say.holes];
+  return [say.missing, say.alternatives, say.holes];
 }
 /** How long an agent that acted on the tab counts as still connected. */
 export const RECENT_MS = 10 * 60_000;
 
-/** What an ask shows under itself, for each state. */
-export function askStatusLine(
-  ask: { state: string; agent?: string; note?: string; error?: string; read?: string; askedAt: number; startedAt?: number; answeredAt?: number },
+type StatusAsk = { state: string; agent?: string; note?: string; error?: string; read?: string; askedAt: number; startedAt?: number; answeredAt?: number };
+type StatusOpts = Parameters<typeof statusLineOf>[1];
+
+/**
+ * What an ask shows under itself, for each state. `whole` marks a line that says what to do next
+ * (failed, nobody listening, and on paired.cc an account no agent listens for, whose lines are
+ * "waiting"): it is never cut to one line (item 173), and goes where it has room (item 172).
+ */
+export function askStatusLine(ask: StatusAsk, opts: StatusOpts) {
+  const line = statusLineOf(ask, opts);
+  const whole = line.tone === "failed" || line.tone === "nobody" || (opts.listeners === null && line.tone === "waiting");
+  return whole ? { ...line, whole: true as const } : line;
+}
+
+function statusLineOf(
+  ask: StatusAsk,
   opts: {
     listeners: string[] | null;
     hosted?: boolean;
@@ -385,6 +407,27 @@ export function slideRight(box: XYWH, others: readonly XYWH[], reach = 1600) {
     x = Math.max(x + 28, ...blocking.map((o) => o.x + o.w + 8 + 1));
   }
   return undefined;
+}
+
+/** Room a state line needs to show every line (up to four, with its button): page units. */
+export const STATUS_FULL = 84;
+/** Gap between a question and a state line placed beside it. */
+export const STATUS_SIDE_GAP = 14;
+
+/**
+ * Where a state line that is never cut short (failed, or nobody listening: it says what to do
+ * next) goes: under its question when there is room for every line, else beside the question when
+ * that side is clear, so it is never drawn over a card close under the question (item 172). With
+ * the side taken too, or off the screen, it stays under, as before.
+ */
+export function statusSpot(q: XYWH, others: readonly XYWH[], width: number, view?: XYWH): { side: "under" | "beside"; x: number; y: number } {
+  const under = { side: "under" as const, x: q.x, y: q.y + q.h };
+  if (statusRoom(q, others, width) >= STATUS_FULL) return under;
+  const box = { x: q.x + q.w + STATUS_SIDE_GAP, y: q.y, w: width, h: Math.max(STATUS_FULL, q.h) };
+  const hit = (o: XYWH) => o.x < box.x + box.w && o.x + o.w > box.x && o.y < box.y + box.h && o.y + o.h > box.y;
+  // Beside must be on screen too (a phone has no room right of the card): else under, as before.
+  const offScreen = view !== undefined && box.x + box.w > view.x + view.w;
+  return offScreen || others.some(hit) ? under : { side: "beside", x: box.x, y: box.y };
 }
 
 /**

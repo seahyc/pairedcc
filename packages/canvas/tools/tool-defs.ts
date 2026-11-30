@@ -94,7 +94,7 @@ export const toolDefs: ToolDef[] = [
     name: "canvas_overview",
     op: "overview",
     description:
-      "Start here on a large board. A compact, paginated listing of one level of the current page: ID, type, name, author, revision, rounded bounds, child count, the person's mark (picked/rejected), card style, settled, a chart's one-line summary and an 80-character text snippet, plus page list, counts by type and open-mark count, and clusters: piles of nearby objects the person put together at that level (ids and bounds), which often carry meaning frames do not. Pass parentId to list a frame's children. Then canvas_read with ids, or canvas_get, for detail.",
+      "Start here on a large board. A compact, paginated listing of one level of the current page: ID, type, name, author, revision, rounded bounds, child count, the person's mark (picked/rejected), card style, settled, a chart's one-line summary and an 80-character text snippet, plus page list, counts by type and open-mark count, and clusters: piles of nearby objects the person put together at that level (ids and bounds), which often carry meaning frames do not. Pass parentId to list a frame's children. Pass format: \"markdown\" for the same listing as compact text, one line per object and per cluster. Then canvas_read with ids, or canvas_get, for detail.",
     input: overviewInput.shape,
     output: "json",
   },
@@ -152,7 +152,7 @@ export const toolDefs: ToolDef[] = [
     name: "canvas_annotate",
     op: "annotate",
     description:
-      "Attach a note to a specific object with a connected arrow: your read-back, critique, questions or 'Done' report. It does not close the mark it answers: canvas_resolve that. Rendered as agent work (lavender, ✦) and attributed to you. Humans add pink handwritten feedback through the toolbar. Without x/y it goes under the object (side: beside puts it to the right instead, never past the next card along), or the nearest clear spot when that is taken, never covering anything, on a card as wide as the note needs. The result's `placed` says where the note went relative to the object (under, right of, above or left of). It never moves anything to make room: when the side you need is taken, move your own object clear first (never the person's), or update the note.",
+      "Attach a note to a specific object with a connected arrow: your read-back, critique, questions or 'Done' report. For a note on a group, target the group itself: its frame, or the pen loop that makes it (a canvas_overview cluster's `loop`). It does not close the mark it answers: canvas_resolve that. Rendered as agent work (lavender, ✦) and attributed to you. Humans add pink handwritten feedback through the toolbar. Without x/y it goes under the object (side: beside puts it to the right instead, never past the next card along), or the nearest clear spot when that is taken, never covering anything, on a card as wide as the note needs. The result's `placed` says where the note went relative to the object (under, right of, above or left of). It never moves anything to make room: when the side you need is taken, move your own object clear first (never the person's), or update the note.",
     // Authorship is never the caller's to set: the canvas attributes the note to the agent.
     input: annotationInput.omit({ author: true }).shape,
     output: "json",
@@ -177,7 +177,7 @@ export const toolDefs: ToolDef[] = [
     name: "canvas_reply",
     op: "reply",
     description:
-      "Answer a feedback item in place (use this instead of canvas_annotate for items in canvas_feedback; for an item with an `ask` field use canvas_answer instead): your note appears directly under the human's comment (or the picked/rejected object) and is listed as a reply in the queue. The item stays open until you or the human resolve it. The item must be on the open page.",
+      "Answer a feedback item in place (use this instead of canvas_annotate for items in canvas_feedback; for an item with an `ask` field use canvas_answer instead: a reply to an Ask not yet answered is refused, even when the person calls it a comment): your note appears directly under the human's comment (or the picked/rejected object) and is listed as a reply in the queue. The item stays open until you or the human resolve it. The item must be on the open page.",
     input: replyInput.shape,
     output: "json",
   },
@@ -277,7 +277,7 @@ export const toolDefs: ToolDef[] = [
     prototype: true,
     op: "dataset",
     description:
-      "PROTOTYPE. Place a dataset table: typed columns (text or number) and rows, with a source note. Pass synthetic: \"orders\" for built-in synthetic data. Use only synthetic or openly licensed data. canvas_read summarises datasets; canvas_get returns their rows. Runs only in a tab opened with ?prototype=data; other tabs refuse it and change nothing.",
+      "PROTOTYPE. Place a dataset table: typed columns (text or number) and rows, with a source note. Pass synthetic: \"orders\" for built-in synthetic data. Without x and y it is placed in the person's view, clear of everything; the result's placed says where. Use only synthetic or openly licensed data. canvas_read summarises datasets; canvas_get returns their rows. Runs only in a tab opened with ?prototype=data; other tabs refuse it and change nothing.",
     input: datasetInput.shape,
     output: "json",
   },
@@ -286,7 +286,7 @@ export const toolDefs: ToolDef[] = [
     prototype: true,
     op: "chart",
     description:
-      "PROTOTYPE. Place an interactive bar chart over a dataset: x category column, y numeric column, aggregate sum/mean/count, filter {column: [values]} and selected bar keys. The person filters and selects by clicking; canvas_read reports the chart's exact state, bars, selected bars and the rows behind them, and whether it is stale. Runs only in a tab opened with ?prototype=data; other tabs refuse it and change nothing.",
+      "PROTOTYPE. Place an interactive bar chart over a dataset: x category column, y numeric column, aggregate sum/mean/count, filter {column: [values]} and selected bar keys. Without x and y it goes beside its dataset, clear of everything. The person filters and selects by clicking; canvas_read reports the chart's exact state, bars, selected bars and the rows behind them, and whether it is stale. Runs only in a tab opened with ?prototype=data; other tabs refuse it and change nothing.",
     input: chartInput.shape,
     output: "json",
   },

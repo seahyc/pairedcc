@@ -387,7 +387,9 @@ function groupOf(editor: Editor, host: TLShape, skip: ReadonlySet<string>, keep:
   // A loop the person left out is not named (and, like the name, not counted as withheld).
   const loopShape = found.loop ? editor.getShape(found.loop as TLShapeId) : undefined;
   const loopShared = Boolean(loopShape && keepForAgent([loopShape], []).kept.length);
-  return { members, more: found.more, hasWords, ...(name ? { name } : {}), ...(loopShared ? { loop: found.loop } : {}) };
+  // Every object in the group, targets included, so a target can say it is in the card's group (item 175 (d)).
+  const all = new Set(around.members.map((m) => m.id));
+  return { members, more: found.more, hasWords, all, ...(name ? { name } : {}), ...(loopShared ? { loop: found.loop } : {}) };
 }
 
 /** Where a target sits relative to the ask's card, in words, when both are on the board and apart from each other. */
@@ -439,7 +441,7 @@ export function describeAsk(editor: Editor, shape: TLShape) {
   // repeated. Only what was sent: a frame past its twelve-object cap still gives the rest as the group.
   const group = editor.getShapePageBounds(shape)
     ? groupOf(editor, shape, new Set([...skip, ...frameObjects.map((s) => s.id)]), keep)
-    : { members: [], more: 0, hasWords: false, loop: undefined };
+    : { members: [], more: 0, hasWords: false, all: new Set<string>(), loop: undefined };
   // A card with no named group of its own around it still sits in its frame's: the one it is in, or
   // the one it was lifted out of so the frame would not cut it off (item 132). Named as O names a frame.
   // A pile with words names the group; otherwise the card's own frame does, and only then a placeholder.
@@ -462,7 +464,8 @@ export function describeAsk(editor: Editor, shape: TLShape) {
     ...(ask.error ? { error: ask.error } : {}),
     pageId: page?.id,
     pageName: page?.name,
-    targets: givenTargets,
+    // A target in the card's own group (inside the loop, when the group is a loop) says so (item 175 (d)).
+    targets: givenTargets.map((t) => (t.id !== shape.id && group.all.has(t.id) ? { ...t, inGroup: true as const } : t)),
     history: mergeHistory(targets.flatMap((t) => thread(editor, t, keep)), targets.map((t) => t.id)),
     ...(frame
       ? {
