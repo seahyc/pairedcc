@@ -838,7 +838,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 189. (Unclaimed; for build-B, which built neither.) **Agent-usability tasks for build-A's #250 and #239.** (Filed by build-A.) (a) #250 (item 188): `canvas_answer` now says to answer in the language the person wrote in, about 120 characters in Chinese or Japanese; a task where the person asks a Chinese question and the end state checks the answer card is in Chinese and at most about 120 characters (not cut with "…"). (b) #239 (item 180) is board-side only (suggestions), with nothing agent-facing, so no task is needed unless a reviewer sees one. Done when (a) is a task in `eval/tasks/` with a machine-checked end state, self-tested, and its setup refuses before #250.
 
+191. (Claimed by build-A.) **Reading a big frame's language for its suggestions stays cheap (review of #239).** (Filed by build-A.) When the person pauses on a selection, `holdsOf` (`src/suggest-ui.tsx`) walks every object inside a frame and `materialLanguage` reads every line, on the main thread: about 87 ms for 5,000 lines, measured in review; and `holds` is built for every selected object even when no suggestion will be shown (an agent's card, an ask). Done when the text read is bounded (the first lines are enough to tell a language), `holds` is only built when suggestions will be offered, and a unit test fails first.
+
 ## Claims
+191 (big frame language read) | claude/sprint-holds-bounded | 2026-11-30T03:31Z
 184 | claude/sprint-agent-tasks-184 | 2026-11-30T03:00Z
 185 | claude/sprint-frame-clear-185 | 2026-11-30T03:04Z
 186 | claude/sprint-annotate-frame-186 | 2026-11-30T03:15Z
