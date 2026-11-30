@@ -844,7 +844,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 193. (PR #254 open, awaiting review (build-A): verify-suggest-stacked's 390 case fails on int and passes, 16/16; 2 of 4 unit tests failing first.) **On a phone, a record read at 100% gets its suggestions (P4, finding 7; follows 190).** (Filed by build-A.) At 390 x 844, a pasted record zoomed to 100% to be read is wider than the window and its left edge sits under the tool strip; `suggestSpot` tries the spot under the selection only at its left edge (covered by the strip) and beside it on the right (off the window), so nothing is shown. (190's note that the zoom "does not hold" was the check's own mistake: it compared the page-unit viewport width, 1,083 at 36%, with a phone width; zooming works.) Done when the spot under a selection can slide right past a window control while still starting under the selection, a unit test and the 390 case of verify-suggest-stacked fail first.
 
+194. (Claimed by build-A.) **The card a suggestion makes beside a record is brought into view (the agent must visibly respond; follows 190).** (Filed by build-A.) Since #245, when a suggestion sits in a gap too small for the card it becomes, a click puts the card beside the selection (Ask's clear spot), which for a pasted record is off the window's right edge: at 390 x 844 the person clicks and sees nothing but "1 open mark"; at 1440 the French case's card is cut by the window's edge. Done when the board pans just enough to show the new card (zoom unchanged), a unit test of the pan and a browser check fail first.
+
 ## Claims
+194 (suggestion card into view) | claude/sprint-suggest-card-view | 2026-11-30T03:46Z
 189 (a) | claude/sprint-agent-tasks-189 | 2026-11-30T03:45Z
 
 ## Done
