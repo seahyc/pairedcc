@@ -1,8 +1,11 @@
-// Browser check for item 185: a record in the middle of a stack of pasted records gets its
+// Browser check for item 190 (filed as 185): a record in the middle of a stack of pasted records gets its
 // suggestions (P4, finding 7). On a fresh profile the person pastes a three-row review as record
 // cards and selects the first record, which has the next record close under it: at 1440 x 900 in
 // French, German and English, the record's starters are shown in its language, covering no object
-// (French and German starters are wider than the gap to the window's right edge, item 180); clicking it writes the person's card, sent as an ask, on top of nothing. No page errors.
+// (French and German starters are wider than the gap to the window's right edge, item 180); and at
+// 390 x 844 zoomed to 100% to read it, where the record is wider than the window and its left edge
+// sits under the tool strip (item 193). Clicking a suggestion writes the person's card, sent as an
+// ask, on top of nothing and in the window (item 194). No page errors.
 // Starts a dev server with an empty board store for each case (port 5249):
 //   node --import tsx tools/verify-suggest-stacked.ts [screenshot dir]
 import { mkdirSync } from "node:fs";
@@ -36,7 +39,7 @@ const REVIEWS = {
 
 const browser = await launch();
 try {
-  for (const [lang, viewport] of [["fr", { width: 1440, height: 900 }], ["de", { width: 1440, height: 900 }], ["en", { width: 1440, height: 900 }]] as const) {
+  for (const [lang, viewport] of [["fr", { width: 1440, height: 900 }], ["de", { width: 1440, height: 900 }], ["en", { width: 1440, height: 900 }], ["en", { width: 390, height: 844 }]] as const) {
     const label = `${lang} at ${viewport.width}`;
     const server = await startServer(5249, true);
     const base = server.base;
@@ -51,7 +54,8 @@ try {
     await page.mouse.click(viewport.width / 2, viewport.height - 200);
     await page.evaluate(async (text: string) => navigator.clipboard.writeText(text), REVIEWS[lang].join("\n"));
     await page.keyboard.press("ControlOrMeta+v");
-    await page.waitForTimeout(1500);
+    // Let the paste's own camera move finish before the person moves the view.
+    await page.waitForTimeout(3000);
     const record: string | undefined = await page.evaluate(() => {
       const ed = (window as any).__pairedEditor;
       const recs = ed.getCurrentPageShapes().filter((s: any) => s.meta.source?.kind === "record");
@@ -61,7 +65,11 @@ try {
     if (!record) { check(`${label}: the pasted review became records`, false); continue; }
     await page.evaluate((id: string) => {
       const ed = (window as any).__pairedEditor, b = ed.getShapePageBounds(id), v = ed.getViewportPageBounds();
-      ed.centerOnPoint({ x: b.x + b.w / 2, y: b.y + v.h / 2 - 120 }, { animation: { duration: 0 } });
+      // On a phone the person zooms in to read the record, which is then wider than the window.
+      const phone = window.innerWidth < 600;
+      if (phone) ed.setCamera({ ...ed.getCamera(), z: 1 });
+      const v2 = ed.getViewportPageBounds();
+      ed.centerOnPoint({ x: phone ? b.x + v2.w / 2 - 20 : b.x + b.w / 2, y: b.y + v2.h / 2 - 120 }, { animation: { duration: 0 } });
       (window as any).paired.select([]);
     }, record);
     await page.waitForTimeout(300);
@@ -98,9 +106,12 @@ try {
           const b = ed.getShapePageBounds(s);
           return b.x < a.maxX && a.x < b.maxX && b.y < a.maxY && a.y < b.maxY;
         }).map((s: any) => s.id);
-        return { author: ask.meta.author, state: ask.meta.ask.state, under };
+        const tl = ed.pageToScreen({ x: a.x, y: a.y }), br = ed.pageToScreen({ x: a.maxX, y: a.maxY });
+        const inWindow = tl.x >= 0 && tl.y >= 0 && br.x <= window.innerWidth && br.y <= window.innerHeight;
+        return { author: ask.meta.author, state: ask.meta.ask.state, under, inWindow };
       }, record);
       await page.screenshot({ path: `${out}/stacked-${lang}-${viewport.width}-chosen.png` });
+      check(`${label}: the card it makes is in the window (item 194)`, made?.inWindow === true, made?.inWindow);
       check(`${label}: clicking it writes the person's card, sent as an ask, on top of nothing`, made?.author === "Human" && made.state === "waiting" && made.under.length === 0, made);
     }
     check(`${label}: no page errors`, errors.length === 0, errors);

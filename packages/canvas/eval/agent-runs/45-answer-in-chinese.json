@@ -1,0 +1,13 @@
+{
+  "recordedAt": "2026-11-30T10:43:55.465Z",
+  "agent": "fresh general-purpose subagent given only AGENT_API.md and eval/mcp-call.ts (focused attempt, item 189 a)",
+  "results": [
+    {
+      "task": "45-answer-in-chinese",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 65
+    }
+  ]
+}
