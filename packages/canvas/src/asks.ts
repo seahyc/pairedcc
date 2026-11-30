@@ -387,7 +387,7 @@ function groupOf(editor: Editor, host: TLShape, skip: ReadonlySet<string>, keep:
   // A loop the person left out is not named (and, like the name, not counted as withheld).
   const loopShape = found.loop ? editor.getShape(found.loop as TLShapeId) : undefined;
   const loopShared = Boolean(loopShape && keepForAgent([loopShape], []).kept.length);
-  return { members, more: found.more, hasWords, ...(name ? { name } : {}), ...(loopShared ? { loop: found.loop } : {}) };
+  return { members, more: found.more, hasWords, ...(name ? { name } : {}), ...(loopShared ? { loop: found.loop } : {}), ...(found.nearest ? { nearest: true as const } : {}) };
 }
 
 /** Where a target sits relative to the ask's card, in words, when both are on the board and apart from each other. */
@@ -473,6 +473,8 @@ export function describeAsk(editor: Editor, shape: TLShape) {
         }
       : {}),
     ...(group.members.length ? { cluster: group.members.map((m) => ({ ...m, ...otherQuestion(m.id) })), ...(group.more ? { clusterMore: group.more } : {}) } : {}),
+    // The card stands on its own, a little under or right of the group it comes after (item 187 b).
+    ...(group.members.length && "nearest" in group && group.nearest ? { clusterNearest: true as const } : {}),
     // The loop the person drew round the card and its group: "these" means what it holds.
     ...(group.loop ? { loop: group.loop } : {}),
     // What the group the card sits in is called, even when everything in it is already a target.

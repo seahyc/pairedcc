@@ -37,6 +37,8 @@ export type AskForPrompt = {
   /** The rest of the group the card sits in, each with where it sits relative to the card. */
   cluster?: (Given & { relation: string })[];
   clusterMore?: number;
+  /** The card stands on its own: `cluster` is the group just above it or left of it (item 187 b). */
+  clusterNearest?: boolean;
   /** The loop the person drew round the card and its group, when a loop made the group. */
   loop?: string;
 };
@@ -98,7 +100,7 @@ export function buildPrompt(ask: AskForPrompt, attached: readonly (string | read
   }
   if (ask.cluster?.length) {
     const reads = ask.group ? `; the group reads as "${ask.group}"` : "";
-    lines.push("", ask.loop ? `Inside the loop the person drew round what they wrote (they circled these together${reads}):` : `In the same group as what the person wrote (they put these together${reads}):`);
+    lines.push("", ask.loop ? `Inside the loop the person drew round what they wrote (they circled these together${reads}):` : ask.clusterNearest ? `What the person wrote stands on its own just after this group, so it is about it${reads}:` : `In the same group as what the person wrote (they put these together${reads}):`);
     for (const o of ask.cluster) lines.push(`- ${o.type} by ${who(o.author)}${judged(o.mark)}${reviewed(o)}, ${o.relation === "overlapping" ? "overlapping it" : `${o.relation} it`}${otherQuestion(o)}: """${o.text}"""${pic(o)}`);
     if (ask.clusterMore) lines.push(`- and ${ask.clusterMore} more in the group, not shown`);
   }
