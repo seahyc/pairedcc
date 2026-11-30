@@ -37,3 +37,19 @@ describe("Check me on a phone", () => {
     expect(checkLayout(target, [], 120).w).toBeGreaterThanOrEqual(220);
   });
 });
+
+import { revealPan } from "../src/learning/check";
+
+describe("bringing the answer into view once the check is answered", () => {
+  const view = { x: 0, y: 0, w: 286, h: 470 };
+  it("does nothing when it is already in view", () => {
+    expect(revealPan(view, { x: 10, y: 10, w: 200, h: 100 })).toEqual({ dx: 0, dy: 0 });
+  });
+  it("moves just enough to show an answer off to the right or below", () => {
+    expect(revealPan(view, { x: 420, y: 100, w: 286, h: 128 })).toEqual({ dx: 420, dy: 0 });
+    expect(revealPan(view, { x: 10, y: 500, w: 200, h: 100 })).toEqual({ dx: 0, dy: 130 });
+  });
+  it("shows the top-left first when the answer is bigger than the view", () => {
+    expect(revealPan(view, { x: 50, y: 60, w: 900, h: 900 })).toEqual({ dx: 50, dy: 60 });
+  });
+});

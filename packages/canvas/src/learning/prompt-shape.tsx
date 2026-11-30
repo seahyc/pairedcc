@@ -17,6 +17,7 @@ import {
 import { revision } from "../operations";
 import { authorOf } from "../scratchbook";
 import { nextRecall, recallOf, snoozeRecall } from "./recall";
+import { revealPan } from "./check";
 import { commitResponse, hiddenBy, hideRefusal, learnInput, modeCopy, skipPrompt, type PromptProps, type PromptStatus } from "./model";
 
 // PROTOTYPE learning prompt card. Objects with meta.revealAfter = <prompt id> stay
@@ -50,7 +51,27 @@ export function waitingOn(editor: Editor, promptId: string) {
   return editor.getCurrentPageShapes().filter((s) => s.meta.revealAfter === promptId);
 }
 
+/**
+ * What a check put away comes back where the person can see it, to compare (item 198): on a phone
+ * an answer can sit beside its question, past the window's edge. The view pans just enough, clear
+ * of the canvas chrome, never zooming.
+ */
+function bringIntoView(editor: Editor, ids: readonly TLShapeId[]) {
+  const boxes = ids.flatMap((id) => editor.getShapePageBounds(id) ?? []);
+  if (!boxes.length) return;
+  const x = Math.min(...boxes.map((b) => b.x)), y = Math.min(...boxes.map((b) => b.y));
+  const box = { x, y, w: Math.max(...boxes.map((b) => b.maxX)) - x, h: Math.max(...boxes.map((b) => b.maxY)) - y };
+  const screen = editor.getViewportScreenBounds();
+  const from = editor.screenToPage({ x: screen.x + 80, y: screen.y + 104 }), to = editor.screenToPage({ x: screen.x + screen.w - 24, y: screen.y + screen.h - 90 });
+  const { dx, dy } = revealPan({ x: from.x, y: from.y, w: to.x - from.x, h: to.y - from.y }, box);
+  if (!dx && !dy) return;
+  const camera = editor.getCamera();
+  editor.setCamera({ x: camera.x - dx, y: camera.y - dy, z: camera.z }, { animation: { duration: 160 } });
+}
+
 function answer(editor: Editor, shape: PromptShape, next: PromptProps) {
+  // What this check put away, to bring into view once it is shown again.
+  const revealed = typeof shape.meta.check === "string" ? waitingOn(editor, shape.id).map((s) => s.id) : [];
   editor.markHistoryStoppingPoint(next.status === "skipped" ? "skip prompt" : "commit prompt");
   editor.run(() => {
     editor.updateShape<PromptShape>({ id: shape.id, type: "prompt", props: next, meta: { ...shape.meta, answeredBy: "Human" } });
@@ -65,6 +86,7 @@ function answer(editor: Editor, shape: PromptShape, next: PromptProps) {
     else delete meta.recall;
     editor.store.update(card.id, (record) => ({ ...record, meta }));
   });
+  bringIntoView(editor, revealed);
 }
 
 const checkCopy = { label: "Check me · explain it first", field: "From memory, in your own words", commit: "Show me the answer", committed: "You said" };

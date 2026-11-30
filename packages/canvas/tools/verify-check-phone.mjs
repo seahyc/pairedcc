@@ -104,8 +104,19 @@ const covers = (p, id) => p.evaluate((id) => {
   const answered = await command('answer', { id: ask.id, text: 'Some will: a three-person team pays for three seats where a flat plan costs less. A two-seat floor keeps it cheap.' });
   const answerId = answered.answers[0].id;
   await p.waitForTimeout(500);
-  if (guess) await p.click(`[data-prompt="${guess}"] .learn-skip`);
-  await p.waitForTimeout(500);
+  // The person commits a guess: the answer is shown, and brought into the window to compare.
+  if (guess) {
+    await p.fill(`[data-prompt="${guess}"] textarea`, 'Probably yes for teams of two or three');
+    await p.click(`[data-prompt="${guess}"] .learn-commit`);
+  }
+  await p.waitForTimeout(700);
+  const shownAt = await p.evaluate((id) => {
+    const e = window.__pairedEditor, b = e.getShapePageBounds(id), a = e.pageToViewport({ x: b.x, y: b.y }), z = e.pageToViewport({ x: b.maxX, y: b.maxY });
+    const top = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0;
+    return { left: Math.round(a.x), right: Math.round(z.x), top: Math.round(a.y), bottom: Math.round(z.y), w: innerWidth, h: innerHeight, bar: Math.round(top), hidden: e.isShapeHidden(id) };
+  }, answerId);
+  check('after the guess, the answer is shown wholly in the window', !shownAt.hidden && shownAt.left >= 0 && shownAt.right <= shownAt.w && shownAt.top >= shownAt.bar && shownAt.bottom <= shownAt.h - 56, JSON.stringify(shownAt));
+  await p.screenshot({ path: `${out}/check-phone-compare.png` });
   await select(p, answerId);
   check('the answer offers Check me on the bar', await tapBar(p, 'Check me'));
   await p.waitForTimeout(800);

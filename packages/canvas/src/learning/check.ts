@@ -99,6 +99,16 @@ export function checkLayout(target: Box, others: readonly Box[], room = Infinity
   return { ...spot, w, h };
 }
 
+/**
+ * How far to move the view (page units) so `box` is in `view`: just enough, never zooming; a box
+ * bigger than the view shows its top-left first. Used to bring an answer into view when a check
+ * is answered and it comes back (item 198): on a phone it may sit beside, past the window's edge.
+ */
+export function revealPan(view: Box, box: Box) {
+  const axis = (v: number, vw: number, b: number, bw: number) => (bw > vw || b < v ? b - v : b + bw > v + vw ? b + bw - (v + vw) : 0);
+  return { dx: axis(view.x, view.w, box.x, box.w), dy: axis(view.y, view.h, box.y, box.h) };
+}
+
 /** Where the prompt goes on a window with room for it beside what it checks (see checkLayout). */
 export function checkPlacement(answer: Box, others: readonly Box[]) {
   const { x, y } = checkLayout(answer, others);
