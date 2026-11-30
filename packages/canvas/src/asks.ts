@@ -13,6 +13,7 @@ import { isLeftOut, isPinned, keepForAgent, pinnedFor } from "./leave-out";
 import { followers } from "./follow";
 import { hiddenFromAgents } from "./fold";
 import { reviewDate } from "./learning/recall";
+import { holdingPrompt } from "./learning/check";
 import { unclipFromFrame } from "./frame-edge";
 import { clusterAround, relation } from "./arrangement";
 import { arrangementLine, checkArrangement } from "./regroup";
@@ -599,6 +600,13 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
   };
   // One answer's cards share its time, so a later answer is never counted with an earlier one.
   const answeredAt = Date.now();
+  // The person is guessing first (Check me on their question, item 197): the answer is held behind
+  // their prompt until they commit or skip. A clarifying question is never held.
+  const held = holdingPrompt(
+    [...editor.getPageShapeIds(pageId)].flatMap((id) => editor.getShape(id) ?? []).map((s) => ({ id: s.id, type: s.type, status: (s.props as { status?: unknown }).status, meta: s.meta })),
+    shape.id,
+    { clarifying: Boolean(input.question) },
+  );
   const ids = place(() => {
     // Rows stack under the measured height of the row above (a card sizes to its text when made).
     let rowY = spot.y, rowBottom = spot.y, row = 0;
@@ -625,6 +633,7 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
         targetId: shape.id,
         replyTo: shape.id,
         answeredAt,
+        ...(held ? { revealAfter: held } : {}),
         ...(input.alternatives ? { option: "ABCD"[i] } : {}),
         ...(input.alternatives && input.dimensions ? { dimensions: input.dimensions } : {}),
         ...(input.arrangements ? { arrangement: { by: actor, groups: input.arrangements[i] } } : {}),
@@ -676,7 +685,8 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
   // read from where the card starts across, not from the larger gap.
   const first = ids.length ? editor.getShapePageBounds(ids[0] as TLShapeId) : undefined, askBox = editor.getShapePageBounds(after);
   const placed = first && askBox ? (first.x >= askBox.maxX ? "right of" : "under") : undefined;
-  return { ask: describeAsk(editor, after), answers: ids.map((id) => describeObject(editor, id, true)), ...(placed ? { placed } : {}), ...(queue ? { queue } : {}) };
+  const heldFor = held ? { held: "The person is writing what they expect first; your answer stays hidden from them until they commit their guess or skip. Nothing to do: do not answer again." } : {};
+  return { ask: describeAsk(editor, after), answers: ids.map((id) => describeObject(editor, id, true)), ...(placed ? { placed } : {}), ...(queue ? { queue } : {}), ...heldFor };
 }
 
 /**

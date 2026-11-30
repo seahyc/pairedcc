@@ -224,11 +224,16 @@ function statusLineOf(
     given: string;
     /** The last agent that acted on this tab (any operation), if any. */
     recent?: { actor: string; at: number } | null;
+    /** The answer is held behind the person's guess (Check me before it came, item 197). */
+    held?: boolean;
   },
 ) {
   const secs = (from: number, to: number) => `${Math.max(1, Math.round((to - from) / 1000))}s`;
   if (ask.state === "answered")
-    return { tone: "done", text: `${ask.agent ?? "Agent"} answered in ${secs(ask.askedAt, ask.answeredAt ?? opts.now)}${opts.given ? ` · also read ${opts.given}` : ""}` };
+    return {
+      tone: "done",
+      text: `${ask.agent ?? "Agent"} answered in ${secs(ask.askedAt, ask.answeredAt ?? opts.now)}${opts.held ? " · held until you commit your guess or skip" : opts.given ? ` · also read ${opts.given}` : ""}`,
+    };
   if (ask.state === "failed") return { tone: "failed", text: `No answer: ${ask.error ?? "something went wrong"}`, retry: true };
   if (ask.state === "working") {
     // An agent that says nothing for two minutes has stopped; offer the way out.

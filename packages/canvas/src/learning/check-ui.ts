@@ -5,7 +5,8 @@ import { CHECK_SIZE, checkPlacement, checkQuestion, checkTarget } from "./check"
 import { createPrompt, type PromptShape } from "./prompt-shape";
 
 // Check me on the board: put an agent's answer away behind a prompt that asks the person to
-// explain it from memory; the answer comes back beside what they wrote. One undo step.
+// explain it from memory; the answer comes back beside what they wrote. On their own question
+// before its answer comes, a guess first: the answer is held when it lands. One undo step.
 
 const textOf = (s: TLShape) => ("richText" in s.props ? richTextPlain(s.props.richText).trim() : "");
 
@@ -43,7 +44,7 @@ export function checkable(editor: Editor) {
 /** Start a check on the selected answer. Returns the prompt's id, or a reason it cannot. */
 export function checkMe(editor: Editor): { ok: true; id: TLShapeId } | { ok: false; reason: string } {
   const target = checkable(editor);
-  if (!target) return { ok: false, reason: "Check me works on one of your agent's answers, or on a thought you settled." };
+  if (!target) return { ok: false, reason: "Check me works on one of your agent's answers, on a thought you settled, or on your question before its answer comes." };
   const box = editor.getShapePageBounds(target.shape);
   if (!box) return { ok: false, reason: "That answer is not on the board." };
   const others = editor
@@ -52,12 +53,16 @@ export function checkMe(editor: Editor): { ok: true; id: TLShapeId } | { ok: fal
     .flatMap((s) => editor.getShapePageBounds(s) ?? []);
   const spot = checkPlacement(box, others);
   const settled = "settled" in target && target.settled === true;
+  // The person's question before its answer has come: a guess first. Nothing is hidden now; the
+  // answer is held behind the prompt when it lands (answerAsk, holdingPrompt) until they commit or skip.
+  const predict = "predict" in target && target.predict === true;
   // An agent's answer is put away behind the prompt; the person's own settled thought is never
   // hidden from them, only covered on the board while the prompt is open (the cover is drawn from the
   // prompt, so their card itself is not changed).
-  const made = createPrompt(editor, { mode: "generate", question: checkQuestion(target.question, settled), x: spot.x, y: spot.y, width: CHECK_SIZE.w, hideIds: settled ? [] : [target.shape.id] }, "Human", {
-    name: "Check me",
+  const made = createPrompt(editor, { mode: predict ? "predict" : "generate", question: checkQuestion(target.question, settled, predict), x: spot.x, y: spot.y, width: CHECK_SIZE.w, hideIds: settled || predict ? [] : [target.shape.id] }, "Human", {
+    name: predict ? "Check me · guess first" : "Check me",
     check: target.shape.id,
+    ...(predict ? { predict: true } : {}),
   }, CHECK_SIZE.h);
 
   // Nothing selected: the bar would only sit on the prompt; the cursor goes in its box instead.

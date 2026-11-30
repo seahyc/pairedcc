@@ -69,6 +69,7 @@ const CHECKS = [
   { name: 'answer-show', file: 'verify-answer-show.mjs', args: (d) => [d] },
   { name: 'retry-key', file: 'verify-retry-key.mjs', args: (d) => [d] },
   { name: 'check-me', file: 'verify-check-me.mjs', args: (d) => [d] },
+  { name: 'predict-check', file: 'verify-predict-check.mjs', args: (d) => [d] },
   { name: 'p4-suggest', file: 'verify-p4-suggest.mjs', args: (d) => [d] },
   { name: 'suggest-phone', file: 'verify-suggest-phone.mjs', args: (d) => [d] },
   { name: 'suggest-cues', file: 'verify-suggest-cues.mjs', args: (d) => [d] },
