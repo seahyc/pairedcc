@@ -176,9 +176,12 @@ export function textCue(text: string): string | undefined {
  * and values). English when that is unclear.
  */
 export function startersFor(selection: readonly { type: string; text: string; holds?: string }[], record = false): string[] {
-  const lang = materialLanguage(selection.flatMap((s) => [s.text, s.holds ?? ""])), say = SUGGESTIONS[lang];
-  if (record) return [say.valid, say.defence, say.holes];
   const [only] = selection;
+  // One thought is read as one text, as textCue reads it, so its cue and next steps agree.
+  const one = !record && selection.length === 1 && !only.holds && only.type !== "frame" && only.type !== "chart" && only.type !== "dataset";
+  const lang = one ? thoughtLanguage(only.text) : materialLanguage(selection.flatMap((s) => [s.text, s.holds ?? ""]));
+  const say = SUGGESTIONS[lang];
+  if (record) return [say.valid, say.defence, say.holes];
   if (!only) return starters;
   if (selection.length > 1) return [say.compare, say.differ, say.common];
   // A frame is what the person put together, and its contents are sent with the ask (`inside`).

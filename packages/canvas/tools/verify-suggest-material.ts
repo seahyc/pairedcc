@@ -3,7 +3,8 @@
 // at 1440 x 900 the person has a frame named "Precios" holding two Spanish cards; selecting the
 // frame and pausing writes its two suggestions in Spanish. Two German cards selected together get
 // German ones; an English frame still gets English ones. Clicking the Spanish frame's first
-// suggestion writes exactly that question as the person's card, sent as an ask. No page errors.
+// suggestion writes exactly that question as the person's card, sent as an ask. A pasted French
+// review's last record gets the record starters in French. No page errors.
 // Starts its own dev server (port 5243) unless PAIRED_URL is set:
 //   node --import tsx tools/verify-suggest-material.ts [screenshot dir]
 import { mkdirSync } from "node:fs";
@@ -17,7 +18,8 @@ const results: boolean[] = [];
 const check = (name: string, ok: boolean, detail: unknown = "") => { results.push(ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail === "" ? "" : "  — " + JSON.stringify(detail)}`); };
 const browser = await launch();
 try {
-  const { page, errors } = await openCanvas(browser, base);
+  const { page, errors, context } = await openCanvas(browser, base);
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.waitForFunction(() => (window as any).paired?.read().objects.length >= 3, null, { timeout: 30000 });
   await page.waitForTimeout(1500);
 
@@ -71,6 +73,35 @@ try {
   }, frameEs);
   check("clicking it writes that Spanish question as the person's card, sent as an ask", made?.text === "¿Qué tienen en común?" && made.author === "Human" && made.state === "waiting", made);
   await page.screenshot({ path: `${out}/frame-spanish-chosen.png` });
+
+  // A French review pasted as a table: each row becomes a record to judge.
+  const review = [
+    "N°\tSujet\tCe qu'un lecteur sceptique objecterait\tCe que le dossier répond déjà\tGravité",
+    "1\tCoûts\tLe budget ne tient pas compte de la hausse du prix du carburant\tNous avons prévu une réserve de dix pour cent pour les imprévus\tÉlevée",
+    "2\tCalendrier\tLe délai de livraison des navires est trop optimiste pour une première saison\tLe chantier a confirmé la date par écrit et nous avons une option de location\tMoyenne",
+    "3\tDemande\tRien ne prouve que les habitants prendront le bateau plutôt que la voiture\tUne enquête auprès de quatre cents habitants montre un intérêt fort\tÉlevée",
+  ].join("\n");
+  await page.evaluate(() => (window as any).paired.select([]));
+  await page.mouse.click(1000, 700);
+  await page.evaluate(async (text: string) => navigator.clipboard.writeText(text), review);
+  await page.keyboard.press("ControlOrMeta+v");
+  await page.waitForTimeout(1500);
+  const record: string | undefined = await page.evaluate(() => {
+    const ed = (window as any).__pairedEditor;
+    const recs = ed.getCurrentPageShapes().filter((s: any) => s.meta.source?.kind === "record");
+    recs.sort((a: any, b: any) => ed.getShapePageBounds(a).y - ed.getShapePageBounds(b).y);
+    return recs.at(-1)?.id;
+  });
+  check("the pasted French review became records", Boolean(record), record ?? "none");
+  if (record) {
+    await page.evaluate((id: string) => {
+      const ed = (window as any).__pairedEditor, b = ed.getShapePageBounds(id);
+      ed.centerOnPoint({ x: b.x + b.w / 2, y: b.y + b.h / 2 + 150 }, { animation: { duration: 0 } });
+    }, record);
+    const fr = await suggestedFor([record]);
+    await page.screenshot({ path: `${out}/record-french.png` });
+    check("a French record gets the record starters in French", fr[0] === "Ce point est-il valable\u00a0?" && fr[1] === "La défense suffit-elle\u00a0?", fr);
+  }
   check("no page errors", errors.length === 0, errors);
 } finally {
   await browser.close();

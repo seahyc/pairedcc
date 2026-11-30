@@ -4,11 +4,10 @@ import { askOf, createAsk, writtenByPerson } from "./asks";
 import { sendAsk } from "./ask-ui";
 import { recordOf, selectedRecords } from "./import-board";
 import type { ChartShape, DatasetShape } from "./data/shapes";
-import type { Dataset } from "./data/model";
 import { HUMAN_CARD_W } from "./agent-operations";
 import { richTextPlain } from "./operations";
 import { textLines } from "./text-lines";
-import { SUGGEST_FONT, SUGGEST_LINE, SUGGEST_LINE_TOUCH, SUGGEST_PAUSE_MS, selectionKey, suggestScale, suggestSize, suggestSpot, suggestionsFor, type Rect, type Selected } from "./suggest";
+import { datasetWords, SUGGEST_FONT, SUGGEST_LINE, SUGGEST_LINE_TOUCH, SUGGEST_PAUSE_MS, selectionKey, suggestScale, suggestSize, suggestSpot, suggestionsFor, type Rect, type Selected } from "./suggest";
 import { TOUCH } from "./keys";
 import { windowControls } from "./window-controls";
 
@@ -20,13 +19,6 @@ const CARD_ROOM = { w: HUMAN_CARD_W, h: 72 };
 const TAP_SLOP = 10;
 /** An ask's state line is drawn under it; it counts as part of the ask. */
 const STATUS_ROOM = 36;
-
-/** A dataset's own words: its title, column names and the text in its first rows. */
-function datasetWords(data: Dataset | undefined, firstRows = 20): string[] {
-  if (!data) return [];
-  const words = data.rows.slice(0, firstRows).flatMap((r) => data.columns.flatMap((c) => (typeof r[c.name] === "string" ? [String(r[c.name])] : [])));
-  return [data.title, ...data.columns.map((c) => c.name), ...words];
-}
 
 /**
  * The words of what a selected object holds, so its suggestions can be written in their language
@@ -44,7 +36,7 @@ function holdsOf(editor: Editor, s: TLShape): string {
   const inside = editor.getSortedChildIdsForParent(record.id).flatMap(function walk(id): string[] {
     const child = editor.getShape(id);
     if (!child) return [];
-    const own = "richText" in child.props ? [textLines(child.props.richText).trim()] : [];
+    const own = "richText" in child.props ? [textLines(child.props.richText).trim()] : child.type === "frame" && "name" in child.props ? [String(child.props.name ?? "")] : [];
     return [...own, ...editor.getSortedChildIdsForParent(id).flatMap(walk)];
   });
   const self = record === s ? [] : ["richText" in record.props ? textLines(record.props.richText).trim() : ""];

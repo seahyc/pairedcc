@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { recordStarters, startersFor } from "../src/ask-rules";
-import { suggestionsFor } from "../src/suggest";
+import { datasetWords, suggestionsFor } from "../src/suggest";
 import { SUGGESTIONS, materialLanguage } from "../src/thought-language";
 
 // Item 180: suggestions on several objects, a frame, a chart, a dataset or an imported record are
@@ -98,3 +98,32 @@ describe("every language has every starter", () => {
 function fr(q: string) {
   return `${q}${nb}?`;
 }
+
+describe("review fixes", () => {
+  it("one card of several lines keeps its cue and next steps in one language", () => {
+    const text = "Deberíamos bajar el precio porque nadie la paga y todos se van\ncheck with team today";
+    const out = startersFor([card(text)]);
+    expect(out).toEqual(["¿Cuál de estos importa más?", "¿Qué falta?", "Dame alternativas"]);
+  });
+
+  it("an English dataset of Spanish place names stays English: short values are names, not words", () => {
+    const data = {
+      title: "Office sales",
+      columns: [{ name: "city" }, { name: "country" }, { name: "revenue" }],
+      rows: [{ city: "Asunción", country: "Paraguay", revenue: 4 }, { city: "Logroño", country: "Spain", revenue: 3 }, { city: "Austin", country: "USA", revenue: 9 }],
+    };
+    const holds = datasetWords(data).join("\n");
+    expect(holds).not.toContain("Asunción");
+    expect(startersFor([{ type: "dataset", text: "", holds }])[0]).toBe("What is in this data?");
+    expect(startersFor([{ type: "chart", text: "", holds }])[0]).toBe("What does this show?");
+  });
+
+  it("a dataset's prose values still count", () => {
+    const data = {
+      title: "Comentarios",
+      columns: [{ name: "comentario" }],
+      rows: [{ comentario: "los clientes del norte compran más que los del sur" }, { comentario: "el precio nos parece demasiado alto para el equipo" }],
+    };
+    expect(startersFor([{ type: "dataset", text: "", holds: datasetWords(data).join("\n") }])[0]).toBe("¿Qué hay en estos datos?");
+  });
+});

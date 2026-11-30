@@ -36,6 +36,25 @@ export function suggestionsFor(selection: readonly Selected[], record = false): 
   return startersFor(selection, record).slice(0, MAX_SUGGESTIONS);
 }
 
+/** A value of at least this many words is prose the person wrote, not a name or a code. */
+const PROSE_WORDS = 4;
+
+/**
+ * A dataset's words for reading its language (item 180): its title, its column names and the
+ * values that are prose. Short values are left out: they are mostly names of places, people or
+ * products ("Asunción", "Logroño"), which would make an English table read as Spanish.
+ */
+export function datasetWords(data: { title: string; columns: readonly { name: string }[]; rows: readonly Record<string, unknown>[] } | undefined, firstRows = 20): string[] {
+  if (!data) return [];
+  const prose = data.rows.slice(0, firstRows).flatMap((r) =>
+    data.columns.flatMap((c) => {
+      const v = r[c.name];
+      return typeof v === "string" && (v.match(/\p{L}+/gu) ?? []).length >= PROSE_WORDS ? [v] : [];
+    }),
+  );
+  return [data.title, ...data.columns.map((c) => c.name), ...prose];
+}
+
 export type Rect = { x: number; y: number; w: number; h: number };
 
 /** Air kept between the suggestions and anything else on the board. */
