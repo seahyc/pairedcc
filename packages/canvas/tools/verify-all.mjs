@@ -88,9 +88,9 @@ const CHECKS = [
   { name: 'ask-friction-150', file: 'verify-ask-friction-150.mjs', args: (d) => [d] },
   { name: 'plain-runs', file: 'verify-plain-runs.mjs', args: (d) => [d] },
   { name: 'feedback-edited', file: 'verify-feedback-edited.mjs', args: (d) => [d] },
+  { name: 'reply-ask', file: 'verify-reply-ask.mjs', args: (d) => [d] },
   { name: 'overview-review', file: 'verify-overview-review.mjs', args: (d) => [d] },
   { name: 'create-spot', file: 'verify-create-spot.mjs', args: (d) => [d] },
-  { name: 'reply-ask', file: 'verify-reply-ask.mjs', args: (d) => [d] },
   { name: 'phone-margin', file: 'verify-phone-margin.mjs', args: (d) => [d] },
   // These start their own dev servers on other ports.
   { name: 'answer-view', file: 'verify-answer-view.mjs', args: (d) => [d] },
