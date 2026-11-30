@@ -177,7 +177,7 @@ export const toolDefs: ToolDef[] = [
     name: "canvas_reply",
     op: "reply",
     description:
-      "Answer a feedback item in place (use this instead of canvas_annotate for items in canvas_feedback; for an item with an `ask` field use canvas_answer instead): your note appears directly under the human's comment (or the picked/rejected object) and is listed as a reply in the queue. The item stays open until you or the human resolve it. The item must be on the open page.",
+      "Answer a feedback item in place (use this instead of canvas_annotate for items in canvas_feedback; for an item with an `ask` field use canvas_answer instead: a reply to an Ask not yet answered is refused, even when the person calls it a comment): your note appears directly under the human's comment (or the picked/rejected object) and is listed as a reply in the queue. The item stays open until you or the human resolve it. The item must be on the open page.",
     input: replyInput.shape,
     output: "json",
   },

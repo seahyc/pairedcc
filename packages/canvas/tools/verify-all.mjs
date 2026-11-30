@@ -88,6 +88,7 @@ const CHECKS = [
   { name: 'ask-friction-150', file: 'verify-ask-friction-150.mjs', args: (d) => [d] },
   { name: 'plain-runs', file: 'verify-plain-runs.mjs', args: (d) => [d] },
   { name: 'feedback-edited', file: 'verify-feedback-edited.mjs', args: (d) => [d] },
+  { name: 'reply-ask', file: 'verify-reply-ask.mjs', args: (d) => [d] },
   { name: 'overview-review', file: 'verify-overview-review.mjs', args: (d) => [d] },
   { name: 'create-spot', file: 'verify-create-spot.mjs', args: (d) => [d] },
   { name: 'phone-margin', file: 'verify-phone-margin.mjs', args: (d) => [d] },
@@ -207,7 +208,8 @@ try {
           await tab.evaluate((i) => window.paired.select([i]), id);
           await tab.keyboard.press('c');
           await tab.waitForTimeout(400);
-          await tab.keyboard.type('Is this the right first step?', { delay: 0 });
+          // Not a question: a comment ending in "?" is an Ask, which canvas_reply refuses (item 175 (b)).
+          await tab.keyboard.type('Check this is the right first step', { delay: 0 });
           await tab.keyboard.press('Escape');
           await tab.waitForTimeout(1500);
         }

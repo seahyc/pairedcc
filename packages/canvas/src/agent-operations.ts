@@ -50,7 +50,7 @@ import { windowControls } from "./window-controls";
 import { coveredBy, placedFor, placedWords, shotScale } from "./placed";
 import { agentStyle, collectMarks, collectFeedback, collectLooseNotes, authorOf, humanStyle, HUMAN, resolveMark } from "./scratchbook";
 import { answerAsk, levelOptionLines, listAsks, setAskStatus } from "./asks";
-import { feedbackCounts, feedbackMarkdown, filterFeedback } from "./feedback";
+import { feedbackCounts, feedbackMarkdown, filterFeedback, replyRefusal } from "./feedback";
 import { importForAgent } from "./import-board";
 
 const cardInput = z.object({
@@ -541,6 +541,8 @@ export function replyToFeedback(editor: Editor, value: unknown, actor: string) {
   const input = replyInput.parse(value);
   const item = collectFeedback(editor).find((i) => i.id === input.id);
   if (!item) throw new Error("Not a feedback item. Use ids from the feedback operation.");
+  const refused = replyRefusal(item);
+  if (refused) throw new Error(refused);
   if (item.pageId !== editor.getCurrentPageId())
     throw new Error(`That item is on page "${item.pageName}". Ask the human to open that page, then reply.`);
   const anchor = editor.getShapePageBounds(find(editor, input.id));
