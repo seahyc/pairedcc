@@ -853,7 +853,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 198. (Claimed by build-A.) **Check me fits a phone (item 7, 390 px; text never leaves its container).** (Filed by build-A, seen in a tab while building 197.) On a 390 x 664 touch screen (iPhone 13 in headless Chromium), Check me on a waiting question opens its 340-wide prompt beside the question: the prompt runs past the window's right edge (screen x 80 to 420 of 390) and the question is panned off to the left, so the person cannot see what they are guessing about. `checkPlacement` always tries beside first at a fixed width, whatever the window, so explain-first on an answer or a settled thought does the same. Done when, at 390 px, the prompt narrows to the window and goes under what it checks when beside would not fit, the prompt is wholly in the window with its text inside it and on nothing, for a waiting question and an agent's answer; at 1440 nothing changes (side by side), with unit tests and a browser check that fail first.
 
 ## Claims
-198 (Check me on a phone) | claude/sprint-check-phone | 2026-11-30T11:50Z
+198 (Check me on a phone) | claude/sprint-check-phone | 2026-11-30T11:28Z
 
 ## Done
 - 197. Check me before the answer comes is a guess first (build-A): PR #258 (`holdingPrompt` in check.ts, answer held via `revealAfter`, `held` in the answer result; verify-predict-check 3/6 → 27/27; 12 related browser checks pass; 1095 canvas tests; eval rows unchanged).
