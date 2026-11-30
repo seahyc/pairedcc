@@ -6,7 +6,7 @@ import { describeObject, revision, richTextPlain, shapeName } from "./operations
 import { HUMAN, authorOf, inkTargets, resolveMark } from "./scratchbook";
 import { hasCommentRow } from "./feedback";
 import { atomic, createCard, createComment, freeSpot, othersOnPage } from "./agent-operations";
-import { ANSWER_CHROME, BESIDE_GAP, OPTION_GAP, answerLayout, answerTexts, levelGaps, levelPadsOf, readsAsAnswerTo, slideRight, optionRichText, pickAnswerSpot, capWords, isQuestion, describeImage, inkText, markOf, mergeHistory, type AskMark, type HistoryEntry } from "./ask-rules";
+import { ANSWER_CHROME, BESIDE_GAP, OPTION_GAP, answerLayout, answerTexts, levelGaps, levelPadsOf, readsAsAnswerTo, slideRight, optionRichText, pickAnswerSpot, capWords, isQuestion, besideFor, describeImage, inkText, markOf, mergeHistory, type AskMark, type HistoryEntry } from "./ask-rules";
 import { cardLook, cardTextWidth, type CardTone } from "./card-shape";
 import { sourceAuthor, sourceOf, sourceText } from "./import-meta";
 import { isLeftOut, isPinned, keepForAgent, pinnedFor } from "./leave-out";
@@ -109,7 +109,9 @@ export function askDirect(editor: Editor, hostId: string, otherIds: string[] = [
   // A card that already points at something (an ask written beside an answer) keeps its targets.
   const kept = targetsOf(host).flatMap((id) => editor.getShape(id as TLShapeId) ?? []);
   const skip = new Set<string>([host.id, ...others.map((s) => s.id), ...kept.map((s) => s.id)]);
-  const near = beside(editor, host, skip);
+  // One the canvas placed pointing at something (C, Ask beside an answer, a suggestion) is about
+  // that alone: where it happened to land is not the person's arrangement (item 164).
+  const near = besideFor(host.meta, beside(editor, host, skip));
   const targets = [...new Map([...kept, ...others, ...near].map((t) => [t.id, t])).values()];
   // Sent again after an edit, a card keeps its earlier targets: those that only sat beside it then
   // still only sit beside it, unless the person has now selected them.

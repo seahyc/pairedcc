@@ -205,6 +205,15 @@ export function sketchGiven(ask: AskForPrompt, max = SKETCH_WITH): { marks: stri
   return { marks, with: others.slice(0, max) };
 }
 
+/**
+ * Which pictures go with an ask (item 173 b): the images in order and, when the pen marks' picture
+ * was drawn, that one in the last slot. A picture that could not be drawn never costs an image its
+ * slot.
+ */
+export function choosePictures<T>(images: readonly T[], sketch: T | undefined, max = MAX_IMAGES): T[] {
+  return sketch === undefined ? images.slice(0, max) : [...images.slice(0, max - 1), sketch];
+}
+
 export type ImageBlock = { type: "image"; source: { type: "base64"; media_type: string; data: string } };
 
 /** A picture the model can read, from an image's `src`: a base64 data URL of PNG, JPEG, GIF or WebP, small enough. */

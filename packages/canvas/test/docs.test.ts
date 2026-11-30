@@ -79,6 +79,17 @@ describe("AGENT_API.md starts with what most tasks need (item 135)", () => {
     expect(links.length).toBeGreaterThan(0);
     expect(links.filter((l) => !anchors.has(l))).toEqual([]);
   });
+  it("says how to put a note on a group, and whether it joins it (item 171)", () => {
+    // A fresh agent asked for a note on "the group called risks" could not tell what to target.
+    const annotate = toolDefs.find((t) => t.name === "canvas_annotate")!.description;
+    expect(annotate).toMatch(/group[^.]*(loop|frame)/i);
+    expect(agentApi).toMatch(/note on a group[^.]*`canvas_annotate`[^.]*`targetId`[^.]*loop/i);
+    expect(agentApi).toMatch(/not a member of (its|the group's) cluster/i);
+  });
+  it("gives the overview's clusters and drawn loops their own paragraphs (item 171)", () => {
+    expect(agentApi).toMatch(/^Clusters: /m);
+    expect(agentApi).toMatch(/^Drawn loops: /m);
+  });
   it("puts the prototype sections after the core ones (item 136)", () => {
     // An agent reading from the top meets overview, asks and the feedback queue before any prototype.
     const headings = [...agentApi.matchAll(/^### (.+)$/gm)].map((m) => ({ name: m[1], at: m.index! }));

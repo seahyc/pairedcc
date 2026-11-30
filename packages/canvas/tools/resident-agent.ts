@@ -23,7 +23,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildPrompt, imageBlock, imagesGiven, MAX_IMAGES, parseReply, sketchGiven, readingNote, streamResult, systemPrompt, userMessage, type AskForPrompt, type ImageBlock } from "./resident-prompt";
+import { buildPrompt, choosePictures, imageBlock, imagesGiven, MAX_IMAGES, parseReply, sketchGiven, readingNote, streamResult, systemPrompt, userMessage, type AskForPrompt, type ImageBlock } from "./resident-prompt";
 
 const base = process.env.PAIRED_URL ?? "http://localhost:5183";
 const secretFile = process.env.PAIRED_RESIDENT_SECRET_FILE;
@@ -124,10 +124,12 @@ function askClaude(prompt: string, images: readonly ImageBlock[] = []) {
  */
 async function picturesFor(sessionId: string, ask: AskForPrompt & { id: string }): Promise<{ id: string | string[]; block: ImageBlock }[]> {
   // Pen marks the ask gives take one picture, drawn with the person's question card, what the marks
-  // are drawn over and the other objects the ask gives (item 168 b), so they leave one slot fewer for images.
+  // are drawn over and the other objects the ask gives (item 168 b); it takes the last slot only
+  // when it was drawn (item 173 b). An ask on a page that is not open gets no pictures: `get` and
+  // `screenshot` look on the open page only, so the model has the words alone, as before.
   const sketch = sketchGiven(ask);
   const images = await Promise.all(
-    imagesGiven(ask, sketch ? MAX_IMAGES - 1 : MAX_IMAGES).map(async (id) => {
+    imagesGiven(ask, MAX_IMAGES).map(async (id) => {
       const got = (await command(sessionId, "get", { id, includeAsset: true }).catch(() => undefined)) as { asset?: { props?: { src?: unknown } } } | undefined;
       const block = imageBlock(got?.asset?.props?.src);
       return block ? [{ id, block }] : [];
@@ -137,7 +139,7 @@ async function picturesFor(sessionId: string, ask: AskForPrompt & { id: string }
     ? ((await command(sessionId, "screenshot", { ids: [...sketch.marks, ask.id, ...sketch.with] }).catch(() => undefined)) as { data?: unknown } | undefined)
     : undefined;
   const sketchBlock = typeof drawn?.data === "string" ? imageBlock(`data:image/png;base64,${drawn.data}`) : undefined;
-  return [...images.flat(), ...(sketch && sketchBlock ? [{ id: sketch.marks, block: sketchBlock }] : [])];
+  return choosePictures<{ id: string | string[]; block: ImageBlock }>(images.flat(), sketch && sketchBlock ? { id: sketch.marks, block: sketchBlock } : undefined);
 }
 
 async function answer(sessionId: string, ask: AskForPrompt & { id: string }) {

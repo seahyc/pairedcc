@@ -86,6 +86,18 @@ export function answerLayout(anchor: { x: number; y: number }, texts: string[], 
 /** A card that ends in a question mark is a question, and is sent as soon as it is written. */
 export const isQuestion = (text: string) => /[?？]\s*$/.test(text.trim());
 
+/**
+ * A card the canvas placed pointing at something: a comment from C, the pink card Ask opens beside
+ * an agent's answer, a clicked suggestion. The canvas chose where it sits, so what it lands beside
+ * means nothing (item 164). Only these carry `targetId`; a card the person wrote freely gets
+ * `targetIds` when it is sent, never `targetId`.
+ */
+export const pointsAt = (meta: Record<string, unknown>) =>
+  typeof meta.targetId === "string" && Array.isArray(meta.targetIds) && meta.targetIds.length > 0;
+
+/** What sitting beside a card adds to an ask: nothing when the card points at something. */
+export const besideFor = <T>(meta: Record<string, unknown>, near: T[]): T[] => (pointsAt(meta) ? [] : near);
+
 /** A sensible first question for what is selected: a question is answered, a thought is probed. */
 export function suggestQuestion(selectedText: string) {
   return /\?\s*$/.test(selectedText.trim()) ? "Answer this" : "";
