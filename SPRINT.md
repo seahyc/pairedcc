@@ -856,7 +856,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 ## Claims
 
 ## Done
-- 198. Check me fits a phone (build-A): PR #259, stacked on #258 (`checkLayout` in check.ts; verify-check-phone 10/12 → 12/12; check-me, predict-check, recall pass; 1102 canvas tests).
+- 198. Check me fits a phone (build-A): PR #259, stacked on #258 (`checkLayout` in check.ts, and `revealPan` brings back what a check held; verify-check-phone 10/12 → 12/12, then 12/13 → 13/13; check-me, predict-check, recall pass; 1102 canvas tests).
 - 197. Check me before the answer comes is a guess first (build-A): PR #258 (`holdingPrompt` in check.ts, answer held via `revealAfter`, `held` in the answer result; verify-predict-check 3/6 → 27/27; 12 related browser checks pass; 1095 canvas tests; eval rows unchanged).
 - 194. The card a suggestion makes is brought into view (build-A): PR #255 (`panToShow` in suggest.ts; verify-suggest-stacked 12/15 → 15/15; 1090 canvas tests; the 390 px case follows #254).
 - 196. Closed as not a bug: editing a first-board hint already starts from this device's words (build-B): two checks added to #257.
