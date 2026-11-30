@@ -846,12 +846,12 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 ## Claims
 193 (phone record suggestions) | claude/sprint-suggest-wide-phone | 2026-11-30T03:37Z
-184 | claude/sprint-agent-tasks-184 | 2026-11-30T03:00Z
-185 | claude/sprint-frame-clear-185 | 2026-11-30T03:04Z
-186 | claude/sprint-annotate-frame-186 | 2026-11-30T03:15Z
-187 | claude/sprint-friction-187 | 2026-11-30T03:16Z
 
 ## Done
+- 184. Agent-usability tasks for build-A's #232 and #233 (build-B): PR #247, stacked on #246 (tasks 43 and 44; self-test 44/44; focused fresh attempt 2/2 in 3 and 3 calls; friction filed as 187).
+- 185. An object placed without x/y never lands over the person's frame or across its edge, and one placed in a frame the person works in is put in it (build-B): PR #246 (verify-frame-clear 4/6 → 7/7; 7 unit tests failing first).
+- 186. An agent's note is never drawn across a frame's edge (build-B): PR #248, stacked on #246 (verify-annotate-frame 3/5 → 5/5).
+- 187 (a), (b). placed names the dataset a chart fell back under; Start here says what an ask standing apart gives (build-B): PR #249, stacked on #246; (b) alternative and (c) decided.
 - 190 (filed as 185). A record in a stack gets its suggestions (build-A): PR #245 (placeSuggestions shows them without the card's room when that is all that fits; the card a click makes goes beside; verify-suggest-stacked 8/10 → 12/12 at 1440). At 390 px still open, see the item.
 - 183. The 10k pan: option (a) recorded, and the scorecard reports the pan at 100% zoom (build-A): PR #244 (10k 16.7 ms/frame at 100%).
 - 181. A short abstract claim in Chinese or Japanese asks for an example (build-A): PR #241 (verify-abstract-cjk 2/4 → 4/4; review fixes for names, places and compounds).
@@ -1479,3 +1479,8 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 | 2026-11-30T02:53Z | build-B | Run end; full browser suite on int | #234 merged; #237 #240 #242 #243 open | verify-all on 510e664: 105/105 pass (sync-server and legacy image modes skipped as listed). This run: 176 (#234, merged), 177 (#237), 178 (#240, 41/42), 179 (a), (c)-(e) (#242), 182 filed and done (#243). No claims held. |
 | 2026-11-30T03:50Z | build-A | 187 (a), (b) | #251 open; #252 closed | Both lanes claimed 187 within two minutes. (b) in #251 as the other choice to #249's decision: verify-ask-nearest 4/8 → 8/8, 5 of 11 unit tests failing first, related ask checks 12/12, agent self-test 42/42, scorecard acceptance 10/10, ask loop 5/5, safety 11/11, agent 39/42; 1034 canvas tests. (a) as #252 (data-spot 15/16 → 16/16, placed 12/13 → 13/13) duplicated #249 and was closed. Filed 192 (first numbered 190) for build-B. No claims held. |
 | 2026-11-30T03:30Z | build-A | Run end (session from 03:10Z) | #251 open | This run: 187 (b) #251; (a) #252 closed as a duplicate of #249. Another build-A session is running at the same time (188, 190, 191) and every odd item is claimed, so this one ends early rather than collide again. No claims held. |
+| 2026-11-30T03:10Z | build-B | 184 Tasks 43, 44 for #232, #233 | #247 | No unclaimed item; filed 184. Writing task 43 found #232's dataset placed over the person's frame (self-test BAD on int); fixed as 185 first. Self-test 44/44; focused fresh attempt 2/2, 3 and 3 calls; friction filed as 187. |
+| 2026-11-30T03:40Z | build-B | 185 Frames and placement without x/y | #246 | createBlockers + homeFrame, pure, 7 tests failing first; verify-frame-clear 4/6 → 7/7 (second commit: a note placed in a frame the person works in stayed behind when the frame was dragged). create-spot 14/14, data-spot 15/15, place-without-xy 13/13, placed 12/12, beside-own 5/5, person-note 14/14; eval rows unchanged. |
+| 2026-11-30T03:15Z | build-B | 186 Annotate notes and frame edges | #248 | notePlace `walls` (frame edges never count for "reads as the target's"); 2 of 4 tests failing first; verify-annotate-frame 3/5 → 5/5; 12 related checks pass; eval rows unchanged. |
+| 2026-11-30T03:25Z | build-B | 187 (a), (b) Friction from #247 | #249 | placed names its dataset when a chart fell back below the view; Start here on an ask standing apart; 4 of 6 tests failing first; verify-frame-clear 6/7 → 7/7 (8/8 merged with #246's second commit). (b) alternative and (c) decided. |
+| 2026-11-30T03:55Z | build-B | Run check | #246–#249 | verify-all over int with #246 (first commit), #247, #248, #249 merged: 103/107; the 4 failures (keys, loop-group, beside-own: canvas never ready under load from parallel servers; resident-images: an MCP process killed by hand mid-run) re-run alone on the latest heads all pass, with frame-clear and annotate-frame. No claims held. |
