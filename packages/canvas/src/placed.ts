@@ -24,8 +24,8 @@ export function coveredBy(moved: readonly Box[], others: readonly (Box & { id: s
  * Where `create` without x/y put an object (item 173 a), from the rule that chose the spot: beside
  * the person's selection (and on which side), in their view, or below it when it had no clear room.
  */
-export function placedFor(place: { spot: Box; at: "beside" | "view" | "below" }, selection: Box | undefined) {
-  if (place.at === "beside" && selection) return placedWords(place.spot, selection, "the person's selection");
+export function placedFor(place: { spot: Box; at: "beside" | "view" | "below" }, selection: Box | undefined, name = "the person's selection") {
+  if (place.at === "beside" && selection) return placedWords(place.spot, selection, name);
   return place.at === "below" ? "below the person's view (there was no clear room in it)" : "in the person's view";
 }
 

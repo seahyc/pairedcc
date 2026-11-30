@@ -277,7 +277,7 @@ export const toolDefs: ToolDef[] = [
     prototype: true,
     op: "dataset",
     description:
-      "PROTOTYPE. Place a dataset table: typed columns (text or number) and rows, with a source note. Pass synthetic: \"orders\" for built-in synthetic data. Use only synthetic or openly licensed data. canvas_read summarises datasets; canvas_get returns their rows. Runs only in a tab opened with ?prototype=data; other tabs refuse it and change nothing.",
+      "PROTOTYPE. Place a dataset table: typed columns (text or number) and rows, with a source note. Pass synthetic: \"orders\" for built-in synthetic data. Without x and y it is placed in the person's view, clear of everything; the result's placed says where. Use only synthetic or openly licensed data. canvas_read summarises datasets; canvas_get returns their rows. Runs only in a tab opened with ?prototype=data; other tabs refuse it and change nothing.",
     input: datasetInput.shape,
     output: "json",
   },
@@ -286,7 +286,7 @@ export const toolDefs: ToolDef[] = [
     prototype: true,
     op: "chart",
     description:
-      "PROTOTYPE. Place an interactive bar chart over a dataset: x category column, y numeric column, aggregate sum/mean/count, filter {column: [values]} and selected bar keys. The person filters and selects by clicking; canvas_read reports the chart's exact state, bars, selected bars and the rows behind them, and whether it is stale. Runs only in a tab opened with ?prototype=data; other tabs refuse it and change nothing.",
+      "PROTOTYPE. Place an interactive bar chart over a dataset: x category column, y numeric column, aggregate sum/mean/count, filter {column: [values]} and selected bar keys. Without x and y it goes beside its dataset, clear of everything. The person filters and selects by clicking; canvas_read reports the chart's exact state, bars, selected bars and the rows behind them, and whether it is stale. Runs only in a tab opened with ?prototype=data; other tabs refuse it and change nothing.",
     input: chartInput.shape,
     output: "json",
   },

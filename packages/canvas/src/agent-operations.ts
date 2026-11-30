@@ -42,7 +42,7 @@ import { convergeInput, placeBeside, synthesisText } from "./converge/model";
 import { overview } from "./overview";
 import { matchesText, richTextSearch } from "./read-filter";
 import { textLines } from "./text-lines";
-import { createChart, createDataset, dataFields, recordInputs, setChartState, setDatasetCell, summaryProps } from "./data/agent";
+import { createChart, createDataset, dataFields, describeData, recordInputs, setChartState, setDatasetCell, summaryProps } from "./data/agent";
 import { rewriteRefusal } from "./authorship";
 import { notePlace, noteWidth } from "./note-place";
 import { blocksCreate, createPlace } from "./create-spot";
@@ -117,8 +117,11 @@ function personSelection(editor: Editor) {
   return { x, y, w: Math.max(...boxes.map((b) => b.maxX)) - x, h: Math.max(...boxes.map((b) => b.maxY)) - y };
 }
 
-/** Beside the person's selection or in the middle of their view, clear of everything (create-spot.ts). */
-function placeCreated(editor: Editor, id: string, selection: ReturnType<typeof personSelection>): string | undefined {
+/**
+ * Beside the person's selection or in the middle of their view, clear of everything (create-spot.ts).
+ * `near` is what to go beside and how the result names it: the person's selection by default.
+ */
+function placeCreated(editor: Editor, id: string, selection: ReturnType<typeof personSelection>, near?: string): string | undefined {
   const made = editor.getShapePageBounds(id as TLShapeId);
   if (!made) return undefined;
   const v = editor.getViewportPageBounds();
@@ -130,7 +133,7 @@ function placeCreated(editor: Editor, id: string, selection: ReturnType<typeof p
   const place = createPlace({ w: made.w, h: made.h }, { view: { x: v.x, y: v.y, w: v.w, h: v.h }, selection }, [...others, ...windowControls(editor)]);
   const spot = place.spot;
   editor.updateShape({ id: shape.id, type: shape.type, x: spot.x + (shape.x - made.x), y: spot.y + (shape.y - made.y) });
-  return placedFor(place, selection);
+  return placedFor(place, selection, near);
 }
 
 /**
@@ -860,9 +863,19 @@ export async function executeCommand(
     case "converge":
       return converge(editor, command.input, actor);
     case "dataset":
-      return createDataset(editor, command.input, actor);
-    case "chart":
-      return createChart(editor, command.input, actor);
+    case "chart": {
+      // Without x/y (item 175 (a)): made at the origin, then placed as create places an object; a
+      // chart goes beside its own dataset rather than the person's selection.
+      const placing = unplaced(command.input);
+      const made = command.op === "dataset" ? createDataset(editor, command.input, actor) : createChart(editor, command.input, actor);
+      if (!placing) return made;
+      const datasetId = command.op === "chart" ? (command.input as { datasetId: string }).datasetId : undefined;
+      const anchor = datasetId ? editor.getShapePageBounds(datasetId as TLShapeId) : undefined;
+      const placed = anchor
+        ? placeCreated(editor, made.id, { x: anchor.x, y: anchor.y, w: anchor.w, h: anchor.h }, "its dataset")
+        : placeCreated(editor, made.id, personSelection(editor));
+      return { ...describeData(editor, find(editor, made.id)), ...(placed ? { placed } : {}) };
+    }
     case "chart_state":
       return setChartState(editor, command.input);
     case "cell":
