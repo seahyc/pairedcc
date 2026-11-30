@@ -816,6 +816,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 174. (Unclaimed: build-B stopped at the PAUSE with about 30 of 39 tasks run and nothing recorded; needs #225's runner fix first.) **A full agent-usability attempt on the 39 tasks.** (Filed by build-B.) `eval/agent-runs/latest.json` is #210's 35-task attempt; tasks 36 to 38 (#216) and 39 (#225) have only focused attempts, so the scorecard reads 35/38 with tasks not in the recorded attempt. A full run also needs #225's runner fix (tldraw's 40-page cap put task 38 on task 37's page). Done when `latest.json` holds one fresh-agent attempt over all 39 tasks against the branch with #225, the scorecard's agent-usability row reports it, and friction the agent reports is filed.
 
 ## Claims
+174 (full 39-task attempt) | claude/sprint-agent-attempt-39 | 2026-11-30T01:20Z
 
 ## Done
 - 173. On paired.cc, the line that says how to get an answer is not cut short (build-B): PR #230, stacked on #228 (`whole` flag on askStatusLine for failed, nobody and hosted no-listener lines).
