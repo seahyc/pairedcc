@@ -18,13 +18,27 @@ export const CREATE_AIR = 8;
 const STEP = 8, GRID = 24, FAR = 1200;
 
 /**
- * Whether an existing object of type `type` is in the way of a new object of type `newType` placed
- * without x/y. Arrows never are. Frames are only for a new frame, so it never covers another
- * frame; anything else may still go over a frame (it is made on the page, above it).
+ * What is in the way of a new object of type `newType` placed without x/y: one rect per blocking
+ * part of the page's `shapes`. Arrows never are. A frame is the person's region: a new frame keeps
+ * clear of it, and so does anything else unless the person is working in that frame (`focus`, the
+ * middle of their selection or else of their view, is inside it). In a frame they are working in, a
+ * new object may sit wholly inside, but only the frame's edge is in the way, so nothing is ever made
+ * across a frame's edge, half in the region and half out (seen when #232 put a dataset over the
+ * person's "Q3 plan" frame, sticking out of its bottom).
  */
-export function blocksCreate(type: string, newType: string) {
-  if (type === "arrow") return false;
-  return type !== "frame" || newType === "frame";
+export function createBlockers(shapes: readonly { type: string; bounds: Rect }[], newType: string, focus?: { x: number; y: number }): Rect[] {
+  return shapes.flatMap(({ type, bounds: b }) => {
+    if (type === "arrow") return [];
+    if (type !== "frame" || newType === "frame") return [b];
+    const working = focus && focus.x > b.x && focus.x < b.x + b.w && focus.y > b.y && focus.y < b.y + b.h;
+    if (!working) return [b];
+    return [
+      { x: b.x, y: b.y, w: b.w, h: 1 },
+      { x: b.x, y: b.y + b.h - 1, w: b.w, h: 1 },
+      { x: b.x, y: b.y, w: 1, h: b.h },
+      { x: b.x + b.w - 1, y: b.y, w: 1, h: b.h },
+    ];
+  });
 }
 
 const hits = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -121,4 +135,18 @@ export function createPlace(size: Size, where: { view: Rect; selection?: Rect },
   if (next) return { spot: next, at: "beside" };
   const spot = middleOfView(size, view, near, others);
   return { spot, at: inView(spot, view) ? "view" : "below" };
+}
+
+/**
+ * The frame a new object placed at `spot` belongs in: the smallest frame the person is working in
+ * (`focus` inside it) that holds the spot wholly, or none. Made there as a page child, it would stay
+ * behind when the person drags the frame, though it looks like part of it.
+ */
+export function homeFrame(spot: Rect, frames: readonly { id: string; bounds: Rect }[], focus?: { x: number; y: number }): string | undefined {
+  if (!focus) return undefined;
+  const holds = (b: Rect, p: { x: number; y: number }) => p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h;
+  const wholly = (a: Rect, b: Rect) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+  return frames
+    .filter((f) => holds(f.bounds, focus) && wholly(spot, f.bounds))
+    .sort((a, b) => a.bounds.w * a.bounds.h - b.bounds.w * b.bounds.h)[0]?.id;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createSpot, CREATE_GAP, blocksCreate } from '../src/create-spot'
+import { createSpot, CREATE_GAP, createBlockers, homeFrame } from '../src/create-spot'
 
 type Rect = { x: number; y: number; w: number; h: number }
 const hits = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
@@ -81,13 +81,63 @@ describe('createSpot finds a clear gap narrower than its search step', () => {
   })
 })
 
-describe('what a new object placed without x/y keeps clear of', () => {
-  it('a new frame keeps clear of existing frames', () => {
-    expect(blocksCreate('frame', 'frame')).toBe(true)
+describe('what a new object placed without x/y keeps clear of (createBlockers)', () => {
+  const frame = { x: 0, y: 0, w: 640, h: 420 }
+  const card = { x: 40, y: 60, w: 240, h: 120 }
+  const shapes = [{ type: 'frame', bounds: frame }, { type: 'card', bounds: card }, { type: 'arrow', bounds: { x: 700, y: 0, w: 200, h: 10 } }]
+  const covered = (rects: Rect[], spot: Rect) => rects.some((r) => hits(spot, r))
+
+  it('a new frame keeps clear of a whole existing frame; arrows never block', () => {
+    const b = createBlockers(shapes, 'frame', { x: 100, y: 100 })
+    expect(covered(b, { x: 300, y: 250, w: 100, h: 100 })).toBe(true)
+    expect(covered(b, { x: 720, y: -20, w: 100, h: 60 })).toBe(false)
   })
-  it('other new objects may still sit over a frame; arrows never block', () => {
-    expect(blocksCreate('frame', 'card')).toBe(false)
-    expect(blocksCreate('arrow', 'frame')).toBe(false)
-    expect(blocksCreate('card', 'frame')).toBe(true)
+
+  it("a frame the person is not working in blocks a new object wholly: it never lands over the person's frame", () => {
+    // Focus (the selection, or the view's middle) outside the frame.
+    const b = createBlockers(shapes, 'dataset', { x: 900, y: 200 })
+    expect(covered(b, { x: 320, y: 220, w: 200, h: 150 })).toBe(true)
+    expect(covered(b, { x: 700, y: 100, w: 200, h: 150 })).toBe(false)
+  })
+
+  it('in a frame the person is working in, a new object may go wholly inside, but never across its edge', () => {
+    const b = createBlockers(shapes, 'card', { x: 400, y: 300 })
+    expect(covered(b, { x: 320, y: 220, w: 200, h: 150 })).toBe(false)
+    expect(covered(b, { x: 500, y: 300, w: 200, h: 200 })).toBe(true)
+    expect(covered(b, { x: 700, y: 100, w: 200, h: 150 })).toBe(false)
+    // The person's card in the frame still blocks.
+    expect(covered(b, { x: 100, y: 100, w: 50, h: 50 })).toBe(true)
+  })
+
+  it("on a view filled by a frame the person is not in, the spot is clear of the frame (the #232 dataset over 'Q3 plan')", () => {
+    const view = { x: -80, y: -60, w: 920, h: 560 }
+    const b = createBlockers(shapes, 'dataset', { x: 1200, y: 600 })
+    const spot = createSpot({ w: 420, h: 460 }, { view }, b)
+    expect(hits(spot, frame)).toBe(false)
+  })
+
+  it('a spot inside a frame the person looks into never straddles its edge', () => {
+    const view = { x: -80, y: -60, w: 920, h: 560 }
+    const b = createBlockers(shapes, 'dataset', { x: 320, y: 210 })
+    const spot = createSpot({ w: 420, h: 460 }, { view }, b)
+    const wholly = spot.x >= frame.x && spot.y >= frame.y && spot.x + spot.w <= frame.x + frame.w && spot.y + spot.h <= frame.y + frame.h
+    expect(wholly || !hits(spot, frame)).toBe(true)
+  })
+})
+
+describe('the frame a new object placed wholly inside belongs to (homeFrame)', () => {
+  const frames = [
+    { id: 'outer', bounds: { x: 0, y: 0, w: 1400, h: 700 } },
+    { id: 'inner', bounds: { x: 700, y: 100, w: 600, h: 400 } },
+    { id: 'other', bounds: { x: 0, y: 900, w: 600, h: 400 } },
+  ]
+  it('the smallest frame the person is working in that holds the object wholly', () => {
+    expect(homeFrame({ x: 760, y: 160, w: 200, h: 60 }, frames, { x: 900, y: 300 })).toBe('inner')
+    expect(homeFrame({ x: 100, y: 160, w: 200, h: 60 }, frames, { x: 200, y: 200 })).toBe('outer')
+  })
+  it('none when the object is outside it, or the person is not working in it', () => {
+    expect(homeFrame({ x: 100, y: 800, w: 200, h: 60 }, frames, { x: 200, y: 200 })).toBeUndefined()
+    expect(homeFrame({ x: 100, y: 950, w: 200, h: 60 }, frames, { x: 200, y: 200 })).toBeUndefined()
+    expect(homeFrame({ x: 100, y: 160, w: 200, h: 60 }, frames, undefined)).toBeUndefined()
   })
 })

@@ -83,6 +83,10 @@ describe("AGENT_API.md starts with what most tasks need (item 135)", () => {
     expect(row("canvas_annotate")).toBeTruthy();
     expect(new Set([row("canvas_answer"), row("canvas_reply"), row("canvas_annotate")]).size).toBe(3);
   });
+  it("says to answer in the language the person wrote in (item 189)", () => {
+    // A fresh agent skimming Start here for a Chinese question found the rule only deep in Asks.
+    expect(start).toMatch(/`canvas_answer`[^.]*language the person wrote in/);
+  });
   it("links only to sections that exist", () => {
     const links = [...start.matchAll(/\]\(#([a-z0-9-]+)\)/g)].map((m) => m[1]);
     expect(links.length).toBeGreaterThan(0);
