@@ -1,5 +1,5 @@
 // Rules for asks that need no editor, so they can be tested directly.
-import { SUGGESTIONS, hasAbstractEnding, materialLanguage, thoughtLanguage } from "./thought-language";
+import { SHORT_CJK, SUGGESTIONS, hasAbstractEnding, materialLanguage, thoughtLanguage } from "./thought-language";
 
 /** Cut an answer that runs long: one step, never a wall of text. */
 export function capWords(text: string, max: number) {
@@ -150,8 +150,8 @@ const PROPOSAL_CJK = /应该|應該|必须|必須|我们要|べき|しなけれ�
  * comes from; a reason, the strongest objection; a proposal, what would make it wrong; a short
  * abstract claim, a concrete example. Reasons and proposals are read in several languages, and a
  * short abstract claim by its abstract-noun endings in English and the Romance and Germanic
- * languages. The suggestion is written in the thought's own language (item 158), English when
- * that is unclear.
+ * languages, and by listed abstract nouns in Chinese and Japanese (item 181). The suggestion is
+ * written in the thought's own language (item 158), English when that is unclear.
  */
 export function textCue(text: string): string | undefined {
   const t = text.trim();
@@ -162,8 +162,11 @@ export function textCue(text: string): string | undefined {
   if (/\p{Nd}/u.test(t)) return say.number;
   if (REASON.test(t) || REASON_ELIDED.test(t) || REASON_CJK.test(t)) return say.reason;
   if (PROPOSAL.test(t) || PROPOSAL_CJK.test(t)) return say.proposal;
-  const words = t.split(/\s+/).length;
-  if (words <= 6 && (lang === "en" ? ABSTRACT.test(t) : hasAbstractEnding(t, lang))) return say.abstract;
+  // Chinese and Japanese are written without spaces: short is counted in characters (item 181).
+  const short = lang === "zh" || lang === "ja"
+    ? (t.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu) ?? []).length <= SHORT_CJK
+    : t.split(/\s+/).length <= 6;
+  if (short && (lang === "en" ? ABSTRACT.test(t) : hasAbstractEnding(t, lang))) return say.abstract;
   return undefined;
 }
 
