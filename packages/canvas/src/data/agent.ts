@@ -8,9 +8,11 @@ import { contentVersion, editCell, runChart, staleness, type ChartShape, type Da
 // and charts, drive the same chart state the person clicks, edit inputs, read exactly
 // what a chart shows, and record which inputs an explanation was derived from.
 
+// Without x and y (both left out) the object is placed as canvas_create places one: beside the
+// person's selection or in their view, and a chart beside its dataset (item 175 (a)).
 const box = {
-  x: z.number().finite(),
-  y: z.number().finite(),
+  x: z.number().finite().optional(),
+  y: z.number().finite().optional(),
   width: z.number().min(160).max(4000).optional(),
   height: z.number().min(120).max(4000).optional(),
 };
@@ -95,8 +97,8 @@ export function createDataset(editor: Editor, value: unknown, actor: string) {
   editor.createShape<DatasetShape>({
     id,
     type: "dataset",
-    x: input.x,
-    y: input.y,
+    x: input.x ?? 0,
+    y: input.y ?? 0,
     meta: { name: data.title, revision: 0, createdBy: actor },
     props: { w: input.width ?? 420, h: input.height ?? 460, data },
   });
@@ -114,8 +116,8 @@ export function createChart(editor: Editor, value: unknown, actor: string) {
   editor.createShape<ChartShape>({
     id,
     type: "chart",
-    x: input.x,
-    y: input.y,
+    x: input.x ?? 0,
+    y: input.y ?? 0,
     meta: { name: `${input.state.aggregate} of ${input.state.y} by ${input.state.x}`, revision: 0, createdBy: actor },
     props: { w: input.width ?? 560, h: input.height ?? 420, datasetId: dataset.id, state: input.state, bars, inputVersion: data.version, version: 0 },
   });
@@ -185,7 +187,7 @@ export function chartLine(editor: Editor, s: TLShape): { summary: string } | { s
   return { summary: describeChart(dataset.props.data, chart.props.state).summary };
 }
 
-function describeData(editor: Editor, s: TLShape) {
+export function describeData(editor: Editor, s: TLShape) {
   const object = describeObject(editor, s.id)!;
   const { props, ...rest } = object;
   return { ...rest, props: summaryProps(s.type, props as Record<string, unknown>), ...dataFields(editor, s) };
