@@ -387,6 +387,27 @@ export function slideRight(box: XYWH, others: readonly XYWH[], reach = 1600) {
   return undefined;
 }
 
+/** Room a state line needs to show every line (up to three, with its button): page units. */
+export const STATUS_FULL = 64;
+/** Gap between a question and a state line placed beside it. */
+export const STATUS_SIDE_GAP = 14;
+
+/**
+ * Where a state line that is never cut short (failed, or nobody listening: it says what to do
+ * next) goes: under its question when there is room for every line, else beside the question when
+ * that side is clear, so it is never drawn over a card close under the question (item 172). With
+ * the side taken too, or off the screen, it stays under, as before.
+ */
+export function statusSpot(q: XYWH, others: readonly XYWH[], width: number, view?: XYWH): { side: "under" | "beside"; x: number; y: number } {
+  const under = { side: "under" as const, x: q.x, y: q.y + q.h };
+  if (statusRoom(q, others, width) >= STATUS_FULL) return under;
+  const box = { x: q.x + q.w + STATUS_SIDE_GAP, y: q.y, w: width, h: Math.max(STATUS_FULL, q.h) };
+  const hit = (o: XYWH) => o.x < box.x + box.w && o.x + o.w > box.x && o.y < box.y + box.h && o.y + o.h > box.y;
+  // Beside must be on screen too (a phone has no room right of the card): else under, as before.
+  const offScreen = view !== undefined && box.x + box.w > view.x + view.w;
+  return offScreen || others.some(hit) ? under : { side: "beside", x: box.x, y: box.y };
+}
+
 /**
  * How much room there is under a question for its state line: the gap to the nearest object below
  * it that the line would run into (`width` wide from the question's left edge).
