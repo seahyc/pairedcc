@@ -53,6 +53,15 @@ export type FeedbackItem = {
   ask?: string;
 };
 
+/**
+ * Why `reply` refuses an item, or undefined if it may reply (item 175 (b)). An open Ask is answered
+ * with `canvas_answer`, which records the answer on the Ask; a reply would leave it waiting.
+ */
+export function replyRefusal(item: { ask?: string }): string | undefined {
+  if (!item.ask || item.ask === "answered") return undefined;
+  return `This item is an Ask (ask: "${item.ask}"), even if it reads like a comment: answer it with canvas_answer { id, text }, which records the answer on the Ask and closes it. A reply would leave it ${item.ask}.`;
+}
+
 const iso = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) ? new Date(value).toISOString() : undefined;
 const str = (value: unknown) => (typeof value === "string" ? value : undefined);

@@ -29,6 +29,11 @@ try {
   check("the same card still renders at its own size on a wide page", Math.abs(wide.width - alone.width) <= 2 && Math.abs(wide.height - alone.height) <= 2, wide);
   const page = await shot({});
   check("the whole page is still scaled to about 1,600 px", page.width <= 1600 + 48 + 2 && page.width > 1000, page);
+  // Item 173 (d): a tall, narrow column is drawn with its longest side at about 1,600 px, not 1:1.
+  const column: string[] = [];
+  for (let i = 0; i < 10; i++) column.push(((await agent.call("canvas_create", { kind: "note", x: -3000, y: i * 1000, text: `Row ${i}` })) as { id: string }).id);
+  const tall = await shot({ ids: column });
+  check("a 9,000 px column is drawn at most about 1,600 px tall", tall.height <= 1600 + 48 + 2, tall);
   check("no page errors", errors.length === 0, errors);
   await agent.close();
 } finally {

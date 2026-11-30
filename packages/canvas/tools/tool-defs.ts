@@ -152,7 +152,7 @@ export const toolDefs: ToolDef[] = [
     name: "canvas_annotate",
     op: "annotate",
     description:
-      "Attach a note to a specific object with a connected arrow: your read-back, critique, questions or 'Done' report. It does not close the mark it answers: canvas_resolve that. Rendered as agent work (lavender, ✦) and attributed to you. Humans add pink handwritten feedback through the toolbar. Without x/y it goes under the object (side: beside puts it to the right instead, never past the next card along), or the nearest clear spot when that is taken, never covering anything, on a card as wide as the note needs. The result's `placed` says where the note went relative to the object (under, right of, above or left of).",
+      "Attach a note to a specific object with a connected arrow: your read-back, critique, questions or 'Done' report. For a note on a group, target the group itself: its frame, or the pen loop that makes it (a canvas_overview cluster's `loop`). It does not close the mark it answers: canvas_resolve that. Rendered as agent work (lavender, ✦) and attributed to you. Humans add pink handwritten feedback through the toolbar. Without x/y it goes under the object (side: beside puts it to the right instead, never past the next card along), or the nearest clear spot when that is taken, never covering anything, on a card as wide as the note needs. The result's `placed` says where the note went relative to the object (under, right of, above or left of).",
     // Authorship is never the caller's to set: the canvas attributes the note to the agent.
     input: annotationInput.omit({ author: true }).shape,
     output: "json",
@@ -177,7 +177,7 @@ export const toolDefs: ToolDef[] = [
     name: "canvas_reply",
     op: "reply",
     description:
-      "Answer a feedback item in place (use this instead of canvas_annotate for items in canvas_feedback; for an item with an `ask` field use canvas_answer instead): your note appears directly under the human's comment (or the picked/rejected object) and is listed as a reply in the queue. The item stays open until you or the human resolve it. The item must be on the open page.",
+      "Answer a feedback item in place (use this instead of canvas_annotate for items in canvas_feedback; for an item with an `ask` field use canvas_answer instead: a reply to an Ask not yet answered is refused, even when the person calls it a comment): your note appears directly under the human's comment (or the picked/rejected object) and is listed as a reply in the queue. The item stays open until you or the human resolve it. The item must be on the open page.",
     input: replyInput.shape,
     output: "json",
   },
