@@ -866,7 +866,9 @@ export async function executeCommand(
       // Without x/y (item 175 (a)): made at the origin, then placed as create places an object; a
       // chart goes beside its own dataset rather than the person's selection.
       const placing = unplaced(command.input);
-      const made = command.op === "dataset" ? createDataset(editor, command.input, actor) : createChart(editor, command.input, actor);
+      // A provisional spot at the origin must not take it into a frame that covers the origin (as create).
+      const parent = placing ? editor.getCurrentPageId() : undefined;
+      const made = command.op === "dataset" ? createDataset(editor, command.input, actor, parent) : createChart(editor, command.input, actor, parent);
       if (!placing) return made;
       const datasetId = command.op === "chart" ? (command.input as { datasetId: string }).datasetId : undefined;
       const anchor = datasetId ? editor.getShapePageBounds(datasetId as TLShapeId) : undefined;

@@ -1,4 +1,4 @@
-import { createShapeId, type Editor, type TLShape, type TLShapeId } from "tldraw";
+import { createShapeId, type Editor, type TLParentId, type TLShape, type TLShapeId } from "tldraw";
 import { z } from "zod";
 import { describeObject, revision } from "../operations";
 import { aggregate, chartStateSchema, datasetSchema, describeChart, syntheticOrders, type ChartState } from "./model";
@@ -87,7 +87,8 @@ export function summaryProps(type: string, props: Record<string, unknown>) {
   return rest;
 }
 
-export function createDataset(editor: Editor, value: unknown, actor: string) {
+/** `parentId`: made straight on this page (or parent), so no frame under the spot takes it in. */
+export function createDataset(editor: Editor, value: unknown, actor: string, parentId?: TLParentId) {
   const input = datasetInput.parse(value);
   const data = input.synthetic
     ? syntheticOrders()
@@ -97,6 +98,7 @@ export function createDataset(editor: Editor, value: unknown, actor: string) {
   editor.createShape<DatasetShape>({
     id,
     type: "dataset",
+    ...(parentId ? { parentId } : {}),
     x: input.x ?? 0,
     y: input.y ?? 0,
     meta: { name: data.title, revision: 0, createdBy: actor },
@@ -105,7 +107,7 @@ export function createDataset(editor: Editor, value: unknown, actor: string) {
   return describeData(editor, editor.getShape(id)!);
 }
 
-export function createChart(editor: Editor, value: unknown, actor: string) {
+export function createChart(editor: Editor, value: unknown, actor: string, parentId?: TLParentId) {
   const input = chartInput.parse(value);
   const dataset = editor.getCurrentPageShapes().find((s) => s.id === input.datasetId);
   if (dataset?.type !== "dataset") throw new Error("datasetId must be a dataset on the current page");
@@ -116,6 +118,7 @@ export function createChart(editor: Editor, value: unknown, actor: string) {
   editor.createShape<ChartShape>({
     id,
     type: "chart",
+    ...(parentId ? { parentId } : {}),
     x: input.x ?? 0,
     y: input.y ?? 0,
     meta: { name: `${input.state.aggregate} of ${input.state.y} by ${input.state.x}`, revision: 0, createdBy: actor },

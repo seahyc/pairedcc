@@ -86,6 +86,25 @@ await p.evaluate(() => { window.__pairedEditor.undo(); });
 const gone = u ? await p.evaluate((id) => !window.__pairedEditor.getShape(id), u.id) : false;
 check('one undo removes a placed chart', gone, '');
 
+// 6. An unlocked frame over the page origin, the view elsewhere: a dataset or chart made without x/y is
+// not taken into that frame (it would be clipped by it once moved into the person's view).
+const originFrame = await p.evaluate(() => {
+  const id = window.paired.create({ kind: 'frame', name: 'Over the origin', x: -300, y: -300, width: 900, height: 900 });
+  const e = window.__pairedEditor;
+  e.selectNone();
+  e.setCamera({ x: -20000, y: -15000, z: 0.6 });
+  return id;
+});
+const far = await command('dataset', { synthetic: 'orders' });
+const farChart = await command('chart', { datasetId: far.id, state: { x: 'region', y: 'orders' } });
+for (const [what, id] of [['dataset', far.id], ['chart', farChart.id]]) {
+  const st = await p.evaluate(({ id, frame }) => {
+    const e = window.__pairedEditor, s = e.getShape(id), v = e.getViewportPageBounds(), b = e.getShapePageBounds(id);
+    return { pageChild: s.parentId === e.getCurrentPageId(), inFrame: s.parentId === frame, masked: !!e.getShapeMask(id), inView: v.contains(b) };
+  }, { id, frame: originFrame });
+  check(`a ${what} without x/y with a frame over the origin is a page child, visible in view`, st.pageChild && !st.masked && st.inView, JSON.stringify(st));
+}
+
 await p.evaluate(() => { window.__pairedEditor.selectNone(); });
 if (d.ok) await p.evaluate((id) => { const e = window.__pairedEditor; e.zoomToBounds(e.getShapePageBounds(id).clone().expandBy(700), { animation: { duration: 0 } }); }, d.result.id);
 await p.waitForTimeout(400);
