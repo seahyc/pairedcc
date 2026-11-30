@@ -18,6 +18,10 @@ export const overviewInput = z.object({
   parentId: z.string().optional().describe("List the children of this frame or group. Defaults to the page's top level."),
   limit: z.number().int().min(1).max(500).default(100),
   cursor: z.string().optional().describe("nextCursor from a previous overview call."),
+  format: z
+    .enum(["json", "markdown"])
+    .default("json")
+    .describe("markdown gives `markdown`, one line per object and per cluster, in place of the objects and clusters lists."),
 });
 
 const round = (n: number) => Math.round(n);
@@ -86,6 +90,82 @@ function levelGroups(editor: Editor, level: readonly TLShape[], byId: Map<string
   return [...piles, ...frames].sort((p, q) => q.count - p.count || p.bounds.x - q.bounds.x).slice(0, 50);
 }
 
+type OverviewObject = {
+  id: string;
+  type: string;
+  name?: string;
+  author?: string;
+  revision?: number;
+  bounds?: { x: number; y: number; w: number; h: number };
+  children?: number;
+  text?: string;
+  chart?: { summary: string } | { stale: true };
+  pick?: { id: string; text: string };
+  mark?: string;
+  style?: string;
+  review?: string;
+  [flag: string]: unknown;
+};
+type OverviewCluster = { ids: string[]; count: number; label?: string; loop?: string };
+const FLAGS = ["locked", "leftOut", "folded", "undecided", "settled"] as const;
+const quoted = (text: string) => JSON.stringify(text);
+
+/**
+ * The overview as compact text (item 175 (f)): a heading line, one line per object and per cluster,
+ * and how to get the next page. Pure, so it is tested on a fixed result.
+ */
+export function overviewMarkdown(o: {
+  page: { id: string; name: string };
+  pages: { id: string; name: string }[];
+  counts: { openMarks: number };
+  selection: string[];
+  parentId: string;
+  total: number;
+  objects: OverviewObject[];
+  clusters: OverviewCluster[];
+  nextCursor?: string;
+}) {
+  const level = o.parentId === o.page.id ? "top level" : `inside ${o.parentId}`;
+  const marks = `${o.counts.openMarks} open mark${o.counts.openMarks === 1 ? "" : "s"}`;
+  const others = o.pages.filter((p) => p.id !== o.page.id);
+  const head = [
+    `Page ${quoted(o.page.name)} (${o.page.id}), ${level}: ${o.objects.length} of ${o.total} objects shown, ${marks}.`,
+    ...(o.selection.length ? [`Selected: ${o.selection.join(", ")}.`] : []),
+    ...(others.length ? [`Other pages: ${others.map((p) => `${quoted(p.name)} (${p.id})`).join(", ")}.`] : []),
+  ].join(" ");
+  // A frame by its name, and anything with no words of its own (a dataset's title, an image's name),
+  // unless the name only repeats the type ("Card", "Draw").
+  const named = (x: OverviewObject) =>
+    Boolean(x.name) && x.name!.toLowerCase() !== x.type.toLowerCase() && (x.type === "frame" || (!x.text && !x.chart));
+  const object = (x: OverviewObject) => {
+    const b = x.bounds;
+    const parts = [
+      `${x.id} ${x.type}${named(x) ? ` ${quoted(x.name!)}` : ""} by ${x.author ?? "unknown"}`,
+      `rev ${x.revision ?? 0}`,
+      ...(b ? [`at ${b.x},${b.y} ${b.w}×${b.h}`] : []),
+      ...(x.children ? [`${x.children} ${x.children === 1 ? "child" : "children"}`] : []),
+      ...(x.mark ? [x.mark] : []),
+      // Handwriting is every person's card ("by Human" says it); only another style is worth a word.
+      ...(x.style && x.style !== "handwriting" ? [`style ${x.style}`] : []),
+      ...FLAGS.filter((f) => x[f] === true),
+      ...(x.pick ? [`pick ${x.pick.id} ${quoted(x.pick.text)}`] : []),
+      ...(x.review ? [`review ${x.review}`] : []),
+    ];
+    const chart = x.chart && ("summary" in x.chart ? x.chart.summary : "stale");
+    const says = x.text ? `: ${quoted(x.text)}` : chart ? `: ${chart}` : "";
+    return `- ${parts.join(", ")}${says}`;
+  };
+  const cluster = (c: OverviewCluster) =>
+    `- ${quoted(c.label ?? "Untitled")}${c.loop ? ` (loop ${c.loop})` : ""}, ${c.count}: ${c.ids.join(", ")}${c.ids.length < c.count ? `, and ${c.count - c.ids.length} more` : ""}`;
+  return [
+    head,
+    "Objects:",
+    ...o.objects.map(object),
+    ...(o.clusters.length ? ["Clusters:", ...o.clusters.map(cluster)] : []),
+    ...(o.nextCursor ? [`More: pass cursor ${quoted(o.nextCursor)}.`] : []),
+  ].join("\n");
+}
+
 export function overview(editor: Editor, value: unknown = {}) {
   const input = overviewInput.parse(value);
   const page = editor.getCurrentPage();
@@ -143,4 +223,12 @@ export function overview(editor: Editor, value: unknown = {}) {
     clusters: levelGroups(editor, level, byId),
     ...(next < level.length ? { nextCursor: String(next) } : {}),
   };
+}
+
+/** The `overview` operation: the listing, or with format "markdown" the same as compact text in place of its lists. */
+export function overviewCommand(editor: Editor, value: unknown = {}) {
+  const result = overview(editor, value);
+  if (overviewInput.parse(value).format !== "markdown") return result;
+  const { objects: _objects, clusters: _clusters, pages: _pages, counts: _counts, ...rest } = result;
+  return { ...rest, markdown: overviewMarkdown(result) };
 }

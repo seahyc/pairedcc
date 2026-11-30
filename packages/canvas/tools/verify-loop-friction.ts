@@ -2,7 +2,7 @@
 // person's own card gives what sat right beside the card among its targets; those say
 // `beside: true`, and what the person selected with the card does not. (b) An ask whose card is
 // inside a loop the person drew says so with `loop` (the loop's ID); an ask in a pile made by
-// nearness alone has no `loop`. Starts its own dev server (port 5233) unless PAIRED_URL is set:
+// nearness alone has no `loop`. (d, item 175) A target in the card's own group says `inGroup: true`. Starts its own dev server (port 5233) unless PAIRED_URL is set:
 //   node --import tsx tools/verify-loop-friction.ts [screenshot dir]
 import { launch, mcpAgent, openCanvas, startServer, until } from "../eval/lib";
 
@@ -61,6 +61,9 @@ try {
   check("the ask is given the budget card the person selected, and the card right above the question", Boolean(t(budget)) && Boolean(t(ids[1])), targets.map((x) => [x.text, x.beside]));
   check("(a) the card that only sat beside the question says beside: true", t(ids[1])?.beside === true, t(ids[1]));
   check("(a) the budget card the person selected does not", Boolean(t(budget)) && t(budget).beside === undefined, t(budget));
+  // Item 175 (d): whether a target is in the card's own group (here the loop) is said on the target.
+  check("(d) the card beside the question, inside the loop, says inGroup: true", t(ids[1])?.inGroup === true, t(ids[1]));
+  check("(d) the budget card, selected but far outside the loop, does not", Boolean(t(budget)) && t(budget).inGroup === undefined, t(budget));
   check("(b) the ask names the loop its group comes from", view.loop === loops[0], { loop: view.loop, drawn: loops[0], cluster: (view.cluster ?? []).map((m: any) => m.id) });
   check("(b) its group is still the circled cards, without the stroke", (view.cluster ?? []).every((m: any) => ids.slice(0, 3).includes(m.id)) && (view.cluster ?? []).length >= 1, (view.cluster ?? []).map((m: any) => m.text));
   await ev("(p, e) => void e.selectNone()");
