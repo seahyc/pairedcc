@@ -6,7 +6,7 @@ import { describeObject, revision, richTextPlain, shapeName } from "./operations
 import { HUMAN, authorOf, inkTargets, resolveMark } from "./scratchbook";
 import { hasCommentRow } from "./feedback";
 import { atomic, createCard, createComment, freeSpot, othersOnPage } from "./agent-operations";
-import { ANSWER_CHROME, BESIDE_GAP, OPTION_GAP, answerLayout, answerTexts, levelGaps, levelPadsOf, readsAsAnswerTo, slideRight, optionRichText, pickAnswerSpot, capWords, isQuestion, besideFor, describeImage, inkText, markOf, mergeHistory, type AskMark, type HistoryEntry } from "./ask-rules";
+import { ANSWER_CHROME, BESIDE_GAP, OPTION_GAP, answerLayout, answerTexts, levelGaps, levelPadsOf, readsAsAnswerTo, slideRight, optionRichText, pickAnswerSpot, capWords, isQuestion, besideFor, describeImage, inkText, markOf, mergeHistory, type AskMark, type HistoryEntry, withPenMarks } from "./ask-rules";
 import { cardLook, cardTextWidth, type CardTone } from "./card-shape";
 import { sourceAuthor, sourceOf, sourceText } from "./import-meta";
 import { isLeftOut, isPinned, keepForAgent, pinnedFor } from "./leave-out";
@@ -171,7 +171,7 @@ export function retryAsk(editor: Editor, id: string) {
   if (shape.meta.status === "resolved") resolveMark(editor, editor.getShape(shape.id)!, "open", HUMAN);
 }
 
-type Given = { id: string; type: string; author: string; text: string; mark?: AskMark; settled?: true; review?: string; over?: string[]; inside?: Given[]; insideMore?: number };
+type Given = { id: string; type: string; author: string; text: string; mark?: AskMark; settled?: true; review?: string; over?: string[]; penMark?: string; inside?: Given[]; insideMore?: number };
 /** How many of a selected frame's objects an ask gives, in reading order. */
 export const INSIDE_LIMIT = 20;
 // Imported material is given with its column names and where it came from.
@@ -451,7 +451,8 @@ export function describeAsk(editor: Editor, shape: TLShape) {
   // Pinned for every ask on this page, unless this ask already gives it.
   const alreadyGiven = [...skip, ...group.members.map((m) => m.id), ...(frame ? [frame.id] : []), ...frameObjects.map((s) => s.id), ...givenTargets.flatMap((t) => t.inside?.map((i) => i.id) ?? [])];
   const pins = page ? pinnedOnPage(editor, page.id, alreadyGiven) : { pinned: [], more: 0 };
-  return {
+  // What a pen mark given here is drawn over says so, wherever it is given (item 177 a).
+  return withPenMarks({
     id: shape.id,
     revision: revision(shape),
     question: textOf(shape),
@@ -483,7 +484,7 @@ export function describeAsk(editor: Editor, shape: TLShape) {
     // Counted once the parts above are built: how many objects the person kept out of this ask.
     ...(withheld.size ? { leftOut: withheld.size } : {}),
     ...(pins.pinned.length ? { pinned: pins.pinned.map((s) => given(editor, s, 400)), ...(pins.more ? { pinnedMore: pins.more } : {}) } : {}),
-  };
+  });
 }
 export type AskView = ReturnType<typeof describeAsk>;
 
