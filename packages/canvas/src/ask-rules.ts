@@ -1,7 +1,7 @@
 // Rules for asks that need no editor, so they can be tested directly.
 import { SUGGESTIONS, hasAbstractEnding, thoughtLanguage } from "./thought-language";
 
-/** Chinese and Japanese characters, written without spaces between words: two make a word (item 186). */
+/** Chinese and Japanese characters, written without spaces between words: two make a word (item 188). */
 const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 /** Their punctuation and full-width forms, which count for nothing. */
 const UNSPACED_MARK = /[\u3000-\u303f\u30fb\u30fc\uff00-\uffef]/u;

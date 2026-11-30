@@ -1,4 +1,4 @@
-// Browser check for item 186: an answer in Chinese is held to the same length as one in English
+// Browser check for item 188: an answer in Chinese is held to the same length as one in English
 // (principles row 9; Solveit, short replies). On a fresh profile the person writes a Chinese
 // question on a card; an agent over MCP answers it with a 560-character Chinese text. The answer
 // card holds at most 180 Chinese characters and ends with "…"; an English answer of 120 words is

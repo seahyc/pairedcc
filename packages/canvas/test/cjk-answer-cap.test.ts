@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { answerTexts, capWords } from "../src/ask-rules";
 import { systemPrompt } from "../tools/resident-prompt";
 
-// Item 186: Chinese and Japanese have no spaces between words, so an answer written in
+// Item 188: Chinese and Japanese have no spaces between words, so an answer written in
 // them was one "word" and never cut. Two characters count as one word.
 const zh = "我们可以先在一个城市试行按席位收费，看看团队规模和续约率有什么变化，然后再决定是否推广。".repeat(10);
 
