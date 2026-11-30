@@ -36,6 +36,25 @@ export function suggestionsFor(selection: readonly Selected[], record = false): 
   return startersFor(selection, record).slice(0, MAX_SUGGESTIONS);
 }
 
+/**
+ * The texts of objects in a tree, depth first in the order given, stopping once `limit` texts are
+ * found (item 191): a frame holding thousands of cards is not walked whole each time the person
+ * pauses on it. `textOf` gives an object's own text, or "" for none.
+ */
+export function collectTexts(ids: readonly string[], childrenOf: (id: string) => readonly string[], textOf: (id: string) => string, limit: number): string[] {
+  const out: string[] = [];
+  const walk = (list: readonly string[]) => {
+    for (const id of list) {
+      if (out.length >= limit) return;
+      const text = textOf(id);
+      if (text) out.push(text);
+      walk(childrenOf(id));
+    }
+  };
+  walk(ids);
+  return out;
+}
+
 /** A value of at least this many words is prose the person wrote, not a name or a code. */
 const PROSE_WORDS = 4;
 
