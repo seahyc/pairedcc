@@ -129,7 +129,12 @@ export function suggestSpot(
     return !others.some((o) => hits(around(x, y, room), o));
   };
   const below = selection.y + selection.h + gap + (opts.under ?? 0);
-  for (let i = 0; i <= SLIDE; i++) if (clear(selection.x, below + i * step)) return { x: selection.x, y: below + i * step };
+  // Under the selection from its left edge; failing that, slid right past a window control in the
+  // way (a phone's tool strip over a record wider than the window, item 193), still starting under
+  // the selection.
+  const xs = [selection.x, ...(opts.chrome ?? []).map((c) => c.x + c.w + air)]
+    .filter((x, i) => i === 0 || (x > selection.x && x < selection.x + selection.w));
+  for (let i = 0; i <= SLIDE; i++) for (const x of xs) if (clear(x, below + i * step)) return { x, y: below + i * step };
   const right = selection.x + selection.w + gap;
   for (let i = 0; i <= SLIDE; i++) if (clear(right, selection.y + i * step)) return { x: right, y: selection.y + i * step };
   return null;
