@@ -29,8 +29,9 @@ const names = (await client.listTools()).tools.map((t) => t.name);
 assert.ok(names.includes("canvas_feedback") && names.includes("canvas_reply"), "feedback tools are listed");
 const queue = await call("canvas_feedback", { status: "open" });
 console.log("counts", JSON.stringify(queue.counts));
-const comment = queue.items.find((i: { kind: string }) => i.kind === "comment");
-assert.ok(comment, "leave an open comment on the board first (press C)");
+// A comment that is an Ask (`ask` set) is answered with canvas_answer; reply refuses it (item 175 (b)).
+const comment = queue.items.find((i: { kind: string; ask?: string }) => i.kind === "comment" && !i.ask);
+assert.ok(comment, "leave an open comment that is not a question on the board first (press C)");
 const replied = await call("canvas_reply", { id: comment.id, text: "Read over MCP. Checking the feedback loop." });
 assert.equal(replied.item.replies.at(-1).text, "Read over MCP. Checking the feedback loop.");
 await call("canvas_resolve", { id: comment.id, expectedRevision: replied.item.revision, status: "resolved" });

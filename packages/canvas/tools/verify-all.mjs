@@ -206,7 +206,8 @@ try {
           await tab.evaluate((i) => window.paired.select([i]), id);
           await tab.keyboard.press('c');
           await tab.waitForTimeout(400);
-          await tab.keyboard.type('Is this the right first step?', { delay: 0 });
+          // Not a question: a comment ending in "?" is an Ask, which canvas_reply refuses (item 175 (b)).
+          await tab.keyboard.type('Check this is the right first step', { delay: 0 });
           await tab.keyboard.press('Escape');
           await tab.waitForTimeout(1500);
         }
