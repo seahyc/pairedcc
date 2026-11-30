@@ -92,6 +92,7 @@ const CHECKS = [
   { name: 'overview-review', file: 'verify-overview-review.mjs', args: (d) => [d] },
   { name: 'create-spot', file: 'verify-create-spot.mjs', args: (d) => [d] },
   { name: 'data-spot', file: 'verify-data-spot.mjs', args: (d) => [d] },
+  { name: 'frame-clear', file: 'verify-frame-clear.mjs', args: (d) => [d] },
   { name: 'phone-margin', file: 'verify-phone-margin.mjs', args: (d) => [d] },
   // These start their own dev servers on other ports.
   { name: 'answer-view', file: 'verify-answer-view.mjs', args: (d) => [d] },
