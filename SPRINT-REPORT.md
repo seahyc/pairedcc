@@ -331,16 +331,16 @@ Last updated 2026-11-29T11:20Z by the review lane. Branch: `claude/sprint-int`.
 | e2e | 1 passed; needs Postgres and Redis |
 
 <!-- scorecard:start -->
-Scorecard from `pnpm eval:canvas` at 2026-11-29T02:18Z on `3b26ed2`:
+Scorecard from `pnpm eval:canvas` at 2026-11-30T01:29Z on `ee8a4b3 with uncommitted changes`:
 
 | Measure | Target | Result | Status |
 |---|---|---|---|
 | Acceptance scenario | every step passes | 10/10 steps | pass |
 | Ask loop | every step passes | 5/5 steps | pass |
-| Agent usability | ≥90% of ≥20 tasks | 35/35 (100%), median 2 tool calls | pass |
+| Agent usability | ≥90% of ≥20 tasks | 39/39 (100%), median 2 tool calls | pass |
 | Safety of shared edits | 0 human edits lost | 0 lost; 11/11 races pass | pass |
 | Persistence | identical in a clean profile | identical | pass |
-| Performance | reported, not worse | 1k: load 963 ms, pan 16.7 ms/frame; 10k: load 5067 ms, pan 40.8 ms/frame | reported |
+| Performance | reported, not worse | 1k: load 1022 ms, pan 16.7 ms/frame, drag with 100 comment arrows 29.4 ms/frame (move 11.9 ms; plain card 24.9); 10k: load 5929 ms, pan 80.4 ms/frame (worse: 10000 panMedianFrameMs 40.8 → 80.4) | regressed |
 | Existing product | green | build passes; tests: all packages pass | pass |
 <!-- scorecard:end -->
 
