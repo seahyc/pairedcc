@@ -848,7 +848,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 195. (PR #257 open, awaiting review (build-B): verify-hint-device 11/13 → 13/13, 6 unit tests failing first.) **The first board's hints speak the device it is opened on, not the one that made it (finding 6, "I don't know how to trigger the agent"; Nielsen 2, match the real world).** (Filed by build-B.) The welcome board's two hint cards are written once, in the words of the device that first laid it out, and saved with the board (`calmSeed`, `firstBoard()`). Opened on another device (the account's board on paired.cc, or the local server store), they keep the first device's words: a board started on a Mac and opened on a phone tells the phone to "press ⌘↵" and "pick (P)", and one started on a phone tells a Windows desktop to "tap ✦ Ask". Done when a hint card still holding one of the shipped wordings is shown in this device's wording (stored text unchanged, so two devices never fight over it, and a hint the person edited is shown as they wrote it), with unit tests and a browser check (board made on a desktop, opened as a touch phone) that fail first.
 
+196. (Claimed by build-B; stacked on #257.) **Editing a first-board hint starts from the words shown, not the other device's (follows 195; recognising beats recalling).** (Filed by build-B.) Since #257 a hint card made on another device is drawn in this device's words, but tapping into it to edit puts the stored text in the editor: a phone person who edits the ask hint suddenly sees "press Ctrl+↵" and "pick (P)". Done when starting to edit such a hint puts this device's line in the editor (stored text becomes that line, still a shipped wording, so other devices keep showing their own), a hint the person already edited is untouched, and a browser check (desktop-made board, edit begun on a phone) fails first.
+
 ## Claims
+196 (editing a hint starts from the words shown) | claude/sprint-hint-edit | 2026-11-30T11:50Z
 194 (suggestion card into view) | claude/sprint-suggest-card-view | 2026-11-30T03:46Z
 
 ## Done
