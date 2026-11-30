@@ -13,6 +13,8 @@ export const MAX_SUGGESTIONS = 2;
 export type Selected = {
   type: string;
   text: string;
+  /** The words of what it holds (a frame's name and contents, a record's fields, a dataset's or chart's words): read for their language. */
+  holds?: string;
   /** Made by the person (their writing, their import, their frame or chart). */
   byPerson: boolean;
   /** A first-board card the person has not written over. */

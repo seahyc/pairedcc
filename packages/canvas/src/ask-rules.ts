@@ -1,5 +1,5 @@
 // Rules for asks that need no editor, so they can be tested directly.
-import { SUGGESTIONS, hasAbstractEnding, thoughtLanguage } from "./thought-language";
+import { SUGGESTIONS, hasAbstractEnding, materialLanguage, thoughtLanguage } from "./thought-language";
 
 /** Cut an answer that runs long: one step, never a wall of text. */
 export function capWords(text: string, max: number) {
@@ -105,7 +105,7 @@ export function suggestQuestion(selectedText: string) {
 
 export const starters = [SUGGESTIONS.en.missing, SUGGESTIONS.en.alternatives, SUGGESTIONS.en.holes];
 /** An imported record is an argument to judge, so its first starter asks exactly that. */
-export const recordStarters = ["Is this point valid?", "Is the defence enough?", "Poke holes in this"];
+export const recordStarters = [SUGGESTIONS.en.valid, SUGGESTIONS.en.defence, SUGGESTIONS.en.holes];
 
 /** A whole word in any script: no letter, mark or digit right before or after it. */
 const word = (alternatives: string) => new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])(?:${alternatives})(?![\\p{L}\\p{M}\\p{N}])`, "iu");
@@ -169,25 +169,28 @@ export function textCue(text: string): string | undefined {
 
 /**
  * Starters chosen from what is selected, so the person recognises a next step rather than
- * recalling one. Several objects invite comparison on stated dimensions, not a verdict. One
- * thought's starters are written in its own language (item 158); the rest are in English.
+ * recalling one. Several objects invite comparison on stated dimensions, not a verdict. They are
+ * written in the language of the material (items 158 and 180): one thought's own words, or for
+ * several objects, a frame, a chart, a dataset or a record, the text of all of them and of what
+ * they hold (`holds`: a frame's name and contents, a record's fields, a dataset's title, columns
+ * and values). English when that is unclear.
  */
-export function startersFor(selection: readonly { type: string; text: string }[], record = false): string[] {
-  if (record) return recordStarters;
-  if (selection.length > 1) return ["Compare these", "What dimensions do these differ on?", "What do they have in common?"];
+export function startersFor(selection: readonly { type: string; text: string; holds?: string }[], record = false): string[] {
+  const lang = materialLanguage(selection.flatMap((s) => [s.text, s.holds ?? ""])), say = SUGGESTIONS[lang];
+  if (record) return [say.valid, say.defence, say.holes];
   const [only] = selection;
   if (!only) return starters;
+  if (selection.length > 1) return [say.compare, say.differ, say.common];
   // A frame is what the person put together, and its contents are sent with the ask (`inside`).
-  if (only.type === "frame") return ["What do these have in common?", "What is missing from this group?", "Which of these matters most?"];
+  if (only.type === "frame") return [say.groupCommon, say.groupMissing, say.list];
   // A chart's bars, filter and selection, and a dataset's columns and first rows, go with the ask.
-  if (only.type === "chart") return ["What does this show?", "What stands out here?", "What could explain this?"];
-  if (only.type === "dataset") return ["What is in this data?", "What would be worth charting?", "What looks odd here?"];
-  const lang = thoughtLanguage(only.text), say = SUGGESTIONS[lang];
+  if (only.type === "chart") return [say.shows, say.standsOut, say.explain];
+  if (only.type === "dataset") return [say.dataIn, say.dataChart, say.dataOdd];
   if (isQuestion(only.text)) return [say.answer, say.change, say.alternatives];
   // One thought: what its words invite comes first, then the usual next step.
   const cue = textCue(only.text);
   if (cue) return [cue, say.missing, say.alternatives];
-  return lang === "en" ? starters : [say.missing, say.alternatives, say.holes];
+  return [say.missing, say.alternatives, say.holes];
 }
 /** How long an agent that acted on the tab counts as still connected. */
 export const RECENT_MS = 10 * 60_000;

@@ -84,6 +84,32 @@ export function thoughtLanguage(text: string): Lang {
   return best.score >= 2 && best.score > next.score && best.score > 2 * english ? best.lang : "en";
 }
 
+/** A line of at least this many words, or Chinese or Japanese characters, can speak for itself. */
+const OWN_LANGUAGE_WORDS = 4;
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+
+/**
+ * The language of material made of several texts (several cards, a frame's name and what it holds,
+ * a record's fields, a dataset's title, columns and values), read as one text so that short
+ * pieces add up. Mixed material is English, as unclear material is for one thought (item 180): a
+ * line long enough to speak for itself must not read as another language, nor hold English words
+ * and none of the material's own.
+ */
+export function materialLanguage(texts: readonly string[]): Lang {
+  const lines = texts.flatMap((t) => t.split(/\n+/)).map((l) => l.trim()).filter(Boolean);
+  const lang = thoughtLanguage(lines.join("\n"));
+  if (lang === "en") return "en";
+  const mixed = lines.some((line) => {
+    const words = line.normalize("NFC").toLowerCase().match(/\p{L}+/gu) ?? [];
+    if (words.length < OWN_LANGUAGE_WORDS && (line.match(new RegExp(CJK, "gu")) ?? []).length < OWN_LANGUAGE_WORDS) return false;
+    const own = thoughtLanguage(line);
+    if (own !== "en") return own !== lang;
+    const ownWords = lang === "zh" || lang === "ja" ? CJK.test(line) : words.some((w) => wordSets[lang].has(w));
+    return !ownWords && words.some((w) => wordSets.en.has(w));
+  });
+  return mixed ? "en" : lang;
+}
+
 /** Whether a word of the thought ends like an abstract noun in its language. */
 export function hasAbstractEnding(text: string, lang: Lang) {
   if (lang === "en" || lang === "zh" || lang === "ja") return false;
@@ -91,7 +117,11 @@ export function hasAbstractEnding(text: string, lang: Lang) {
 }
 
 /** The suggestions, each written in every language the thought can be in. */
-export type SuggestionKey = "list" | "number" | "reason" | "proposal" | "abstract" | "missing" | "alternatives" | "holes" | "answer" | "change";
+export type SuggestionKey =
+  | "list" | "number" | "reason" | "proposal" | "abstract" | "missing" | "alternatives" | "holes" | "answer" | "change"
+  // Several objects, a frame, a chart, a dataset and an imported record (item 180).
+  | "compare" | "differ" | "common" | "groupCommon" | "groupMissing" | "shows" | "standsOut" | "explain"
+  | "dataIn" | "dataChart" | "dataOdd" | "valid" | "defence";
 const fr = (q: string) => `${q} ?`; // French puts a no-break space before "?"
 export const SUGGESTIONS: Record<Lang, Record<SuggestionKey, string>> = {
   en: {
@@ -105,6 +135,19 @@ export const SUGGESTIONS: Record<Lang, Record<SuggestionKey, string>> = {
     holes: "Poke holes in this",
     answer: "Answer this",
     change: "What would change the answer?",
+    compare: "Compare these",
+    differ: "What dimensions do these differ on?",
+    common: "What do they have in common?",
+    groupCommon: "What do these have in common?",
+    groupMissing: "What is missing from this group?",
+    shows: "What does this show?",
+    standsOut: "What stands out here?",
+    explain: "What could explain this?",
+    dataIn: "What is in this data?",
+    dataChart: "What would be worth charting?",
+    dataOdd: "What looks odd here?",
+    valid: "Is this point valid?",
+    defence: "Is the defence enough?",
   },
   es: {
     list: "¿Cuál de estos importa más?",
@@ -117,6 +160,19 @@ export const SUGGESTIONS: Record<Lang, Record<SuggestionKey, string>> = {
     holes: "Busca los puntos débiles",
     answer: "Responde a esto",
     change: "¿Qué cambiaría la respuesta?",
+    compare: "Compáralos",
+    differ: "¿En qué dimensiones se diferencian?",
+    common: "¿Qué tienen en común?",
+    groupCommon: "¿Qué tienen en común?",
+    groupMissing: "¿Qué falta en este grupo?",
+    shows: "¿Qué muestra esto?",
+    standsOut: "¿Qué destaca aquí?",
+    explain: "¿Qué podría explicar esto?",
+    dataIn: "¿Qué hay en estos datos?",
+    dataChart: "¿Qué valdría la pena graficar?",
+    dataOdd: "¿Qué parece raro aquí?",
+    valid: "¿Es válido este punto?",
+    defence: "¿Es suficiente la defensa?",
   },
   fr: {
     list: fr("Lequel de ces points compte le plus"),
@@ -129,6 +185,19 @@ export const SUGGESTIONS: Record<Lang, Record<SuggestionKey, string>> = {
     holes: "Cherche les failles",
     answer: "Réponds à ceci",
     change: fr("Qu'est-ce qui changerait la réponse"),
+    compare: "Compare-les",
+    differ: fr("Sur quelles dimensions diffèrent-ils"),
+    common: fr("Qu'ont-ils en commun"),
+    groupCommon: fr("Qu'ont-ils en commun"),
+    groupMissing: fr("Que manque-t-il à ce groupe"),
+    shows: fr("Que montre ceci"),
+    standsOut: fr("Qu'est-ce qui ressort ici"),
+    explain: fr("Qu'est-ce qui pourrait l'expliquer"),
+    dataIn: fr("Que contiennent ces données"),
+    dataChart: fr("Qu'est-ce qui mériterait un graphique"),
+    dataOdd: fr("Qu'est-ce qui semble étrange ici"),
+    valid: fr("Ce point est-il valable"),
+    defence: fr("La défense suffit-elle"),
   },
   de: {
     list: "Was davon ist am wichtigsten?",
@@ -141,6 +210,19 @@ export const SUGGESTIONS: Record<Lang, Record<SuggestionKey, string>> = {
     holes: "Such die Schwachstellen",
     answer: "Beantworte das",
     change: "Was würde die Antwort ändern?",
+    compare: "Vergleiche sie",
+    differ: "In welchen Dimensionen unterscheiden sie sich?",
+    common: "Was haben sie gemeinsam?",
+    groupCommon: "Was haben sie gemeinsam?",
+    groupMissing: "Was fehlt in dieser Gruppe?",
+    shows: "Was zeigt das?",
+    standsOut: "Was fällt hier auf?",
+    explain: "Was könnte das erklären?",
+    dataIn: "Was steckt in diesen Daten?",
+    dataChart: "Was wäre ein Diagramm wert?",
+    dataOdd: "Was wirkt hier seltsam?",
+    valid: "Ist dieser Punkt stichhaltig?",
+    defence: "Reicht die Verteidigung aus?",
   },
   pt: {
     list: "Qual destes importa mais?",
@@ -153,6 +235,19 @@ export const SUGGESTIONS: Record<Lang, Record<SuggestionKey, string>> = {
     holes: "Aponte os pontos fracos",
     answer: "Responda a isso",
     change: "O que mudaria a resposta?",
+    compare: "Compare-os",
+    differ: "Em que dimensões eles diferem?",
+    common: "O que eles têm em comum?",
+    groupCommon: "O que eles têm em comum?",
+    groupMissing: "O que falta neste grupo?",
+    shows: "O que isto mostra?",
+    standsOut: "O que se destaca aqui?",
+    explain: "O que poderia explicar isto?",
+    dataIn: "O que há nestes dados?",
+    dataChart: "O que valeria a pena pôr em um gráfico?",
+    dataOdd: "O que parece estranho aqui?",
+    valid: "Este ponto é válido?",
+    defence: "A defesa é suficiente?",
   },
   it: {
     list: "Quale di questi conta di più?",
@@ -165,6 +260,19 @@ export const SUGGESTIONS: Record<Lang, Record<SuggestionKey, string>> = {
     holes: "Trova i punti deboli",
     answer: "Rispondi a questo",
     change: "Cosa cambierebbe la risposta?",
+    compare: "Confrontali",
+    differ: "In quali dimensioni differiscono?",
+    common: "Cosa hanno in comune?",
+    groupCommon: "Cosa hanno in comune?",
+    groupMissing: "Cosa manca a questo gruppo?",
+    shows: "Cosa mostra questo?",
+    standsOut: "Cosa salta all'occhio qui?",
+    explain: "Cosa potrebbe spiegarlo?",
+    dataIn: "Cosa c'è in questi dati?",
+    dataChart: "Cosa converrebbe mettere in un grafico?",
+    dataOdd: "Cosa sembra strano qui?",
+    valid: "Questo punto è valido?",
+    defence: "La difesa basta?",
   },
   nl: {
     list: "Wat hiervan is het belangrijkst?",
@@ -177,6 +285,19 @@ export const SUGGESTIONS: Record<Lang, Record<SuggestionKey, string>> = {
     holes: "Zoek de zwakke plekken",
     answer: "Beantwoord dit",
     change: "Wat zou het antwoord veranderen?",
+    compare: "Vergelijk ze",
+    differ: "Op welke dimensies verschillen ze?",
+    common: "Wat hebben ze gemeen?",
+    groupCommon: "Wat hebben ze gemeen?",
+    groupMissing: "Wat ontbreekt er in deze groep?",
+    shows: "Wat laat dit zien?",
+    standsOut: "Wat valt hier op?",
+    explain: "Wat zou dit kunnen verklaren?",
+    dataIn: "Wat zit er in deze data?",
+    dataChart: "Wat is het waard om in een grafiek te zetten?",
+    dataOdd: "Wat lijkt hier vreemd?",
+    valid: "Klopt dit punt?",
+    defence: "Is de verdediging genoeg?",
   },
   zh: {
     list: "这些里哪个最重要？",
@@ -189,6 +310,19 @@ export const SUGGESTIONS: Record<Lang, Record<SuggestionKey, string>> = {
     holes: "找找漏洞",
     answer: "回答这个问题",
     change: "什么会改变答案？",
+    compare: "比较一下",
+    differ: "它们在哪些维度上不同？",
+    common: "它们有什么共同点？",
+    groupCommon: "它们有什么共同点？",
+    groupMissing: "这一组还缺了什么？",
+    shows: "这显示了什么？",
+    standsOut: "这里有什么突出的？",
+    explain: "什么能解释这一点？",
+    dataIn: "这些数据里有什么？",
+    dataChart: "什么值得画成图表？",
+    dataOdd: "这里有什么看起来不对劲？",
+    valid: "这个观点成立吗？",
+    defence: "这个辩护够不够？",
   },
   ja: {
     list: "この中で一番大事なのはどれ？",
@@ -201,5 +335,18 @@ export const SUGGESTIONS: Record<Lang, Record<SuggestionKey, string>> = {
     holes: "穴を探して",
     answer: "これに答えて",
     change: "何が変われば答えが変わる？",
+    compare: "比べてください",
+    differ: "どんな観点で違う？",
+    common: "共通点は？",
+    groupCommon: "共通点は？",
+    groupMissing: "このグループに足りないものは？",
+    shows: "これは何を示している？",
+    standsOut: "ここで目立つのは？",
+    explain: "何がこれを説明できる？",
+    dataIn: "このデータには何がある？",
+    dataChart: "何をグラフにする価値がある？",
+    dataOdd: "ここでおかしく見えるのは？",
+    valid: "この指摘は妥当？",
+    defence: "この反論で十分？",
   },
 };
