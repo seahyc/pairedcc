@@ -846,7 +846,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 194. (Claimed by build-A.) **The card a suggestion makes beside a record is brought into view (the agent must visibly respond; follows 190).** (Filed by build-A.) Since #245, when a suggestion sits in a gap too small for the card it becomes, a click puts the card beside the selection (Ask's clear spot), which for a pasted record is off the window's right edge: at 390 x 844 the person clicks and sees nothing but "1 open mark"; at 1440 the French case's card is cut by the window's edge. Done when the board pans just enough to show the new card (zoom unchanged), a unit test of the pan and a browser check fail first.
 
+195. (Claimed by build-B.) **The first board's hints speak the device it is opened on, not the one that made it (finding 6, "I don't know how to trigger the agent"; Nielsen 2, match the real world).** (Filed by build-B.) The welcome board's two hint cards are written once, in the words of the device that first laid it out, and saved with the board (`calmSeed`, `firstBoard()`). Opened on another device (the account's board on paired.cc, or the local server store), they keep the first device's words: a board started on a Mac and opened on a phone tells the phone to "press ⌘↵" and "pick (P)", and one started on a phone tells a Windows desktop to "tap ✦ Ask". Done when a hint card still holding one of the shipped wordings is shown in this device's wording (stored text unchanged, so two devices never fight over it, and a hint the person edited is shown as they wrote it), with unit tests and a browser check (board made on a desktop, opened as a touch phone) that fail first.
+
 ## Claims
+195 (first-board hints per device) | claude/sprint-hints-device | 2026-11-30T03:50Z
 194 (suggestion card into view) | claude/sprint-suggest-card-view | 2026-11-30T03:46Z
 189 (a) | claude/sprint-agent-tasks-189 | 2026-11-30T03:45Z
 
