@@ -35,6 +35,7 @@ mkdirSync(out, { recursive: true });
 // comment: leave an open comment on the board first. log: the check logs and exits 0 unless it crashes.
 const CHECKS = [
   { name: 'contain', file: 'verify-contain.mjs', args: (d) => [d] },
+  { name: 'cjk-answer-cap', file: 'verify-cjk-answer-cap.ts', args: (d) => [d] },
   { name: 'keys', file: 'verify-keys.mjs', args: (d) => [d] },
   { name: 'calm', file: 'verify-calm.mjs', args: (d) => [d], agent: true },
   { name: 'import', file: 'verify-import.mjs', args: (d) => [d, ORIGIN] },
