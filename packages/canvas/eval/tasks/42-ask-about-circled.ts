@@ -71,6 +71,9 @@ export default task({
     const mark = given.find((g: any) => g.id === refs.mark);
     if (!mark || JSON.stringify(mark.over) !== JSON.stringify([refs.plans[1]])) throw new Error(`the ask does not give the pen mark over Plan B alone: ${JSON.stringify(mark ?? given)}`);
     if (ask.loop) throw new Error(`a loop round one card made a group: ${ask.loop}`);
+    // Item 177 (a): the circled plan says it was circled; the plan beside it does not.
+    const [planA, planB] = refs.plans.map((i: string) => given.find((g: any) => g.id === i));
+    if (planB.penMark !== refs.mark || planA.penMark) throw new Error(`penMark is not on Plan B alone: ${JSON.stringify({ a: planA.penMark, b: planB.penMark })}`);
     refs.before = await person<any>(
       "(p, e, ids) => ids.map((id) => { const s = e.getShape(id); return { id, parentId: s.parentId, x: Math.round(s.x), y: Math.round(s.y), props: JSON.stringify(s.props) }; })",
       [...refs.plans, refs.ask, refs.mark],
