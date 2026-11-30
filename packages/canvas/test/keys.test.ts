@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isApple, keyHint } from "../src/keys";
+import { firstBoardHint, isApple, keyHint } from "../src/keys";
 
 describe("isApple: which keyboard the person has", () => {
   it("knows Apple platforms", () => {
@@ -58,5 +58,39 @@ describe("firstBoardLines: the first board speaks the device's language", () => 
     expect(firstBoardLines(false, true).ask).toMatch(/End it with a question mark.*press ⌘↵\./);
     expect(firstBoardLines(false, false).ask).toMatch(/press Ctrl\+↵\./);
     expect(firstBoardLines(false, true).write).toBe("Double-click anywhere, or press N. Pink handwriting is you.");
+  });
+});
+
+describe("firstBoardHint: the first board's hints speak the device it is opened on (item 195)", () => {
+  const seed = (name: string) => ({ seed: true, name });
+  const desktopMac = firstBoardLines(false, true), desktopPc = firstBoardLines(false, false), phone = firstBoardLines(true, false);
+  const oldMac = "Then select it and press ⌘↵ to ask. I answer beside it in a few lines; lavender is me. After that you pick (P), cross out (X) or comment (C), and ask again.";
+  const oldPhone = "Then tap it and tap ✦ Ask. I answer beside it in a few lines; lavender is me. After that you pick, cross out or comment, and ask again.";
+  it("shows a Mac-made hint in a phone's words", () => {
+    expect(firstBoardHint(seed("How to ask"), desktopMac.ask, true, false)).toBe(phone.ask);
+    expect(firstBoardHint(seed("How to write"), desktopMac.write, true, false)).toBe(phone.write);
+  });
+  it("shows a phone-made hint in a desktop's words, with this keyboard's keys", () => {
+    expect(firstBoardHint(seed("How to ask"), phone.ask, false, false)).toBe(desktopPc.ask);
+    expect(firstBoardHint(seed("How to ask"), desktopPc.ask, false, true)).toBe(desktopMac.ask);
+    expect(firstBoardHint(seed("How to write"), phone.write, false, true)).toBe(desktopMac.write);
+  });
+  it("brings a hint in the wording before the card became the question up to date", () => {
+    expect(firstBoardHint(seed("How to ask"), oldMac, false, false)).toBe(desktopPc.ask);
+    expect(firstBoardHint(seed("How to ask"), keyHint(oldMac, false), true, false)).toBe(phone.ask);
+    expect(firstBoardHint(seed("How to ask"), oldPhone, false, true)).toBe(desktopMac.ask);
+  });
+  it("tolerates the line break and spacing the stored text may carry", () => {
+    expect(firstBoardHint(seed("How to write"), ` ${desktopMac.write}\n`, true, false)).toBe(phone.write);
+  });
+  it("leaves a hint the person edited as they wrote it", () => {
+    expect(firstBoardHint(seed("How to ask"), desktopMac.ask + " Mine.", true, false)).toBeNull();
+    expect(firstBoardHint(seed("How to write"), "Double-click to write.", true, false)).toBeNull();
+  });
+  it("touches only the first board's two hint cards", () => {
+    expect(firstBoardHint({ name: "How to ask" }, desktopMac.ask, true, false)).toBeNull();
+    expect(firstBoardHint(seed("Write a thought."), desktopMac.write, true, false)).toBeNull();
+    expect(firstBoardHint(seed("How to write"), desktopMac.ask, true, false)).toBeNull();
+    expect(firstBoardHint(undefined, desktopMac.ask, true, false)).toBeNull();
   });
 });

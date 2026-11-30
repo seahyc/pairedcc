@@ -46,5 +46,43 @@ export function firstBoardLines(touch: boolean, apple: boolean) {
       };
 }
 
+// The ask line as shipped before the card became the question (7cc29ef). Boards laid out then
+// still hold it.
+const OLD_ASK = {
+  touch: "Then tap it and tap ✦ Ask. I answer beside it in a few lines; lavender is me. After that you pick, cross out or comment, and ask again.",
+  keys: "Then select it and press ⌘↵ to ask. I answer beside it in a few lines; lavender is me. After that you pick (P), cross out (X) or comment (C), and ask again.",
+};
+const HINTS = { "How to write": "write", "How to ask": "ask" } as const;
+const flat = (text: string) => text.replace(/\s+/g, " ").trim();
+const SHIPPED = (() => {
+  const lines = { write: new Set<string>(), ask: new Set<string>() };
+  for (const touch of [true, false])
+    for (const apple of [true, false]) {
+      const l = firstBoardLines(touch, apple);
+      lines.write.add(flat(l.write));
+      lines.ask.add(flat(l.ask));
+    }
+  lines.ask.add(flat(OLD_ASK.touch));
+  for (const apple of [true, false]) lines.ask.add(flat(keyHint(OLD_ASK.keys, apple)));
+  return lines;
+})();
+
+/**
+ * The first board's hint cards are written once, in the words of the device that laid the board
+ * out, and saved with it. Shown on another device they would name keys it does not have (⌘↵ on a
+ * phone) or tell a desktop to tap. A hint card still holding any shipped wording is shown in this
+ * device's line (null: show the card as stored). The stored text is never changed, so two devices
+ * never fight over it, and a hint the person edited is theirs.
+ */
+export function firstBoardHint(meta: { seed?: unknown; name?: unknown } | undefined, text: string, touch: boolean, apple: boolean): string | null {
+  if (meta?.seed !== true || typeof meta.name !== "string" || !(meta.name in HINTS)) return null;
+  const which = HINTS[meta.name as keyof typeof HINTS];
+  if (!SHIPPED[which].has(flat(text))) return null;
+  return firstBoardLines(touch, apple)[which];
+}
+
 /** The first board's lines for this browser. */
 export const firstBoard = () => firstBoardLines(TOUCH, APPLE);
+
+/** firstBoardHint for this browser. */
+export const firstBoardHintHere = (meta: Parameters<typeof firstBoardHint>[0], text: string) => firstBoardHint(meta, text, TOUCH, APPLE);

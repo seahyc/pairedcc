@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import {
   BaseBoxShapeTool,
   BaseBoxShapeUtil,
@@ -6,6 +6,7 @@ import {
   RichTextLabel,
   T,
   renderHtmlFromRichTextForMeasurement,
+  renderPlaintextFromRichText,
   richTextValidator,
   startEditingShapeWithRichText,
   toRichText,
@@ -18,6 +19,7 @@ import {
 
 import { sourceOf } from "./import-meta";
 import { levelPadsOf } from "./ask-rules";
+import { firstBoardHintHere } from "./keys";
 
 // A scratchbook card: the human's pink handwritten scrap or the agent's lavender note.
 declare module "tldraw" {
@@ -124,6 +126,13 @@ export class CardShapeUtil extends BaseBoxShapeUtil<CardShape> {
     // Imported material carries its tags (such as severity) as chips and a quiet edge.
     const source = sourceOf(shape), level = source?.level;
     const levelled = levelStyle(shape);
+    // The first board's hints in this device's words (item 195); the stored text stays as it is.
+    const { meta, props: { richText } } = shape;
+    const shown = useMemo(() => {
+      if (meta.seed !== true) return richText;
+      const line = firstBoardHintHere(meta, renderPlaintextFromRichText(this.editor, richText));
+      return line ? toRichText(line) : richText;
+    }, [meta, richText]);
     return (
       <HTMLContainer style={{ width: shape.props.w, height: shape.props.h }}>
         {levelled && <style>{levelled}</style>}
@@ -140,7 +149,7 @@ export class CardShapeUtil extends BaseBoxShapeUtil<CardShape> {
         <RichTextLabel
           shapeId={shape.id}
           type="card"
-          richText={shape.props.richText}
+          richText={shown}
           fontFamily={t.font}
           fontSize={t.size}
           lineHeight={t.lineHeight}
