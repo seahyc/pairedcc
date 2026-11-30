@@ -68,6 +68,16 @@ describe("scorecard rows", () => {
     expect(perfRegressions(now.performance, allPass.performance)).toEqual([]);
   });
 
+  it("reports the pan at 100% zoom beside the zoomed-out pan, and flags it when it gets worse (item 179)", () => {
+    const big = { objects: 10000, loadMs: 5000, panMedianFrameMs: 40.8, panReadingFrameMs: 16.7 };
+    const now = { ...allPass, performance: [big] };
+    expect(rows(now).find((r) => r.measure === "Performance")?.result).toBe("10k: load 5000 ms, pan 40.8 ms/frame zoomed to fit, 16.7 at 100%");
+    const slower = { ...allPass, performance: [{ ...big, panReadingFrameMs: 25 }] };
+    expect(perfRegressions(slower.performance, now.performance)).toEqual(["10000 panReadingFrameMs 16.7 → 25"]);
+    // A run from before the reading-zoom sample existed has nothing to compare it with.
+    expect(perfRegressions(now.performance, [{ objects: 10000, loadMs: 5000, panMedianFrameMs: 40.8 }])).toEqual([]);
+  });
+
   it("fails performance when a board size cannot be measured", () => {
     expect(status({ ...allPass, performance: [{ objects: 10000, error: "limit" }] }, "Performance")).toBe("fail");
   });
