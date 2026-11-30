@@ -21,7 +21,7 @@ Reply with one JSON object and nothing else:
 {"read":"<what you read, under 12 words, e.g. 'your card on pricing and the frame Pricing'>","kind":"answer"|"alternatives"|"question","text":"<for answer or question>","alternatives":["<for alternatives>"],"dimensions":["<with alternatives: what they differ on>"],"values":[["<option A's value on each dimension>"],["<option B's>"]]}`;
 
 type Mark = "picked" | "rejected";
-type Given = { id: string; type: string; author: string; text: string; mark?: Mark; review?: string; over?: string[]; inside?: Given[]; insideMore?: number; relation?: string; question?: boolean; beside?: boolean };
+type Given = { id: string; type: string; author: string; text: string; mark?: Mark; review?: string; over?: string[]; penMark?: string; inside?: Given[]; insideMore?: number; relation?: string; question?: boolean; beside?: boolean };
 export type AskForPrompt = {
   question: string;
   targets: Given[];
@@ -37,6 +37,8 @@ export type AskForPrompt = {
   /** The rest of the group the card sits in, each with where it sits relative to the card. */
   cluster?: (Given & { relation: string })[];
   clusterMore?: number;
+  /** The card stands on its own: `cluster` is the group just above it or left of it (item 187 b). */
+  clusterNearest?: boolean;
   /** The loop the person drew round the card and its group, when a loop made the group. */
   loop?: string;
 };
@@ -44,6 +46,8 @@ export type AskForPrompt = {
 // Imported material is neither the person's writing nor an agent's: it is the source being judged.
 const who = (author: string) => (author === "Human" ? "the person" : author.startsWith("Imported source") ? `the imported source material ${author.slice("Imported source".length).trim()}` : `${author} (an agent)`);
 const judged = (mark?: Mark) => (mark === "picked" ? ", which the person picked" : mark === "rejected" ? ", which the person crossed out" : "");
+/** An object a pen mark the ask gives is drawn over (item 177 a). */
+const judgedOf = (o: { mark?: Mark; penMark?: string }) => `${judged(o.mark)}${o.penMark ? ", which the person marked with the pen" : ""}`;
 const judgedAfter = (mark?: Mark) => (mark === "picked" ? " (the person picked this)" : mark === "rejected" ? " (the person crossed this out)" : "");
 
 /** A settled thought's next return for review, written beside it in full (an ISO time), so two due the same day keep their order. */
@@ -79,27 +83,27 @@ export function buildPrompt(ask: AskForPrompt, attached: readonly (string | read
     if (!t.inside) {
       const where = t.relation ? `, ${t.relation === "overlapping" ? "overlapping it" : `${t.relation} it`}` : "";
       const near = t.beside ? " (not selected; it sits right beside what they wrote)" : "";
-      lines.push(`- ${t.type} written by ${who(t.author)}${judged(t.mark)}${reviewed(t)}${where}${otherQuestion(t)}${near}: """${t.text}"""${pic(t)}`);
+      lines.push(`- ${t.type} written by ${who(t.author)}${judgedOf(t)}${reviewed(t)}${where}${otherQuestion(t)}${near}: """${t.text}"""${pic(t)}`);
       continue;
     }
     // A selected frame is what the person put together: the ask is about everything in it.
-    lines.push(`- the frame "${frameName(t)}"${judged(t.mark)}, which holds${t.inside.length ? ":" : " nothing with text."}`);
-    for (const o of t.inside) lines.push(`  - ${o.type} by ${who(o.author)}${judged(o.mark)}${reviewed(o)}: """${o.text}"""${pic(o)}`);
+    lines.push(`- the frame "${frameName(t)}"${judgedOf(t)}, which holds${t.inside.length ? ":" : " nothing with text."}`);
+    for (const o of t.inside) lines.push(`  - ${o.type} by ${who(o.author)}${judgedOf(o)}${reviewed(o)}: """${o.text}"""${pic(o)}`);
     if (t.insideMore) lines.push(`  - and ${t.insideMore} more not shown`);
   }
   if (ask.frame) {
     lines.push("", `They sit in the frame "${ask.frame.name}"${ask.frame.objects.length ? ", which also holds:" : "."}`);
-    for (const o of ask.frame.objects) lines.push(`- ${o.type} by ${who(o.author)}${judged(o.mark)}${reviewed(o)}: """${o.text}"""${pic(o)}`);
+    for (const o of ask.frame.objects) lines.push(`- ${o.type} by ${who(o.author)}${judgedOf(o)}${reviewed(o)}: """${o.text}"""${pic(o)}`);
   }
   if (ask.pinned?.length) {
     lines.push("", "The person pinned these for every ask, as standing context:");
-    for (const o of ask.pinned) lines.push(`- ${o.type} written by ${who(o.author)}${judged(o.mark)}${reviewed(o)}: """${o.text}"""${pic(o)}`);
+    for (const o of ask.pinned) lines.push(`- ${o.type} written by ${who(o.author)}${judgedOf(o)}${reviewed(o)}: """${o.text}"""${pic(o)}`);
     if (ask.pinnedMore) lines.push(`- and ${ask.pinnedMore} more not shown`);
   }
   if (ask.cluster?.length) {
     const reads = ask.group ? `; the group reads as "${ask.group}"` : "";
-    lines.push("", ask.loop ? `Inside the loop the person drew round what they wrote (they circled these together${reads}):` : `In the same group as what the person wrote (they put these together${reads}):`);
-    for (const o of ask.cluster) lines.push(`- ${o.type} by ${who(o.author)}${judged(o.mark)}${reviewed(o)}, ${o.relation === "overlapping" ? "overlapping it" : `${o.relation} it`}${otherQuestion(o)}: """${o.text}"""${pic(o)}`);
+    lines.push("", ask.loop ? `Inside the loop the person drew round what they wrote (they circled these together${reads}):` : ask.clusterNearest ? `What the person wrote stands on its own just after this group, so it is about it${reads}:` : `In the same group as what the person wrote (they put these together${reads}):`);
+    for (const o of ask.cluster) lines.push(`- ${o.type} by ${who(o.author)}${judgedOf(o)}${reviewed(o)}, ${o.relation === "overlapping" ? "overlapping it" : `${o.relation} it`}${otherQuestion(o)}: """${o.text}"""${pic(o)}`);
     if (ask.clusterMore) lines.push(`- and ${ask.clusterMore} more in the group, not shown`);
   }
   if (ask.group && !ask.cluster?.length) lines.push("", `What the person wrote sits in a group that reads as "${ask.group}".`);

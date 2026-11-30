@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLUSTER_GIVE, clusterAround, relation } from "../src/arrangement";
+import { ASK_REACH, CLUSTER_GIVE, clusterAround, relation } from "../src/arrangement";
 import { buildPrompt, systemPrompt } from "../tools/resident-prompt";
 
 const box = (id: string, x: number, y: number, w = 200, h = 120) => ({ id, x, y, w, h });
@@ -165,5 +165,60 @@ describe("the resident agent is told what was circled and what was only beside",
     });
     expect(prompt).toContain('- card written by the person, above it (not selected; it sits right beside what they wrote): """Price survey"""');
     expect(prompt).toContain('- card written by the person, left of it: """Chosen one"""');
+  });
+});
+
+describe("a question written on its own a little under or right of a group (item 187 b)", () => {
+  // Two option cards side by side, and the person's question 112 px under them: past the group gap,
+  // but plainly about them (concrete before abstract: the question comes after what it is about).
+  const options = [box("train", 0, 0, 260, 88), box("flight", 300, 0, 260, 88)];
+  it("is given the group just above it, each member said to be above", () => {
+    const got = clusterAround([...options, box("ask", 0, 200, 320, 60)], "ask");
+    expect(got.members.map((m) => m.id)).toEqual(["train", "flight"]);
+    expect(got.members.map((m) => m.relation)).toEqual(["above", "above"]);
+    expect(got.nearest).toBe(true);
+  });
+  it("is given the group just left of it", () => {
+    const got = clusterAround([...options, box("ask", 680, 20, 200, 60)], "ask");
+    expect(got.members.map((m) => m.id)).toEqual(["flight", "train"]);
+    expect(got.nearest).toBe(true);
+  });
+  it("is not given a group under it or right of it: a question comes after what it is about", () => {
+    expect(clusterAround([box("ask", 0, -172, 320, 60), ...options], "ask").members).toEqual([]);
+    expect(clusterAround([box("ask", -300, 0, 180, 60), ...options], "ask").members).toEqual([]);
+  });
+  it("is not given a group past the reach, or one off to the side of it", () => {
+    expect(clusterAround([...options, box("ask", 0, 88 + ASK_REACH + 1, 320, 60)], "ask").members).toEqual([]);
+    expect(clusterAround([...options, box("ask", 700, 200, 200, 60)], "ask").members).toEqual([]);
+  });
+  it("takes the nearer of two groups", () => {
+    const left = [box("l1", -600, 300, 200, 80), box("l2", -600, 400, 200, 80)];
+    const got = clusterAround([...options, ...left, box("ask", -280, 330, 200, 60)], "ask");
+    expect(got.members.map((m) => m.id).sort()).toEqual(["l1", "l2"]);
+  });
+  it("a card in a group of its own keeps its own group", () => {
+    const got = clusterAround([...options, box("ask", 0, 200, 320, 60), box("mine", 360, 200, 200, 60)], "ask");
+    expect(got.members.map((m) => m.id)).toEqual(["mine"]);
+    expect(got.nearest).toBeUndefined();
+  });
+  it("still leaves out what the ask already gives and what the person left out", () => {
+    const got = clusterAround([...options, box("ask", 0, 200, 320, 60)], "ask", new Set(["train"]), CLUSTER_GIVE, (ids) => ids);
+    expect(got.members.map((m) => m.id)).toEqual(["flight"]);
+    const kept = clusterAround([...options, box("ask", 0, 200, 320, 60)], "ask", new Set(), CLUSTER_GIVE, (ids) => ids.filter((id) => id !== "flight"));
+    expect(kept.members.map((m) => m.id)).toEqual(["train"]);
+  });
+});
+
+describe("the resident agent is told a question on its own comes after its group (item 187 b)", () => {
+  it("says the person's card stands just after the group, not in it", () => {
+    const prompt = buildPrompt({
+      question: "Which is quicker door to door?",
+      targets: [],
+      cluster: [{ id: "a", type: "card", author: "Human", text: "Train: 2 hours", relation: "above" }],
+      clusterNearest: true,
+    });
+    expect(prompt).toContain("What the person wrote stands on its own just after this group, so it is about it:");
+    expect(prompt).not.toContain("they put these together");
+    expect(prompt).toContain('- card by the person, above it: """Train: 2 hours"""');
   });
 });

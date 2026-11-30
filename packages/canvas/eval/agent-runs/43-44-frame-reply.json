@@ -1,0 +1,21 @@
+{
+  "recordedAt": "2026-11-30T03:07:27.969Z",
+  "agent": "a fresh general-purpose subagent given only AGENT_API.md and eval/mcp-call.ts",
+  "results": [
+    {
+      "task": "43-data-clear-of-frame",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 38
+    },
+    {
+      "task": "44-reply-to-question-card",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 27
+    }
+  ],
+  "note": "A focused attempt on tasks 43 and 44 (item 184), kept apart from latest.json so the scorecard's full attempt is not replaced. Run on the branch with #246 (item 185); task 43 fails its own reference solution without #246."
+}
