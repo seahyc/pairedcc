@@ -107,10 +107,10 @@ describe("English otherwise", () => {
     expect(textCue("42")).toBe("Where does this number come from?");
   });
 
-  it("several objects, frames, charts and records keep their English starters", () => {
-    expect(startersFor([card("Deberíamos subir el precio"), card("Deberíamos bajar el precio")])[0]).toBe("Compare these");
+  it("several objects and records are in their language too (item 180), an empty frame in English", () => {
+    expect(startersFor([card("Deberíamos subir el precio"), card("Deberíamos bajar el precio")])[0]).toBe("Compáralos");
     expect(startersFor([{ type: "frame", text: "" }])[0]).toBe("What do these have in common?");
-    expect(startersFor([card("Deberíamos subir el precio")], true)[0]).toBe("Is this point valid?");
+    expect(startersFor([card("Deberíamos subir el precio")], true)[0]).toBe("¿Es válido este punto?");
   });
 });
 

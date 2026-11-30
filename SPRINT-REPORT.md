@@ -1,8 +1,32 @@
 # Canvas sprint report, 27 Nov to 3 Dec 2026
 
-Last updated 2026-11-30T02:40Z by the review lane. Branch: `claude/sprint-int`.
+Last updated 2026-11-30T03:50Z by the review lane. Branch: `claude/sprint-int`.
 
-## Read first (30 Nov, 02:40Z)
+## Read first (30 Nov, 03:50Z)
+- **`1b89776` is live on paired.cc** (`paired.cc deploy` success at 02:53Z): everything to #234.
+- **All eleven open PRs were reviewed and merged (#235 to #245); none rejected.** Released as this report's commit (code as `0ad4b4b`) to `claude/release` at about 03:50Z, the second release of 30 Nov. Its deploy status is read on the next run.
+- **What you will notice:**
+  - Suggestions on several cards, a frame, a chart, a dataset or an imported record are written in the language of what is selected and what it holds (a frame's cards, a record's fields, a dataset's titles and longer values). Mixed or unclear material stays English (#239).
+  - A short abstract claim written in Chinese or Japanese ("简单性最重要", "信頼と透明性") now gets "give me a concrete example" in that language. Names, places and compounds such as 文化祭 or 自由が丘 do not (#241).
+  - A record in the middle of a pasted stack gets its suggestions again; the card a click makes goes beside it when there is no room under it (#245).
+- **For agents:**
+  - An ask's target says `inGroup: true` when it is in the card's own group or loop (#235), and an object a given pen mark is drawn over says `penMark` (#237).
+  - `canvas_overview` takes `format: "markdown"`: one line per object and per cluster (#236).
+  - Start here has a three-row table of which tool answers what (#238). The brief tool listing gives allowed values, such as `side?: under|beside` (#242).
+  - A fresh agent completed 41 of the 42 tasks in a median of 2 calls (#240). Task 11 failed because it guessed `side: "right"`, which #242 addresses.
+- **Eval:** the scorecard now also reports the 10k pan at 100% zoom, where cards can be read. It is within the 16.7 ms frame budget. The zoomed-out figure is kept as recorded, and the choice is under Decisions needed (#244).
+- **Review work I did:**
+  - #236, #237, #240, #241, #242, #244 and #245 conflicted with each other or with the squashed #239. I merged the integration branch into each PR branch and pushed it. The resolutions keep both sides: the overview `format` sentence goes in the reorganised overview paragraph, `annotate`'s "never moves anything" goes after #226's group note, #242's `resolve` row and heading hint go beside #238's table, the integration scorecard is kept with #240's 41/42, and #244's pan line goes beside #243's checks line.
+  - The working spec said the latest attempt was 39/39 (#231). It now says 41/42 (#240), changed in this commit.
+  - Before merging, I tested all eleven PRs together. After merging, the merged tree differed from that tested tree only in `SPRINT.md` and three verify-all list entries. I ran those three checks on their own.
+- **Checks on `0ad4b4b`:**
+  - Full workspace green with Postgres 16 and Redis: server 160, canvas 1086, sdk 12, mcp 4, e2e 1.
+  - Agent-task self-test 42/42.
+  - Real-server board sync: pass.
+  - Headless browser suite 106/106 on the combined PRs, plus suggest-material 8/8, abstract-cjk 4/4 and suggest-stacked 12/12.
+- **Arrived during this run, not yet reviewed:** #246 to #250. #246 keeps objects placed without x/y off the person's frames, and #247 to #249 are stacked on it. #250 holds answers in Chinese or Japanese to the same length as English ones. All five are next.
+
+## Earlier (30 Nov, 02:40Z)
 - **`0606e35` is live on paired.cc** (`paired.cc deploy` success at 29 Nov 11:38Z).
 - **All nine open PRs were reviewed and merged (#226 to #234); none rejected.** Released as this report's commit (code as `a4226da`) to `claude/release` at 02:43Z, the first release of 30 Nov. Its deploy status is read on the next run. It also carries #218 to #225, which another session merged on 29 Nov around 12:00Z. They pass the checks below.
 - **What you will notice:**
@@ -162,7 +186,8 @@ Last updated 2026-11-30T02:40Z by the review lane. Branch: `claude/sprint-int`.
 | (`af491b1`) | not pushed: the sprint paused at 12:30Z and the push did not happen | none | Carried by the next release instead |
 | (this report's commit; code as `ca2fc7b`) | 29 Nov ~02:35Z | `success`, live on paired.cc 2026-11-29T02:38Z | #198, #200, #201; at most four unfinished threads open (#199); drawn loops are groups (#204); cues in eight languages (#203); asks give twelve and say beside/under (#205); pen marks say what they are over (#208); regroup prototype (#206); agent tasks 33 to 35 (#202, #207) |
 | `0606e35` (code as `3e3516c`) | 29 Nov 11:35Z | `success`, live on paired.cc 2026-11-29T11:38Z | #209 to #217: suggestions in the thought's language, a word on a loop's line names it, ask `beside`/`loop`, beside notes stay with their card, image/scene/arrange without x/y, hosted schema without prototype fields, agent tasks 36 to 38 |
-| (this report's commit; code as `a4226da`) | 30 Nov 02:43Z | read on the next run | #218 to #234: state lines beside the question when the space under it is taken, and never cut short on paired.cc; faster drags with comment arrows; pen loops unfilled; reply refused on open Asks; dataset/chart without x/y; agent tasks 39 to 42 |
+| `1b89776` (code as `a4226da`) | 30 Nov 02:43Z | `success`, live on paired.cc 2026-11-30T02:53Z | #218 to #234: state lines beside the question when the space under it is taken, and never cut short on paired.cc; faster drags with comment arrows; pen loops unfilled; reply refused on open Asks; dataset/chart without x/y; agent tasks 39 to 42 |
+| (this report's commit; code as `0ad4b4b`) | 30 Nov ~03:50Z | read on the next run | #235 to #245: suggestions in the material's language, the Chinese and Japanese abstract-claim cue, suggestions under a stacked record, `inGroup` and `penMark` on ask targets, the markdown overview, Start here's tool table, allowed values in the brief listing, the 42-task attempt (41/42), and the pan at 100% zoom in the eval |
 ## Notes from the 26 Nov review (still relevant)
 - **This run (11:55Z to 13:50Z): 52 PRs reviewed and merged, #40 to #90 and #96; none rejected.**
   Each was merged with the integration branch, then built and tested across the workspace
@@ -364,7 +389,7 @@ Scorecard from `pnpm eval:canvas` at 2026-11-30T01:36Z on `00aab30`:
 |---|---|---|---|
 | Acceptance scenario | every step passes | 10/10 steps | pass |
 | Ask loop | every step passes | 5/5 steps | pass |
-| Agent usability | ≥90% of ≥20 tasks | 39/39 (100%), median 2 tool calls | pass |
+| Agent usability | ≥90% of ≥20 tasks | 41/42 (98%), median 2 tool calls | pass |
 | Safety of shared edits | 0 human edits lost | 0 lost; 11/11 races pass | pass |
 | Persistence | identical in a clean profile | identical | pass |
 | Performance | reported, not worse | 1k: load 1163 ms, pan 16.7 ms/frame, drag with 100 comment arrows 29.5 ms/frame (move 10.4 ms; plain card 25); 10k: load 6772 ms, pan 47 ms/frame | reported |
@@ -376,6 +401,17 @@ Carried over from the previous run, not re-measured: acceptance, askLoop, agentU
 The scorecard above was measured on #210's branch (`3b26ed2`), before #211 to #217; it was not re-run on `3e3516c` in this run. The workspace tests, the agent-task self-test and the browser suite were.
 
 ## Merged
+- [#239](https://github.com/seahyc/pairedcc/pull/239) Suggestions in the language of the selected material (2564637). suggest-material 8/8. English output is unchanged string for string.
+- [#241](https://github.com/seahyc/pairedcc/pull/241) A short abstract claim in Chinese or Japanese asks for an example (19f59d2). abstract-cjk 4/4. Abstract nouns come from a list, so ordinary words such as 女性 or 变化 do not trigger it.
+- [#245](https://github.com/seahyc/pairedcc/pull/245) A record in a stack gets its suggestions (0d3f88a). suggest-stacked 12/12.
+- [#235](https://github.com/seahyc/pairedcc/pull/235) Ask targets say `inGroup` (e4030ec). loop-friction pass.
+- [#236](https://github.com/seahyc/pairedcc/pull/236) `canvas_overview` `format: "markdown"` (ec26134). overview-markdown pass. Conflict in AGENT_API resolved.
+- [#237](https://github.com/seahyc/pairedcc/pull/237) `penMark` on what a pen mark is drawn over; annotate never moves anything to make room (c8a4c16). Manifest regenerated after the conflict.
+- [#238](https://github.com/seahyc/pairedcc/pull/238) Start here: which tool answers what (d199d7a). Docs only.
+- [#240](https://github.com/seahyc/pairedcc/pull/240) Full agent attempt: 41/42, median 2 calls (f188fd1). Data only.
+- [#242](https://github.com/seahyc/pairedcc/pull/242) Brief listing gives allowed values; AGENT_API answers four guesses (aeb3670).
+- [#243](https://github.com/seahyc/pairedcc/pull/243) Working spec after the 29 and 30 Nov merges (28420be). Docs only.
+- [#244](https://github.com/seahyc/pairedcc/pull/244) Eval: pan at 100% zoom (0ad4b4b). Unit test covers the new row and its regression flag.
 - [#226](https://github.com/seahyc/pairedcc/pull/226) How to put a note on a group, and that the note does not join it (9578be0). group-note 6/6.
 - [#227](https://github.com/seahyc/pairedcc/pull/227) Moving a card re-draws only its own arrows' marker strokes (2ad495d). The stroke cache is keyed on points and colour; the stroke depends on nothing else (checked).
 - [#228](https://github.com/seahyc/pairedcc/pull/228) A state line that says what to do goes beside the question when a card is close under it (c1af5b9). status-room 9/9, contain pass.

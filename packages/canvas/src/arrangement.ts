@@ -12,6 +12,12 @@ export const CLUSTER_GIVE = 12;
 /** Edges within this distance chain objects into one group (as the overview's clusters). */
 export const CLUSTER_GAP = 60;
 
+/**
+ * How far above or left of a question on its own the group it is about may sit (item 187 b): a
+ * question written a little under the cards it is about, past the group gap, is still about them.
+ */
+export const ASK_REACH = 160;
+
 export type Relation = "left of" | "right of" | "above" | "under" | "overlapping";
 
 /** Where `a` sits relative to `ref`: the side with the larger gap, vertical on a tie. */
@@ -45,9 +51,12 @@ export function clusterAround(
   keep: (ids: readonly string[]) => readonly string[] = (ids) => ids,
 ) {
   const host = items.find((i) => i.id === hostId);
-  if (!host) return { members: [], more: 0 } as { members: { id: string; relation: Relation }[]; more: number; loop?: string; name?: string };
+  if (!host) return { members: [], more: 0 } as { members: { id: string; relation: Relation }[]; more: number; loop?: string; name?: string; nearest?: true };
   const all = clusters(items, CLUSTER_GAP, Infinity, Infinity);
-  const mine = all.find((c) => c.ids.includes(hostId)) ?? enclosing(all, host);
+  const own = all.find((c) => c.ids.includes(hostId)) ?? enclosing(all, host);
+  // A question on its own is about the group just above it or left of it, if one is near (item 187 b).
+  const nearest = own ? undefined : before(all, host);
+  const mine = own ?? nearest;
   if (!mine) return { members: [], more: 0 };
   const byId = new Map(items.map((i) => [i.id, i]));
   const strokes = new Set(all.flatMap((c) => (c.loop ? [c.loop] : [])));
@@ -65,7 +74,29 @@ export function clusterAround(
     ...(mine.loop ? { loop: mine.loop } : {}),
     // `name`: the card on the loop's line that names the group (item 157), when one does.
     ...(mine.name ? { name: mine.name } : {}),
+    // The card is in no group of its own: this is the group just above it or left of it.
+    ...(nearest ? { nearest: true as const } : {}),
   };
+}
+
+/**
+ * The group a question on its own comes after (item 187 b): the nearest one whose bounds end
+ * above it (sharing some of its width) or left of it (sharing some of its height), within ASK_REACH.
+ * Not one under it or right of it: a question is written after what it is about.
+ */
+function before<G extends { ids: string[]; bounds: { x: number; y: number; w: number; h: number } }>(groups: readonly G[], host: Placed) {
+  let best: G | undefined, bestGap = Infinity;
+  for (const g of groups) {
+    if (g.ids.includes(host.id)) continue;
+    const b = g.bounds;
+    const sharesX = b.x < host.x + host.w && host.x < b.x + b.w, sharesY = b.y < host.y + host.h && host.y < b.y + b.h;
+    const gap = sharesX && b.y + b.h <= host.y ? host.y - (b.y + b.h) : sharesY && b.x + b.w <= host.x ? host.x - (b.x + b.w) : Infinity;
+    if (gap <= ASK_REACH && gap < bestGap) {
+      best = g;
+      bestGap = gap;
+    }
+  }
+  return best;
 }
 
 /**

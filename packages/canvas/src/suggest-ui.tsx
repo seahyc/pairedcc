@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { useEditor, useValue, type Editor, type TLShape } from "tldraw";
+import { useEditor, useValue, type Editor, type TLShape, type TLShapeId } from "tldraw";
 import { askOf, createAsk, writtenByPerson } from "./asks";
 import { sendAsk } from "./ask-ui";
-import { selectedRecords } from "./import-board";
+import { recordOf, selectedRecords } from "./import-board";
+import type { ChartShape, DatasetShape } from "./data/shapes";
 import { HUMAN_CARD_W } from "./agent-operations";
 import { richTextPlain } from "./operations";
 import { textLines } from "./text-lines";
-import { SUGGEST_FONT, SUGGEST_LINE, SUGGEST_LINE_TOUCH, SUGGEST_PAUSE_MS, selectionKey, suggestScale, suggestSize, suggestSpot, suggestionsFor, type Rect, type Selected } from "./suggest";
+import { datasetWords, SUGGEST_FONT, SUGGEST_LINE, SUGGEST_LINE_TOUCH, SUGGEST_PAUSE_MS, selectionKey, suggestScale, placeSuggestions, suggestionsFor, type Rect, type Selected } from "./suggest";
 import { TOUCH } from "./keys";
 import { windowControls } from "./window-controls";
 
@@ -19,10 +20,34 @@ const TAP_SLOP = 10;
 /** An ask's state line is drawn under it; it counts as part of the ask. */
 const STATUS_ROOM = 36;
 
-function describe(s: TLShape): Selected {
+/**
+ * The words of what a selected object holds, so its suggestions can be written in their language
+ * (item 180): a frame's (or an imported record's) name and the text of everything inside it, a
+ * dataset's title, columns and values, and a chart's dataset.
+ */
+function holdsOf(editor: Editor, s: TLShape): string {
+  if (s.type === "dataset") return datasetWords((s as DatasetShape).props.data).join("\n");
+  if (s.type === "chart") {
+    const data = editor.getShape((s as ChartShape).props.datasetId as TLShapeId) as DatasetShape | undefined;
+    return datasetWords(data?.type === "dataset" ? data.props.data : undefined).join("\n");
+  }
+  const record = recordOf(editor, s) ?? s;
+  const name = record.type === "frame" && "name" in record.props ? String(record.props.name ?? "") : "";
+  const inside = editor.getSortedChildIdsForParent(record.id).flatMap(function walk(id): string[] {
+    const child = editor.getShape(id);
+    if (!child) return [];
+    const own = "richText" in child.props ? [textLines(child.props.richText).trim()] : child.type === "frame" && "name" in child.props ? [String(child.props.name ?? "")] : [];
+    return [...own, ...editor.getSortedChildIdsForParent(id).flatMap(walk)];
+  });
+  const self = record === s ? [] : ["richText" in record.props ? textLines(record.props.richText).trim() : ""];
+  return [name, ...self, ...inside].filter(Boolean).join("\n");
+}
+
+function describe(editor: Editor, s: TLShape): Selected {
   return {
     type: s.type,
     text: "richText" in s.props ? textLines(s.props.richText).trim() : "",
+    holds: holdsOf(editor, s) || undefined,
     byPerson: writtenByPerson(s),
     untouchedSeed: s.meta.seed === true && typeof s.meta.updatedAt !== "number",
     conversation: Boolean(askOf(s)) || s.meta.role === "annotation" || s.meta.role === "caption" || Boolean(s.meta.replyTo) || s.type === "prompt",
@@ -30,13 +55,13 @@ function describe(s: TLShape): Selected {
   };
 }
 
-type Offer = { key: string; texts: string[]; x: number; y: number; w: number; h: number; scale: number; targetIds: string[] };
+type Offer = { key: string; texts: string[]; x: number; y: number; w: number; h: number; scale: number; targetIds: string[]; cardHere: boolean };
 
 /** The suggestions for what is selected now, placed clear of everything, or null. */
 export function offerFor(editor: Editor): Offer | null {
   if (!editor.isIn("select.idle") || editor.getEditingShapeId()) return null;
   const shapes = editor.getSelectedShapes().filter((s) => s.type !== "arrow");
-  const texts = suggestionsFor(shapes.map(describe), selectedRecords(editor).length === 1);
+  const texts = suggestionsFor(shapes.map((s) => describe(editor, s)), selectedRecords(editor).length === 1);
   const box = editor.getSelectionPageBounds();
   if (!texts.length || !box) return null;
   // Everything else on the page: not the selection, not what it holds or sits in.
@@ -59,13 +84,10 @@ export function offerFor(editor: Editor): Offer | null {
   const chrome: Rect[] = windowControls(editor);
   const v = editor.getViewportPageBounds(), view = { x: v.x, y: v.y, w: v.w, h: v.h };
   const sel = { x: box.x, y: box.y, w: box.w, h: box.h };
-  // Both suggestions if they fit; on a narrow window, the first alone rather than none.
-  for (const shown of [texts, texts.slice(0, 1)]) {
-    const size = suggestSize(shown, { scale, touch: TOUCH });
-    const spot = suggestSpot(sel, size, others, { under, scale, view, room: CARD_ROOM, chrome });
-    if (spot) return { key: selectionKey(shapes.map((s) => s.id)), texts: shown, ...spot, ...size, scale, targetIds: shapes.map((s) => s.id) };
-  }
-  return null;
+  // Both suggestions if they fit; on a narrow window, the first alone rather than none; in a tight
+  // gap (a record in a stack, item 185), without room for the card, which then goes beside.
+  const placed = placeSuggestions(sel, texts, others, { under, scale, view, room: CARD_ROOM, chrome, touch: TOUCH });
+  return placed && { key: selectionKey(shapes.map((s) => s.id)), ...placed, scale, targetIds: shapes.map((s) => s.id) };
 }
 
 /**
@@ -129,7 +151,7 @@ export function SuggestLayer() {
   const choose = (text: string) => {
     done.current.add(offer.key);
     setOffer(null);
-    const id = createAsk(editor, { targetIds: offer.targetIds, question: text, at: { x: offer.x, y: offer.y } });
+    const id = createAsk(editor, { targetIds: offer.targetIds, question: text, at: offer.cardHere ? { x: offer.x, y: offer.y } : undefined });
     sendAsk(editor, id);
     // Sent as it stands, like a card sent with Ask: nothing stays selected, so the bar never
     // covers the thought the question is about; the ask's state line says what happens.

@@ -98,3 +98,37 @@ describe("a note asked to go beside its target", () => {
     expect(notePlace(target, { w: 300, h: 60 }, [])).toEqual(notePlace(target, { w: 300, h: 60 }, [], "under"));
   });
 });
+
+describe("an agent's note and the person's frames (item 186)", () => {
+  // The person's frame, a card near its bottom edge, and the frame's edge as createBlockers gives it
+  // for a target inside the frame (only the edge is in the way).
+  const frame = { x: 0, y: 0, w: 640, h: 330 };
+  const target = { x: 40, y: 160, w: 240, h: 80 };
+  const edge = [
+    { x: 0, y: 0, w: 640, h: 1 }, { x: 0, y: 329, w: 640, h: 1 },
+    { x: 0, y: 0, w: 1, h: 330 }, { x: 639, y: 0, w: 1, h: 330 },
+  ];
+  const within = (a: Rect, f: Rect) => a.x >= f.x && a.y >= f.y && a.x + a.w <= f.x + f.w && a.y + a.h <= f.y + f.h;
+
+  it("a note under a card near a frame's bottom edge is not drawn across that edge", () => {
+    const spot = notePlace(target, { w: 300, h: 60 }, [], "under", edge);
+    expect(within(spot, frame) || !hits(spot, frame)).toBe(true);
+  });
+  it("it stays close to its card: wholly inside when there is room, else just outside", () => {
+    const spot = notePlace(target, { w: 300, h: 60 }, [], "under", edge);
+    expect(gap(spot, target)).toBeLessThanOrEqual(80);
+  });
+  it("a frame edge never counts as another card a beside note would read as belonging to", () => {
+    const narrow = { x: 0, y: 0, w: 400, h: 300 };
+    const walls = [{ x: 0, y: 0, w: 400, h: 1 }, { x: 0, y: 299, w: 400, h: 1 }, { x: 0, y: 0, w: 1, h: 300 }, { x: 399, y: 0, w: 1, h: 300 }];
+    const t = { x: 40, y: 40, w: 240, h: 80 };
+    const spot = notePlace(t, { w: 200, h: 59 }, [], "beside", walls);
+    expect(within(spot, narrow) || !hits(spot, narrow)).toBe(true);
+    // Just outside the frame on the right, level with the card: the edge did not push it elsewhere.
+    expect(spot.y).toBe(t.y);
+    expect(spot.x).toBeGreaterThan(narrow.x + narrow.w);
+  });
+  it("without walls nothing changes", () => {
+    expect(notePlace(target, { w: 300, h: 60 }, [], "under", [])).toEqual(notePlace(target, { w: 300, h: 60 }, []));
+  });
+});
