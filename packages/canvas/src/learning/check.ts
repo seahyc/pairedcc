@@ -66,24 +66,43 @@ export function checkQuestion(question: string, settled = false, predict = false
 
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
+/** Narrowest the prompt gets on a small window. */
+export const CHECK_MIN_W = 220;
+
 /**
- * Where the prompt goes: beside the answer (right, then left, then under), top aligned, so that
- * once the answer is shown the two sit side by side. Never on top of anything else on the page;
- * if all three are taken, further right until clear.
+ * Where the prompt goes and how big it is: beside what it checks (right, then left, then under),
+ * top aligned, so that once the answer is shown the two sit side by side; never on top of anything
+ * else on the page, and if all three are taken, further right until clear. `room` is the width the
+ * window has for the board (page units): on a phone the prompt narrows to it, taller so its words
+ * still fit, and goes under what it checks, stepping down past anything in the way, when beside
+ * would not fit in the window (item 198).
  */
-export function checkPlacement(answer: Box, others: readonly Box[]) {
-  const air = (s: { x: number; y: number }): Box => ({ x: s.x - 8, y: s.y - 8, w: CHECK_SIZE.w + 16, h: CHECK_SIZE.h + 16 });
+export function checkLayout(target: Box, others: readonly Box[], room = Infinity) {
+  const w = Math.round(Math.max(CHECK_MIN_W, Math.min(CHECK_SIZE.w, room)));
+  const h = w === CHECK_SIZE.w ? CHECK_SIZE.h : Math.min(480, Math.round((CHECK_SIZE.h * CHECK_SIZE.w) / w));
+  const air = (s: { x: number; y: number }): Box => ({ x: s.x - 8, y: s.y - 8, w: w + 16, h: h + 16 });
   const free = (s: { x: number; y: number }) => !others.some((o) => overlaps(air(s), o));
-  const tries = [
-    { x: answer.x + answer.w + GAP, y: answer.y },
-    { x: answer.x - GAP - CHECK_SIZE.w, y: answer.y },
-    { x: answer.x, y: answer.y + answer.h + GAP },
-  ];
+  const under = { x: target.x, y: target.y + target.h + GAP };
+  if (target.w + GAP + w > room) {
+    const spot = { ...under };
+    for (let i = 0; i < 200 && !free(spot); i++) {
+      const hit = others.filter((o) => overlaps(air(spot), o));
+      spot.y = Math.max(...hit.map((o) => o.y + o.h)) + GAP;
+    }
+    return { ...spot, w, h };
+  }
+  const tries = [{ x: target.x + target.w + GAP, y: target.y }, { x: target.x - GAP - w, y: target.y }, under];
   const found = tries.find(free);
-  if (found) return found;
+  if (found) return { ...found, w, h };
   const spot = { ...tries[0] };
   for (let i = 0; i < 200 && !free(spot); i++) spot.x += 40;
-  return spot;
+  return { ...spot, w, h };
+}
+
+/** Where the prompt goes on a window with room for it beside what it checks (see checkLayout). */
+export function checkPlacement(answer: Box, others: readonly Box[]) {
+  const { x, y } = checkLayout(answer, others);
+  return { x, y };
 }
 
 type Promptish = { id: string; type: string; status?: unknown; meta: Record<string, unknown> };
