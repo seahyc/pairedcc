@@ -23,10 +23,13 @@ export function coveredBy(moved: readonly Box[], others: readonly (Box & { id: s
 /**
  * Where `create` without x/y put an object (item 173 a), from the rule that chose the spot: beside
  * the person's selection (and on which side), in their view, or below it when it had no clear room.
+ * Not beside a reference it was meant to go beside (the selection, or a chart's dataset), it still
+ * says which side of it the object is (item 187 a), so the agent need not read the board to find it.
  */
 export function placedFor(place: { spot: Box; at: "beside" | "view" | "below" }, selection: Box | undefined, name = "the person's selection") {
   if (place.at === "beside" && selection) return placedWords(place.spot, selection, name);
-  return place.at === "below" ? "below the person's view (there was no clear room in it)" : "in the person's view";
+  const where = place.at === "below" ? "below the person's view (there was no clear room in it)" : "in the person's view";
+  return selection ? `${where}, ${placedWords(place.spot, selection, name)}` : where;
 }
 
 /** The longest side a screenshot is drawn at, in pixels (item 173 d): well under a model's 8,000. */

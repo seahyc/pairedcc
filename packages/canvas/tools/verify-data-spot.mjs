@@ -105,6 +105,21 @@ for (const [what, id] of [['dataset', far.id], ['chart', farChart.id]]) {
   check(`a ${what} without x/y with a frame over the origin is a page child, visible in view`, st.pageChild && !st.masked && st.inView, JSON.stringify(st));
 }
 
+// 7. Item 187 (a): a chart that cannot go beside its dataset in view (the dataset fills the view)
+// still says where it went relative to its dataset, not only "below the person's view".
+const big = await command('dataset', { synthetic: 'orders', x: 30000, y: 30000 });
+await p.evaluate((id) => { const e = window.__pairedEditor; e.selectNone(); e.zoomToBounds(e.getShapePageBounds(id), { inset: 0, animation: { duration: 0 } }); }, big.id);
+await p.waitForTimeout(300);
+const bigChart = await command('chart', { datasetId: big.id, state: { x: 'region', y: 'orders' } });
+const [bb, bc] = [await bounds(big.id), await bounds(bigChart.id)];
+const side = (a, r) => {
+  const dx = Math.max(r.x - (a.x + a.w), a.x - (r.x + r.w)), dy = Math.max(r.y - (a.y + a.h), a.y - (r.y + r.h));
+  if (dx < 0 && dy < 0) return 'overlapping';
+  if (dx > dy) return a.x + a.w <= r.x ? 'left of' : 'right of';
+  return a.y + a.h <= r.y ? 'above' : 'under';
+};
+check('a chart with no room beside its dataset in view says which side of its dataset it went', (bigChart.placed ?? '').endsWith(`${side(bc, bb)} its dataset`) && !(bigChart.placed ?? '').startsWith(`${side(bc, bb)} its dataset`), `placed: ${bigChart.placed}`);
+
 await p.evaluate(() => { window.__pairedEditor.selectNone(); });
 if (d.ok) await p.evaluate((id) => { const e = window.__pairedEditor; e.zoomToBounds(e.getShapePageBounds(id).clone().expandBy(700), { animation: { duration: 0 } }); }, d.result.id);
 await p.waitForTimeout(400);

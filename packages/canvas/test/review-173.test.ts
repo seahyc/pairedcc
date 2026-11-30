@@ -18,7 +18,8 @@ describe("(a) placed says where create put the object", () => {
     const sel = { x: 5000, y: 5000, w: 200, h: 100 };
     const p = createPlace({ w: 200, h: 100 }, { view, selection: sel }, []);
     expect(p.at).toBe("view");
-    expect(placedFor(p, sel)).toBe("in the person's view");
+    // Item 187 (a): and which side of the selection it went.
+    expect(placedFor(p, sel)).toBe("in the person's view, above the person's selection");
   });
   it("below the view when there was no clear room in it", () => {
     const full = [{ x: -10, y: -10, w: 1020, h: 820 }];

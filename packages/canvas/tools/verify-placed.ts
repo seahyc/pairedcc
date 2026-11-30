@@ -73,7 +73,9 @@ try {
   const away = await ev("(p) => p.create({ kind: 'note', x: 9000, y: 9000, width: 200, text: 'Far off' })");
   await ev("(p, e, id) => { p.select([typeof id === 'string' ? id : id.id]); e.setCamera({ x: 0, y: 0, z: 1 }, { immediate: true }); }", away);
   const off = await agent.call("canvas_create", { kind: "note", text: "While it is off screen" });
-  check("with the selection off screen, placed says it went in the person's view", off.placed === "in the person's view", off.placed);
+  check("with the selection off screen, placed says it went in the person's view", typeof off.placed === "string" && off.placed.startsWith("in the person's view"), off.placed);
+  // Item 187 (a): and which side of the selection, so the agent knows where it is from it.
+  check("and which side of the selection it is", /^in the person's view, (above|under|left of|right of) the person's selection$/.test(off.placed ?? ""), off.placed);
   check("no page errors", errors.length === 0, errors.slice(0, 3));
 } finally {
   await browser.close();
