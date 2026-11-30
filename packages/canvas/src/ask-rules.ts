@@ -533,3 +533,31 @@ export function inkText(names: readonly string[]) {
   const list = more ? `${shown.join(", ")} and ${more} more` : shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}` : shown[0];
   return `A pen mark drawn over ${list}`;
 }
+
+type PenGiven = { id: string; type: string; over?: string[]; inside?: PenGiven[] };
+/**
+ * Item 177 (a): each object a pen mark given in the ask is drawn over carries `penMark`, the mark's
+ * id, wherever the ask gives it (targets, what a selected frame holds, cluster, frame objects,
+ * pinned). A loop round one card is a mark, not a group, so the group's name can be another card's
+ * words; the circled card says it was circled. A pen mark is never marked; the first mark wins.
+ */
+export function withPenMarks<
+  T extends { targets: PenGiven[]; cluster?: PenGiven[]; frame?: { objects: PenGiven[] }; pinned?: PenGiven[] },
+>(ask: T): T {
+  const lists = [ask.targets, ...ask.targets.map((t) => t.inside ?? []), ask.cluster ?? [], ask.frame?.objects ?? [], ask.pinned ?? []];
+  const by = new Map<string, string>();
+  for (const list of lists) for (const g of list) if (g.type === "draw") for (const id of g.over ?? []) if (!by.has(id)) by.set(id, g.id);
+  if (!by.size) return ask;
+  const mark = <G extends PenGiven>(g: G): G => {
+    const inside = g.inside ? { inside: g.inside.map(mark) } : {};
+    const pen = g.type !== "draw" && by.has(g.id) ? { penMark: by.get(g.id) } : {};
+    return { ...g, ...inside, ...pen };
+  };
+  return {
+    ...ask,
+    targets: ask.targets.map(mark),
+    ...(ask.cluster ? { cluster: ask.cluster.map(mark) } : {}),
+    ...(ask.frame ? { frame: { ...ask.frame, objects: ask.frame.objects.map(mark) } } : {}),
+    ...(ask.pinned ? { pinned: ask.pinned.map(mark) } : {}),
+  };
+}
