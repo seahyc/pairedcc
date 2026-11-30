@@ -5,7 +5,7 @@
 // phone both hint cards must read in a phone's words (tap, no key names) while the stored text
 // stays the desktop's (so devices never fight over it). The phone then edits the ask hint, and the
 // desktop, reloaded, shows the person's words as written while its untouched write hint keeps the
-// desktop's words.
+// desktop's words. Starting to edit a hint on the phone starts from the phone's words.
 //
 //   cd <a directory where playwright is installed> && node <repo>/packages/canvas/tools/verify-hint-device.mjs <screenshot dir>
 //
@@ -112,7 +112,18 @@ try {
   const after = await stored();
   check('store: opening on the phone did not rewrite the hints', after?.['How to ask'] === made?.['How to ask'] && after?.['How to write'] === made?.['How to write']);
 
-  // 3. The person edits the ask hint on the phone: from then on it is theirs, shown as written.
+  // 3. Starting to edit the write hint on the phone puts the phone's words in the editor, not
+  // the desktop's (RichTextLabel edits the text it is given); undo keeps them.
+  await P.p.evaluate((id) => { const ed = window.__pairedEditor; ed.select(id); ed.setEditingShape(id); }, onPhone['How to write']?.id);
+  await P.p.waitForTimeout(400);
+  const inEditor = await P.p.evaluate((id) => (document.querySelector(`[data-shape-id="${id}"] [contenteditable="true"]`)?.textContent ?? '').replace(/\s+/g, ' ').trim(), onPhone['How to write']?.id);
+  check('phone: editing the write hint starts from the phone\'s words', /Double-tap/.test(inEditor) && !keyNames.test(inEditor), inEditor);
+  await P.p.screenshot({ path: `${out}/phone-2-editing.png` });
+  await P.p.evaluate(() => { const ed = window.__pairedEditor; ed.complete(); ed.setCurrentTool('select'); ed.selectNone(); });
+  await P.p.waitForTimeout(300);
+  check('phone: undo does not bring the desktop\'s words back into the hint', await P.p.evaluate((id) => { window.__pairedEditor.undo(); const el = document.querySelector(`[data-shape-id="${id}"] .tl-rich-text`); return /Double-tap/.test(el?.textContent ?? ''); }, onPhone['How to write']?.id));
+
+  // 4. The person edits the ask hint on the phone: from then on it is theirs, shown as written.
   const mine = 'Ask me with a question mark; Ctrl+↵ on the laptop.';
   await P.p.evaluate(({ id, text }) => {
     window.__pairedEditor.updateShape({ id, type: 'card', props: { richText: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] } } });
@@ -123,7 +134,7 @@ try {
   check('phone: no page errors', P.errs.length === 0, P.errs.join(' | '));
   await P.ctx.close();
 
-  // 4. Back on the desktop: the person's words as written, the untouched hint in desktop words.
+  // 5. Back on the desktop: the person's words as written, the untouched hint in desktop words.
   const D2 = await open(browser, desktop);
   const back = await shown(D2.p);
   check('desktop: the hint the person edited shows their words', back['How to ask']?.text === mine, back['How to ask']?.text);
