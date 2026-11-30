@@ -4,7 +4,7 @@ Last updated 2026-11-30T02:40Z by the review lane. Branch: `claude/sprint-int`.
 
 ## Read first (30 Nov, 02:40Z)
 - **`0606e35` is live on paired.cc** (`paired.cc deploy` success at 29 Nov 11:38Z).
-- **All nine open PRs were reviewed and merged (#226 to #234); none rejected.** Release waits for the full browser suite on the merged branch (running). It also carries #218 to #225, which another session merged on 29 Nov around 12:00Z. They pass the checks below.
+- **All nine open PRs were reviewed and merged (#226 to #234); none rejected.** Released as this report's commit (code as `a4226da`) to `claude/release` at 02:43Z, the first release of 30 Nov. Its deploy status is read on the next run. It also carries #218 to #225, which another session merged on 29 Nov around 12:00Z. They pass the checks below.
 - **What you will notice:**
   - A state line that tells you what to do next is never drawn over the card under it. "Failed", "nobody is listening" and, on paired.cc, "no agent for this account / ask it in your chat" now go beside the question when the space under it is taken, and are never cut short (#228, #230).
   - Dragging a card on a board with many comment arrows is smoother. Only that card's arrows are re-drawn (#224, #227).
@@ -25,7 +25,7 @@ Last updated 2026-11-30T02:40Z by the review lane. Branch: `claude/sprint-int`.
   - Full workspace green with Postgres 16 and Redis: server 160, canvas 1026, sdk 12, mcp 4, e2e 1.
   - Agent-task self-test 42/42.
   - Real-server board sync: pass.
-  - Headless browser suite: 105/105 on the combined PRs before merging, with the #233 fix. A full re-run on the merged branch is in progress.
+  - Headless browser suite 105/105 on `a4226da`, and 105/105 on the combined PRs before merging (with the #233 fix).
 - **Worth knowing:** the review lane did not review #218 to #225 before they were merged. They are covered by the browser suite and the tests above.
 
 ## Earlier (29 Nov, 11:20Z)
@@ -162,7 +162,7 @@ Last updated 2026-11-30T02:40Z by the review lane. Branch: `claude/sprint-int`.
 | (`af491b1`) | not pushed: the sprint paused at 12:30Z and the push did not happen | none | Carried by the next release instead |
 | (this report's commit; code as `ca2fc7b`) | 29 Nov ~02:35Z | `success`, live on paired.cc 2026-11-29T02:38Z | #198, #200, #201; at most four unfinished threads open (#199); drawn loops are groups (#204); cues in eight languages (#203); asks give twelve and say beside/under (#205); pen marks say what they are over (#208); regroup prototype (#206); agent tasks 33 to 35 (#202, #207) |
 | `0606e35` (code as `3e3516c`) | 29 Nov 11:35Z | `success`, live on paired.cc 2026-11-29T11:38Z | #209 to #217: suggestions in the thought's language, a word on a loop's line names it, ask `beside`/`loop`, beside notes stay with their card, image/scene/arrange without x/y, hosted schema without prototype fields, agent tasks 36 to 38 |
-| (pending; code as `a4226da`) | not yet pushed | none | #218 to #234: state lines beside the question when the space under it is taken, and never cut short on paired.cc; faster drags with comment arrows; pen loops unfilled; reply refused on open Asks; dataset/chart without x/y; agent tasks 39 to 42 |
+| (this report's commit; code as `a4226da`) | 30 Nov 02:43Z | read on the next run | #218 to #234: state lines beside the question when the space under it is taken, and never cut short on paired.cc; faster drags with comment arrows; pen loops unfilled; reply refused on open Asks; dataset/chart without x/y; agent tasks 39 to 42 |
 ## Notes from the 26 Nov review (still relevant)
 - **This run (11:55Z to 13:50Z): 52 PRs reviewed and merged, #40 to #90 and #96; none rejected.**
   Each was merged with the integration branch, then built and tested across the workspace
@@ -364,7 +364,7 @@ Scorecard from `pnpm eval:canvas` at 2026-11-30T01:36Z on `00aab30`:
 |---|---|---|---|
 | Acceptance scenario | every step passes | 10/10 steps | pass |
 | Ask loop | every step passes | 5/5 steps | pass |
-| Agent usability | ≥90% of ≥20 tasks | 39/39 (100%), median 2 tool calls | pass |
+| Agent usability | ≥90% of ≥20 tasks | 41/42 (98%), median 2 tool calls | pass |
 | Safety of shared edits | 0 human edits lost | 0 lost; 11/11 races pass | pass |
 | Persistence | identical in a clean profile | identical | pass |
 | Performance | reported, not worse | 1k: load 1163 ms, pan 16.7 ms/frame, drag with 100 comment arrows 29.5 ms/frame (move 10.4 ms; plain card 25); 10k: load 6772 ms, pan 47 ms/frame | reported |
