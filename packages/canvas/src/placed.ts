@@ -26,8 +26,16 @@ export function coveredBy(moved: readonly Box[], others: readonly (Box & { id: s
  */
 export function placedFor(place: { spot: Box; at: "beside" | "view" | "below" }, selection: Box | undefined, name = "the person's selection") {
   if (place.at === "beside" && selection) return placedWords(place.spot, selection, name);
-  return place.at === "below" ? "below the person's view (there was no clear room in it)" : "in the person's view";
+  const where = place.at === "below" ? "below the person's view (there was no clear room in it)" : "in the person's view";
+  // Fallen back to the view's rule but still right next to what it was meant to go beside (a chart
+  // under its dataset, item 187 a): say that first, so the agent need not read the board to find it.
+  return selection && apart(place.spot, selection) <= NEXT_TO ? `${placedWords(place.spot, selection, name)}, ${where}` : where;
 }
+
+/** How close an object that fell back to the view's rule must be to its reference to be named beside it. */
+const NEXT_TO = 120;
+const apart = (a: Box, b: Box) =>
+  Math.hypot(Math.max(0, b.x - (a.x + a.w), a.x - (b.x + b.w)), Math.max(0, b.y - (a.y + a.h), a.y - (b.y + b.h)));
 
 /** The longest side a screenshot is drawn at, in pixels (item 173 d): well under a model's 8,000. */
 export const SHOT_MAX = 1600;
