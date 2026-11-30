@@ -5,7 +5,7 @@
 // (French and German starters are wider than the gap to the window's right edge, item 180); and at
 // 390 x 844 zoomed to 100% to read it, where the record is wider than the window and its left edge
 // sits under the tool strip (item 193). Clicking a suggestion writes the person's card, sent as an
-// ask, on top of nothing. No page errors.
+// ask, on top of nothing and in the window (item 194). No page errors.
 // Starts a dev server with an empty board store for each case (port 5249):
 //   node --import tsx tools/verify-suggest-stacked.ts [screenshot dir]
 import { mkdirSync } from "node:fs";
@@ -106,9 +106,12 @@ try {
           const b = ed.getShapePageBounds(s);
           return b.x < a.maxX && a.x < b.maxX && b.y < a.maxY && a.y < b.maxY;
         }).map((s: any) => s.id);
-        return { author: ask.meta.author, state: ask.meta.ask.state, under };
+        const tl = ed.pageToScreen({ x: a.x, y: a.y }), br = ed.pageToScreen({ x: a.maxX, y: a.maxY });
+        const inWindow = tl.x >= 0 && tl.y >= 0 && br.x <= window.innerWidth && br.y <= window.innerHeight;
+        return { author: ask.meta.author, state: ask.meta.ask.state, under, inWindow };
       }, record);
       await page.screenshot({ path: `${out}/stacked-${lang}-${viewport.width}-chosen.png` });
+      check(`${label}: the card it makes is in the window (item 194)`, made?.inWindow === true, made?.inWindow);
       check(`${label}: clicking it writes the person's card, sent as an ask, on top of nothing`, made?.author === "Human" && made.state === "waiting" && made.under.length === 0, made);
     }
     check(`${label}: no page errors`, errors.length === 0, errors);
