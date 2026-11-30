@@ -6,7 +6,7 @@ import { describeObject, revision, richTextPlain, shapeName } from "./operations
 import { HUMAN, authorOf, inkTargets, resolveMark } from "./scratchbook";
 import { hasCommentRow } from "./feedback";
 import { atomic, createCard, createComment, freeSpot, othersOnPage } from "./agent-operations";
-import { ANSWER_CHROME, BESIDE_GAP, OPTION_GAP, answerLayout, answerTexts, levelGaps, levelPadsOf, readsAsAnswerTo, slideRight, optionRichText, pickAnswerSpot, capWords, isQuestion, besideFor, describeImage, inkText, markOf, mergeHistory, type AskMark, type HistoryEntry } from "./ask-rules";
+import { ANSWER_CHROME, BESIDE_GAP, OPTION_GAP, answerLayout, answerTexts, levelGaps, levelPadsOf, readsAsAnswerTo, slideRight, optionRichText, pickAnswerSpot, capWords, isQuestion, besideFor, describeImage, inkText, markOf, mergeHistory, type AskMark, type HistoryEntry, withPenMarks } from "./ask-rules";
 import { cardLook, cardTextWidth, type CardTone } from "./card-shape";
 import { sourceAuthor, sourceOf, sourceText } from "./import-meta";
 import { isLeftOut, isPinned, keepForAgent, pinnedFor } from "./leave-out";
@@ -171,7 +171,7 @@ export function retryAsk(editor: Editor, id: string) {
   if (shape.meta.status === "resolved") resolveMark(editor, editor.getShape(shape.id)!, "open", HUMAN);
 }
 
-type Given = { id: string; type: string; author: string; text: string; mark?: AskMark; settled?: true; review?: string; over?: string[]; inside?: Given[]; insideMore?: number };
+type Given = { id: string; type: string; author: string; text: string; mark?: AskMark; settled?: true; review?: string; over?: string[]; penMark?: string; inside?: Given[]; insideMore?: number };
 /** How many of a selected frame's objects an ask gives, in reading order. */
 export const INSIDE_LIMIT = 20;
 // Imported material is given with its column names and where it came from.
@@ -387,7 +387,9 @@ function groupOf(editor: Editor, host: TLShape, skip: ReadonlySet<string>, keep:
   // A loop the person left out is not named (and, like the name, not counted as withheld).
   const loopShape = found.loop ? editor.getShape(found.loop as TLShapeId) : undefined;
   const loopShared = Boolean(loopShape && keepForAgent([loopShape], []).kept.length);
-  return { members, more: found.more, hasWords, ...(name ? { name } : {}), ...(loopShared ? { loop: found.loop } : {}) };
+  // Every object in the group, targets included, so a target can say it is in the card's group (item 175 (d)).
+  const all = new Set(around.members.map((m) => m.id));
+  return { members, more: found.more, hasWords, all, ...(name ? { name } : {}), ...(loopShared ? { loop: found.loop } : {}) };
 }
 
 /** Where a target sits relative to the ask's card, in words, when both are on the board and apart from each other. */
@@ -439,7 +441,7 @@ export function describeAsk(editor: Editor, shape: TLShape) {
   // repeated. Only what was sent: a frame past its twelve-object cap still gives the rest as the group.
   const group = editor.getShapePageBounds(shape)
     ? groupOf(editor, shape, new Set([...skip, ...frameObjects.map((s) => s.id)]), keep)
-    : { members: [], more: 0, hasWords: false, loop: undefined };
+    : { members: [], more: 0, hasWords: false, all: new Set<string>(), loop: undefined };
   // A card with no named group of its own around it still sits in its frame's: the one it is in, or
   // the one it was lifted out of so the frame would not cut it off (item 132). Named as O names a frame.
   // A pile with words names the group; otherwise the card's own frame does, and only then a placeholder.
@@ -449,7 +451,8 @@ export function describeAsk(editor: Editor, shape: TLShape) {
   // Pinned for every ask on this page, unless this ask already gives it.
   const alreadyGiven = [...skip, ...group.members.map((m) => m.id), ...(frame ? [frame.id] : []), ...frameObjects.map((s) => s.id), ...givenTargets.flatMap((t) => t.inside?.map((i) => i.id) ?? [])];
   const pins = page ? pinnedOnPage(editor, page.id, alreadyGiven) : { pinned: [], more: 0 };
-  return {
+  // What a pen mark given here is drawn over says so, wherever it is given (item 177 a).
+  return withPenMarks({
     id: shape.id,
     revision: revision(shape),
     question: textOf(shape),
@@ -461,7 +464,8 @@ export function describeAsk(editor: Editor, shape: TLShape) {
     ...(ask.error ? { error: ask.error } : {}),
     pageId: page?.id,
     pageName: page?.name,
-    targets: givenTargets,
+    // A target in the card's own group (inside the loop, when the group is a loop) says so (item 175 (d)).
+    targets: givenTargets.map((t) => (t.id !== shape.id && group.all.has(t.id) ? { ...t, inGroup: true as const } : t)),
     history: mergeHistory(targets.flatMap((t) => thread(editor, t, keep)), targets.map((t) => t.id)),
     ...(frame
       ? {
@@ -480,7 +484,7 @@ export function describeAsk(editor: Editor, shape: TLShape) {
     // Counted once the parts above are built: how many objects the person kept out of this ask.
     ...(withheld.size ? { leftOut: withheld.size } : {}),
     ...(pins.pinned.length ? { pinned: pins.pinned.map((s) => given(editor, s, 400)), ...(pins.more ? { pinnedMore: pins.more } : {}) } : {}),
-  };
+  });
 }
 export type AskView = ReturnType<typeof describeAsk>;
 
