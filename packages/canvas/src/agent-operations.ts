@@ -45,7 +45,7 @@ import { textLines } from "./text-lines";
 import { createChart, createDataset, dataFields, describeData, recordInputs, setChartState, setDatasetCell, summaryProps } from "./data/agent";
 import { rewriteRefusal } from "./authorship";
 import { notePlace, noteWidth } from "./note-place";
-import { blocksCreate, createPlace } from "./create-spot";
+import { createBlockers, createPlace, homeFrame } from "./create-spot";
 import { windowControls } from "./window-controls";
 import { coveredBy, placedFor, placedWords, shotScale } from "./placed";
 import { agentStyle, collectMarks, collectFeedback, collectLooseNotes, authorOf, humanStyle, HUMAN, resolveMark } from "./scratchbook";
@@ -118,6 +118,46 @@ function personSelection(editor: Editor) {
 }
 
 /**
+ * What a new object of `newType` placed without x/y keeps clear of on this page (create-spot.ts):
+ * the objects `counts` keeps, with a frame wholly in the way unless the person is working in it
+ * (their selection's middle, else their view's, is inside it), when only its edge is.
+ */
+function inTheWay(editor: Editor, counts: (s: TLShape) => boolean, newType: string, selection: ReturnType<typeof personSelection>) {
+  const shapes = [...editor.getPageShapeIds(editor.getCurrentPageId())]
+    .flatMap((other) => editor.getShape(other) ?? [])
+    .filter(counts)
+    .flatMap((s) => {
+      const b = editor.getShapePageBounds(s);
+      return b ? [{ id: s.id as string, type: s.type, bounds: { x: b.x, y: b.y, w: b.w, h: b.h } }] : [];
+    });
+  return createBlockers(shapes, newType, placingFocus(editor, selection));
+}
+
+/** Where the person is working: their selection's middle, else their view's. */
+function placingFocus(editor: Editor, selection: ReturnType<typeof personSelection>) {
+  const v = editor.getViewportPageBounds();
+  return selection ? { x: selection.x + selection.w / 2, y: selection.y + selection.h / 2 } : { x: v.x + v.w / 2, y: v.y + v.h / 2 };
+}
+
+/**
+ * Put objects just placed wholly inside a frame the person is working in into that frame, keeping
+ * where they are on the page, so they move with it as the person's own cards do (a new frame never
+ * goes into a frame: it keeps clear of them).
+ */
+function adoptIntoFrame(editor: Editor, ids: string[], spot: { x: number; y: number; w: number; h: number }, selection: ReturnType<typeof personSelection>, newType: string, skip: Set<string>) {
+  if (newType === "frame") return;
+  const frames = [...editor.getPageShapeIds(editor.getCurrentPageId())]
+    .flatMap((id) => editor.getShape(id) ?? [])
+    .filter((s) => s.type === "frame" && !skip.has(s.id))
+    .flatMap((s) => {
+      const b = editor.getShapePageBounds(s);
+      return b ? [{ id: s.id as string, bounds: { x: b.x, y: b.y, w: b.w, h: b.h } }] : [];
+    });
+  const home = homeFrame(spot, frames, placingFocus(editor, selection));
+  if (home && !editor.isShapeOrAncestorLocked(home as TLShapeId)) editor.reparentShapes(ids as TLShapeId[], home as TLShapeId);
+}
+
+/**
  * Beside the person's selection or in the middle of their view, clear of everything (create-spot.ts).
  * `near` is what to go beside and how the result names it: the person's selection by default.
  */
@@ -126,13 +166,11 @@ function placeCreated(editor: Editor, id: string, selection: ReturnType<typeof p
   if (!made) return undefined;
   const v = editor.getViewportPageBounds();
   const shape = find(editor, id);
-  const others = [...editor.getPageShapeIds(editor.getCurrentPageId())]
-    .flatMap((other) => editor.getShape(other) ?? [])
-    .filter((s) => s.id !== id && blocksCreate(s.type, shape.type))
-    .flatMap((s) => editor.getShapePageBounds(s) ?? []);
+  const others = inTheWay(editor, (s) => s.id !== id, shape.type, selection);
   const place = createPlace({ w: made.w, h: made.h }, { view: { x: v.x, y: v.y, w: v.w, h: v.h }, selection }, [...others, ...windowControls(editor)]);
   const spot = place.spot;
   editor.updateShape({ id: shape.id, type: shape.type, x: spot.x + (shape.x - made.x), y: spot.y + (shape.y - made.y) });
+  adoptIntoFrame(editor, [shape.id], spot, selection, shape.type, new Set([shape.id]));
   return placedFor(place, selection, near);
 }
 
@@ -148,16 +186,14 @@ function placeBlock(editor: Editor, ids: string[], selection: ReturnType<typeof 
   const w = Math.max(...boxes.map((b) => b.maxX)) - x, h = Math.max(...boxes.map((b) => b.maxY)) - y;
   const inBlock = new Set<string>(editor.getShapeAndDescendantIds(ids as TLShapeId[]));
   const v = editor.getViewportPageBounds();
-  const others = [...editor.getPageShapeIds(editor.getCurrentPageId())]
-    .flatMap((other) => editor.getShape(other) ?? [])
-    .filter((s) => !inBlock.has(s.id) && blocksCreate(s.type, newType))
-    .flatMap((s) => editor.getShapePageBounds(s) ?? []);
+  const others = inTheWay(editor, (s) => !inBlock.has(s.id), newType, selection);
   const place = createPlace({ w, h }, { view: { x: v.x, y: v.y, w: v.w, h: v.h }, selection }, [...others, ...windowControls(editor)]);
   const spot = place.spot;
   for (const id of ids) {
     const shape = find(editor, id);
     editor.updateShape({ id: shape.id, type: shape.type, x: shape.x + spot.x - x, y: shape.y + spot.y - y });
   }
+  adoptIntoFrame(editor, ids, spot, selection, newType, inBlock);
   return placedFor(place, selection);
 }
 
