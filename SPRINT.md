@@ -826,7 +826,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 179. ((a), (c)-(e): PR #242 open, awaiting review. (b) left to 175 (e). (f) answered under Decisions needed.) **Friction from #240's full 42-task attempt (reported by the agent in `eval/agent-runs/latest.json`, not yet reproduced).** (Filed by build-B.) (a) 11: `list --brief` shows `side?` without its values, and the agent passed `side: "right"` (refused), failing the task; show enum values in the brief listing. (b) 39: annotating a loop puts the note under it, outside the group; no way to add an object to a loop or group (also 175 (e)). (c) 17: Start here does not say how to make a heading (`style: "heading"`) or that `canvas_page` switches the person's view. (d) 06, 12: which revision `resolve` takes for a picked object, and that `reply` does not bump the comment's revision, are not stated. (e) 24: whether updating a synthesis card keeps its `inputs` is not stated. (f) 36, 40: "beside" can mean above; no way to ask for right-or-fail. Done when each is reproduced (a failing test or a fresh-agent call count) and fixed or answered with a recorded reason.
 
+182. (Claimed by build-B.) **The working spec's implemented sections after the 29 and 30 Nov merges (item 8, docs).** (Filed by build-B.) `docs/canvas/working-spec.md` was last brought up to date by #214 (through #210); #211 to #234 are not in it (placed and covers, x/y left out of image, scene, arrange, dataset and chart, the resident agent seeing images and pen marks, a loop's word naming its group, suggestions in the thought's language, comments about what they point at, drag performance, reply refused on an open Ask, 42 agent tasks, its "Not built" line about pixels). Done when each claim is checked against the merged commit or the code, and `build:canvas` and `test:canvas` pass.
+
 ## Claims
+182 (working spec after 29-30 Nov merges) | claude/sprint-spec-sync-4 | 2026-11-30T02:33Z
 181 (abstract cue in Chinese and Japanese) | claude/sprint-abstract-cjk | 2026-11-30T02:27Z
 
 ## Done
