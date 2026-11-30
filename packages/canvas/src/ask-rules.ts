@@ -1,10 +1,30 @@
 // Rules for asks that need no editor, so they can be tested directly.
 import { SUGGESTIONS, hasAbstractEnding, thoughtLanguage } from "./thought-language";
 
-/** Cut an answer that runs long: one step, never a wall of text. */
+/** Chinese and Japanese characters, written without spaces between words: two make a word (item 186). */
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+/** Their punctuation and full-width forms, which count for nothing. */
+const UNSPACED_MARK = /[\u3000-\u303f\u30fb\u30fc\uff00-\uffef]/u;
+
+/**
+ * Cut an answer that runs long: one step, never a wall of text. Words are counted by spaces, and
+ * in Chinese and Japanese, which have none, two characters count as a word and the cut falls
+ * between characters, the text otherwise as written.
+ */
 export function capWords(text: string, max: number) {
-  const words = text.trim().split(/\s+/);
-  return words.length <= max ? text.trim() : `${words.slice(0, max).join(" ")}…`;
+  const t = text.trim();
+  if (!UNSPACED.test(t)) {
+    const words = t.split(/\s+/);
+    return words.length <= max ? t : `${words.slice(0, max).join(" ")}…`;
+  }
+  let weight = 0;
+  for (const m of t.matchAll(/\s+|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303f\u30fb\u30fc\uff00-\uffef]|[^\s\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303f\u30fb\u30fc\uff00-\uffef]+/gu)) {
+    const token = m[0];
+    const w = /^\s/.test(token) || UNSPACED_MARK.test(token) ? 0 : UNSPACED.test(token) ? 0.5 : 1;
+    if (weight + w > max) return `${t.slice(0, m.index).trimEnd()}…`;
+    weight += w;
+  }
+  return t;
 }
 
 /**
