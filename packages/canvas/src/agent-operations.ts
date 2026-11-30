@@ -39,7 +39,7 @@ import {
 import { createPrompt } from "./learning/prompt-shape";
 import { bendFor, chooseAnchors, feedbackRoute } from "./connector-follow";
 import { convergeInput, placeBeside, synthesisText } from "./converge/model";
-import { overview } from "./overview";
+import { overviewCommand } from "./overview";
 import { matchesText, richTextSearch } from "./read-filter";
 import { textLines } from "./text-lines";
 import { createChart, createDataset, dataFields, describeData, recordInputs, setChartState, setDatasetCell, summaryProps } from "./data/agent";
@@ -856,7 +856,7 @@ export async function executeCommand(
       });
     }
     case "overview":
-      return overview(editor, command.input ?? {});
+      return overviewCommand(editor, command.input ?? {});
     case "runs":
     case "undo_run":
       throw new Error("Agent runs are handled by the command runner");
