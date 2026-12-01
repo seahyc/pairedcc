@@ -65,7 +65,12 @@ const heightOf = (shape: TLShape) => {
 export function pushOnGrow(editor: Editor, paused: () => boolean) {
   // The edit in progress: the card's box when it began, and how far each neighbour was pushed.
   let session: { id: string; base: Box; pushed: Map<string, number> } | undefined;
-  return editor.sideEffects.registerAfterChangeHandler("shape", (previous, next) => {
+  // A new edit (or the end of one) starts afresh: a later edit of the same card is measured from
+  // where things stand then, not from where they stood the first time.
+  const offEditing = editor.sideEffects.registerAfterChangeHandler("instance_page_state", (previous, next) => {
+    if (previous.editingShapeId !== next.editingShapeId) session = undefined;
+  });
+  const offShapes = editor.sideEffects.registerAfterChangeHandler("shape", (previous, next) => {
     if (paused() || editor.getEditingShapeId() !== next.id) return;
     const change = heightOf(next) - heightOf(previous);
     if (!change || previous.x !== next.x || previous.y !== next.y || previous.parentId !== next.parentId) return;
@@ -100,4 +105,8 @@ export function pushOnGrow(editor: Editor, paused: () => boolean) {
       }),
     );
   });
+  return () => {
+    offEditing();
+    offShapes();
+  };
 }

@@ -112,6 +112,26 @@ for (const size of [{ name: "1440", width: 1440, height: 900, touch: false, port
   }
   const f3 = undone.find((c) => c.id === first.id), s3 = undone.find((c) => c.id === second.id);
   check(`${size.name}: the undo that takes back the words puts the second card back too (${presses} presses)`, Boolean(f3 && s3) && Math.abs(f3!.h - first.h) < 1 && Math.abs(s3!.y - second.y) < 1, { first: f3, second: s3 });
+  // Writing in the same card again after that undo is a new edit, measured from where the cards
+  // stand now: the second card is pushed down by the new growth, never pulled up by the last one.
+  const at2 = await page.evaluate(`(() => { const r = document.querySelector('[data-shape-id="${first.id}"]').getBoundingClientRect(); return { x: r.left + 40, y: r.top + r.height / 2 }; })()`) as { x: number; y: number };
+  await page.mouse.click(size.width - 30, 120);
+  await page.waitForTimeout(200);
+  await page.mouse.dblclick(at2.x, at2.y);
+  await page.waitForTimeout(300);
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("End");
+  await page.waitForTimeout(200);
+  await page.keyboard.type(more);
+  await page.waitForTimeout(400);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(400);
+  const again = await cards();
+  const f4 = again.find((c) => c.id === first.id), s4 = again.find((c) => c.id === second.id);
+  check(`${size.name}: writing in it again after the undo pushes the second card down by the new growth`,
+    Boolean(f4 && s4) && !overlap(f4!, s4!) && Math.abs(s4!.y - second.y - (f4!.h - first.h)) < 1, { first: f4, second: s4, secondBefore: second.y });
   check(`${size.name}: no page errors`, errors.length === 0, errors);
   await ctx.close();
   server?.stop();
