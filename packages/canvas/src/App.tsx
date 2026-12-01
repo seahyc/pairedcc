@@ -75,6 +75,7 @@ import { convergeForPerson, createComment, createFor } from "./agent-operations"
 import { prototypeEnabled, canvasReturnTo } from "./prototype-flags";
 import { toggleLeftOut, togglePinned } from "./leave-out";
 import { followConnectors } from "./connector-follow";
+import { pushOnGrow } from "./grow-push";
 import { FeedbackPanel, SaveState, AgentChip } from "./feedback-panel";
 import { textEditStamps } from "./feedback";
 import { boardHistory, boardSync, startBoardSync } from "./board-sync-browser";
@@ -2038,6 +2039,8 @@ function App() {
       );
     });
     followConnectors(editor);
+    // A card the person writes in pushes down what it grows into (item 229).
+    pushOnGrow(editor, () => replaying);
     // Double-click the empty board to write a thought: a pink card, already in typing mode.
     const writeOnDoubleClick = (info: { type: string; name?: string; phase?: string; target?: string }) => {
       if (info.type !== "click" || info.name !== "double_click" || info.phase !== "up" || info.target !== "canvas") return;
