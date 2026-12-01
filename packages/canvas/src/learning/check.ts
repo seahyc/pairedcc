@@ -125,3 +125,20 @@ export function holdingPrompt(prompts: readonly Promptish[], askId: string, opts
   if (opts.clarifying) return undefined;
   return prompts.find((p) => p.type === "prompt" && p.status === "open" && p.meta.check === askId && p.meta.predict === true)?.id;
 }
+
+type KeyLike = { key: string; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean; isComposing?: boolean };
+
+/** ⌘/Ctrl+↵ in a Check me box commits it, as it sends a card on the board (item 200). */
+export function checkCommitKey(e: KeyLike) {
+  return e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && !e.isComposing;
+}
+
+/**
+ * What is selected once a check is committed or skipped, so the person's next key (P, X, S, C)
+ * acts on what came back (item 200): the answer the check held, or the settled thought it
+ * covered; nothing when a guess was committed before its answer came.
+ */
+export function checkReturn(c: { revealed: readonly string[]; checked: string | undefined; ownSettled: boolean }): string[] {
+  if (c.revealed.length) return [...c.revealed];
+  return c.ownSettled && c.checked ? [c.checked] : [];
+}
