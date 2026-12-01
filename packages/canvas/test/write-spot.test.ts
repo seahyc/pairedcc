@@ -46,3 +46,16 @@ describe('writeSpot (where a double-click writes a card)', () => {
     expect(hits(box(spot), above) || hits(box(spot), below)).toBe(false)
   })
 })
+
+describe('writeSpot with a comment pinned by C (offset 12, 12)', () => {
+  const offset = { x: 12, y: 12 }
+  it('in open space, exactly at the pointer less 12, as always', () => {
+    expect(writeSpot({ x: 500, y: 400 }, card, [], offset)).toEqual({ x: 488, y: 388 })
+  })
+  it('just under a card, clear under it', () => {
+    const hint = { x: 40, y: 100, w: 340, h: 150 }
+    const spot = writeSpot({ x: 125, y: 256 }, card, [hint], offset)
+    expect(hits(box(spot), hint)).toBe(false)
+    expect(spot.y).toBeGreaterThanOrEqual(hint.y + hint.h + 8)
+  })
+})
