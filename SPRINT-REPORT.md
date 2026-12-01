@@ -416,6 +416,22 @@ Carried over from the previous run, not re-measured: acceptance, askLoop, safety
 The scorecard above was measured on #210's branch (`3b26ed2`), before #211 to #217; it was not re-run on `3e3516c` in this run. The workspace tests, the agent-task self-test and the browser suite were.
 
 ## Merged
+- [#273](https://github.com/seahyc/pairedcc/pull/273) N then Enter in a narrow window writes the card on nothing, narrowed to fit.
+- [#276](https://github.com/seahyc/pairedcc/pull/276) Check me's Commit and Skip answer a tap (stacked on #274; conflict resolved on the branch).
+- [#277](https://github.com/seahyc/pairedcc/pull/277) The whole board (O) counts and names only what was written, not the first board's hints.
+- [#278](https://github.com/seahyc/pairedcc/pull/278) A thread's group in O and canvas_overview is named by the person's question (stacked on #277; rebuilt as its own increment).
+- [#279](https://github.com/seahyc/pairedcc/pull/279) Feedback queue, properties and layers open over the board on a narrow screen; Escape closes them.
+- [#280](https://github.com/seahyc/pairedcc/pull/280) A copy the person makes (⌘D, Alt-drag, paste) is a fresh card, not a second answered thread; the agent's duplicate keeps thread state.
+- [#281](https://github.com/seahyc/pairedcc/pull/281) The shortcuts sheet keeps its words inside it on a phone (CSS only).
+- [#282](https://github.com/seahyc/pairedcc/pull/282) Agent-usability tasks 48 and 49.
+- [#283](https://github.com/seahyc/pairedcc/pull/283) A folded thread folds its comments and arrows with it, and stays open while the person left a comment or question open on it.
+- [#284](https://github.com/seahyc/pairedcc/pull/284) ⌘D copies beside the selection, once (one press used to make two copies).
+- [#285](https://github.com/seahyc/pairedcc/pull/285) AGENT_API Start here: look around only when the question points at the board; annotate picks its spot.
+- [#286](https://github.com/seahyc/pairedcc/pull/286) The tour opens at its first frame, readable (stacked on #275; rebuilt as its own increment).
+- [#287](https://github.com/seahyc/pairedcc/pull/287) An agent's reply to a comment is panned into view, as answers are.
+- [#289](https://github.com/seahyc/pairedcc/pull/289) A comment or question about the last card in a row opens under it when its right is off screen.
+- [#288](https://github.com/seahyc/pairedcc/pull/288) An answered ask whose answer was undone or deleted says so, with Retry, instead of "answered".
+- #263 to #275 (except #273): merged 1 Dec between 02:45Z and 04:15Z by another session, not read by the review lane; covered by this run's full checks.
 - [#258](https://github.com/seahyc/pairedcc/pull/258) Check me on a waiting question is a guess first (d9ed92d). predict-check pass in verify-all.
 - [#259](https://github.com/seahyc/pairedcc/pull/259) Check me fits a phone (17b59e5). check-phone pass. Conflict after #258's squash resolved by the review.
 - [#260](https://github.com/seahyc/pairedcc/pull/260) Check me from the keyboard (c16e743). check-keys pass.
