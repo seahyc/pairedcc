@@ -118,7 +118,7 @@ export function reframeCamera(page: Box, objects: readonly (Box & { at?: number 
 }
 
 /**
- * The camera for one box that should be read (item 234, an import's first view): the whole box when
+ * The camera for one box that should be read (item 237, an import's first view): the whole box when
  * it reads at `READABLE_ZOOM` or more (never past 100%), else its top-left corner at that zoom, clear
  * of the tool strip. The rule `reframeCamera` keeps for an object too big to read whole.
  */

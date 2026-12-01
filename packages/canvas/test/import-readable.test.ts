@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EDGE_MARGIN, MARK_ROOM, READABLE_ZOOM, readableCamera } from "../src/reframe";
 
-// Item 234: an import is brought into view where its start can be read. Menu → Import a file showed
+// Item 237: an import is brought into view where its start can be read. Menu → Import a file showed
 // a five-paragraph Markdown import on a 390 px phone at 58% (zoomToBounds of the whole first view),
 // below the 0.7 floor every other framing keeps (#275), and without allowing for the tool strip.
 const phone = { w: 390, h: 800 }, desk = { w: 1440, h: 856 }, strip = { right: 72, bottom: 307 };
@@ -13,7 +13,7 @@ const prose = { x: 2000, y: 2000, w: 520, h: 900 };
 // The CSV import of four rows: one small table.
 const table = { x: 2000, y: 2000, w: 212, h: 176 };
 
-describe("an import on a phone (item 234)", () => {
+describe("an import on a phone (item 237)", () => {
   it("would not read whole at 0.7 (the case to prove)", () => {
     expect(Math.min(1, (phone.w - strip.right - 2 * EDGE_MARGIN) / (prose.w + MARK_ROOM), (phone.h - 2 * EDGE_MARGIN) / prose.h)).toBeLessThan(READABLE_ZOOM);
   });
