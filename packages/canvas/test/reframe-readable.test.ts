@@ -88,3 +88,25 @@ describe("when the person last touched an object", () => {
     expect(lastTouched({ createdAt: "yesterday", ask: "x" })).toBeUndefined();
   });
 });
+
+describe("the tour, framed from its start (item 225)", () => {
+  // The tour's layout: a wide heading over six 520-wide frames side by side, none with a time.
+  const heading = { x: 0, y: 0, w: 1300, h: 230 };
+  const frames = Array.from({ length: 6 }, (_, i) => ({ x: i * 580, y: 300, w: 520, h: 1400 }));
+  const tour = [heading, ...frames];
+  it("does not fit a phone or a desktop at a readable zoom whole", () => {
+    expect(fitCamera(union(tour), phone, strip).z).toBeLessThan(READABLE_ZOOM);
+    expect(fitCamera(union(tour), { w: 1440, h: 856 }, strip).z).toBeLessThan(READABLE_ZOOM);
+  });
+  it("opens at a readable zoom from its top-left, with the first frame's corner in view", () => {
+    for (const screen of [phone, { w: 1440, h: 856 }]) {
+      const c = reframeCamera(union(tour), tour, screen, strip);
+      expect(c.z).toBeGreaterThanOrEqual(READABLE_ZOOM);
+      const corner = toScreen(c, frames[0].x, frames[0].y);
+      expect(corner.x).toBeGreaterThanOrEqual(0);
+      expect(corner.y).toBeLessThan(screen.h);
+      const tl = toScreen(c, heading.x - MARK_ROOM, heading.y);
+      expect(tl.x).toBeGreaterThanOrEqual(EDGE_MARGIN - 0.01);
+    }
+  });
+});

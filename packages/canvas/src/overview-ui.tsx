@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { loopField } from "./loops";
 import { useEditor, useValue, type Editor, type TLShape, type TLShapeId } from "tldraw";
-import { boardGroups, countsLabel, liftedFrame, mapLayout, type OverviewItem } from "./board-overview";
+import { boardGroups, countsLabel, liftedFrame, mapLayout, untouchedHint, type OverviewItem } from "./board-overview";
 import { useDialogFocus } from "./focus-keys";
 import { richTextPlain } from "./operations";
 import { isSettled } from "./settled";
@@ -26,7 +26,7 @@ export function overviewItems(editor: Editor): OverviewItem[] {
         // a result behind a learning prompt does not.
         if (!child || child.type === "arrow" || hiddenFromAgents(editor, child)) continue;
         const done = settledAbove || isSettled(child.meta);
-        if (textOf(child)) {
+        if (textOf(child) && !untouchedHint(child.meta)) {
           if (done) settled++;
           else open++;
         }
@@ -51,7 +51,7 @@ export function overviewItems(editor: Editor): OverviewItem[] {
     if (!s || s.type === "arrow" || hiddenFromAgents(editor, s)) return [];
     const b = editor.getShapePageBounds(s);
     if (!b) return [];
-    const base = { id: s.id, x: b.x, y: b.y, w: b.w, h: b.h, text: words(s), thought: Boolean(textOf(s)), settled: isSettled(s.meta), ...loopField(editor, s) };
+    const base = { id: s.id, x: b.x, y: b.y, w: b.w, h: b.h, text: words(s), thought: Boolean(textOf(s)), settled: isSettled(s.meta), ...(untouchedHint(s.meta) ? { hint: true } : {}), ...loopField(editor, s) };
     if (s.type === "frame") return [{ ...base, text: "", thought: false, frame: String((s.props as { name?: unknown }).name ?? ""), inside: thoughtsIn(s) }];
     // An imported record is a group of cards: its title counts once, the cards inside it are its thoughts.
     if (s.type === "group") {
@@ -59,7 +59,7 @@ export function overviewItems(editor: Editor): OverviewItem[] {
       const first = editor.getSortedChildIdsForParent(s.id).flatMap((c) => editor.getShape(c) ?? []).filter((c) => !hiddenFromAgents(editor, c)).map((c) => ({ c, b: editor.getShapePageBounds(c) })).filter((x) => x.b && words(x.c)).sort((a, b) => a.b!.y - b.b!.y || a.b!.x - b.b!.x)[0];
       return [{ ...base, text: first ? words(first.c) : "", inside: thoughtsIn(s) }];
     }
-    return [{ ...base, heading: s.type === "card" && (s.props as { tone?: unknown }).tone === "heading", ...(s.meta.ask ? { ask: true } : {}), ...(ownFrame(s) ? { within: ownFrame(s) } : {}) }];
+    return [{ ...base, heading: s.type === "card" && (s.props as { tone?: unknown }).tone === "heading", ...(s.meta.ask ? { ask: true } : {}), ...(typeof s.meta.replyTo === "string" ? { answer: true } : {}), ...(ownFrame(s) ? { within: ownFrame(s) } : {}) }];
   });
 }
 
