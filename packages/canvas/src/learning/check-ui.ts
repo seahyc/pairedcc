@@ -1,7 +1,8 @@
 import type { Editor, TLShape, TLShapeId } from "tldraw";
 import { richTextPlain } from "../operations";
 import { authorOf } from "../scratchbook";
-import { CHECK_SIZE, checkPlacement, checkQuestion, checkTarget } from "./check";
+import { checkLayout, checkQuestion, checkTarget } from "./check";
+import { ANSWER_CHROME } from "../ask-rules";
 import { createPrompt, type PromptShape } from "./prompt-shape";
 
 // Check me on the board: put an agent's answer away behind a prompt that asks the person to
@@ -51,7 +52,9 @@ export function checkMe(editor: Editor): { ok: true; id: TLShapeId } | { ok: fal
     .getCurrentPageShapes()
     .filter((s) => s.id !== target.shape.id && s.type !== "frame" && s.type !== "arrow" && !editor.isShapeHidden(s))
     .flatMap((s) => editor.getShapePageBounds(s) ?? []);
-  const spot = checkPlacement(box, others);
+  // The room the window has beside the canvas chrome, so on a phone the prompt fits it (item 198).
+  const room = (editor.getViewportScreenBounds().w - ANSWER_CHROME) / editor.getZoomLevel();
+  const spot = checkLayout(box, others, room);
   const settled = "settled" in target && target.settled === true;
   // The person's question before its answer has come: a guess first. Nothing is hidden now; the
   // answer is held behind the prompt when it lands (answerAsk, holdingPrompt) until they commit or skip.
@@ -59,11 +62,11 @@ export function checkMe(editor: Editor): { ok: true; id: TLShapeId } | { ok: fal
   // An agent's answer is put away behind the prompt; the person's own settled thought is never
   // hidden from them, only covered on the board while the prompt is open (the cover is drawn from the
   // prompt, so their card itself is not changed).
-  const made = createPrompt(editor, { mode: predict ? "predict" : "generate", question: checkQuestion(target.question, settled, predict), x: spot.x, y: spot.y, width: CHECK_SIZE.w, hideIds: settled || predict ? [] : [target.shape.id] }, "Human", {
+  const made = createPrompt(editor, { mode: predict ? "predict" : "generate", question: checkQuestion(target.question, settled, predict), x: spot.x, y: spot.y, width: spot.w, hideIds: settled || predict ? [] : [target.shape.id] }, "Human", {
     name: predict ? "Check me · guess first" : "Check me",
     check: target.shape.id,
     ...(predict ? { predict: true } : {}),
-  }, CHECK_SIZE.h);
+  }, spot.h);
 
   // Nothing selected: the bar would only sit on the prompt; the cursor goes in its box instead.
   editor.selectNone();
@@ -75,10 +78,15 @@ export function startCheck(editor: Editor, onNotice: (text: string) => void, kee
   const answer = checkable(editor)?.shape;
   const result = checkMe(editor);
   if (!result.ok) return onNotice(result.reason);
-  // The prompt and the place its answer comes back to, both in view.
+  // The prompt and the place its answer comes back to, both in view; on a window too small for
+  // both (a phone), the whole prompt, which is where the person writes.
   const boxes = [result.id, answer?.id].flatMap((id) => (id ? (editor.getShapePageBounds(id) ?? []) : []));
-  if (boxes.length)
-    keepInView({ x: Math.min(...boxes.map((b) => b.x)), y: Math.min(...boxes.map((b) => b.y)), maxX: Math.max(...boxes.map((b) => b.maxX)), maxY: Math.max(...boxes.map((b) => b.maxY)) });
+  if (boxes.length) {
+    const both = { x: Math.min(...boxes.map((b) => b.x)), y: Math.min(...boxes.map((b) => b.y)), maxX: Math.max(...boxes.map((b) => b.maxX)), maxY: Math.max(...boxes.map((b) => b.maxY)) };
+    const z = editor.getZoomLevel(), screen = editor.getViewportScreenBounds();
+    const fits = (both.maxX - both.x) * z <= screen.w - ANSWER_CHROME && (both.maxY - both.y) * z <= screen.h - 194;
+    keepInView(fits ? both : boxes[0]);
+  }
   // The prompt's box is drawn on the next frame; write in it straight away.
   const focus = (tries: number) => {
     const box = document.querySelector<HTMLTextAreaElement>(`[data-prompt="${result.id}"] textarea`);
