@@ -139,7 +139,7 @@ export function AskLayer() {
         // A finished thread folded away is one line where its question was: nothing else is drawn.
         const finished = threadFinished(s.meta, answers.map((r) => r.meta));
         if (isFoldedNow(editor, s))
-          return [{ id: s.id, ask, tight: false, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: lineOf(s)?.w ?? b.w, given: "", held: false, outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(textOf(s), answers.map((r) => ({ text: textOf(r), meta: r.meta })), !finished), unfolded: false }];
+          return [{ id: s.id, ask, tight: false, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: lineOf(s)?.w ?? b.w, given: "", held: false, outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(textOf(s), answers.map((r) => ({ text: textOf(r), meta: r.meta })), !finished), unfolded: false, gone: false }];
         const focused = selected.has(s.id) || answers.some((r) => selected.has(r.id)) || ask.state === "working";
         const view = focused || anyLeftOut || anyPinned ? describeAsk(editor, s) : undefined;
         const pinnedIds = view?.pinned?.map((p) => p.id) ?? [];
@@ -167,7 +167,7 @@ export function AskLayer() {
         // A line that is never cut short goes beside the question rather than over that card, when
         // that is on screen (only then is the view read, so panning does not recompute every ask).
         const full = tight ? statusSpot(b, near, statusWidth(b.w), editor.getViewportPageBounds()) : undefined;
-        return [{ id: s.id, ask, tight, full, question: textOf(s), answers: optionsInLatestRound(answers.map((r) => ({ answeredAt: typeof r.meta.answeredAt === "number" ? r.meta.answeredAt : undefined, at: typeof r.meta.createdAt === "number" ? r.meta.createdAt : undefined }))), x: b.x, y: b.maxY, w: b.w, given: givenWith(base, pins, kept), held: heldByGuess(answers, (id) => { const p = editor.getShape(id as TLShapeId); return p && { type: p.type, status: "status" in p.props ? p.props.status : undefined, meta: p.meta }; }), outlines, group, finished, fold: undefined as ReturnType<typeof foldLine> | undefined, unfolded: foldChoice(s.meta) === "open" && answers.length > 0 }];
+        return [{ id: s.id, ask, tight, full, question: textOf(s), answers: optionsInLatestRound(answers.map((r) => ({ answeredAt: typeof r.meta.answeredAt === "number" ? r.meta.answeredAt : undefined, at: typeof r.meta.createdAt === "number" ? r.meta.createdAt : undefined }))), x: b.x, y: b.maxY, w: b.w, given: givenWith(base, pins, kept), held: heldByGuess(answers, (id) => { const p = editor.getShape(id as TLShapeId); return p && { type: p.type, status: "status" in p.props ? p.props.status : undefined, meta: p.meta }; }), outlines, group, finished, fold: undefined as ReturnType<typeof foldLine> | undefined, unfolded: foldChoice(s.meta) === "open" && answers.length > 0, gone: ask.state === "answered" && answers.length === 0 }];
       });
     },
     [editor],
@@ -188,7 +188,7 @@ export function AskLayer() {
   useEffect(() => {
     // An agent that goes quiet past the timeout is news too (its line then offers Retry).
     const at = Math.max(now, Date.now());
-    const states = new Map(asks.map((a) => [a.id, announceState(a.ask, at)]));
+    const states = new Map(asks.map((a) => [a.id, announceState(a.ask, at, a.gone)]));
     if (!heard.current || heard.current.page !== pageId) {
       heard.current = { page: pageId, states };
       return;
@@ -229,7 +229,7 @@ export function AskLayer() {
               {a.fold.more > 0 && <span className="fold-more" aria-label={`${a.fold.more} more folded`}>+{a.fold.more}</span>}
             </button>
           );
-        const line = askStatusLine(a.ask, { listeners: hosted ? listeners : (listeners ?? []), hosted, now: Math.max(now, Date.now()), given: a.given, recent, held: a.held });
+        const line = askStatusLine(a.ask, { listeners: hosted ? listeners : (listeners ?? []), hosted, now: Math.max(now, Date.now()), given: a.given, recent, held: a.held, gone: a.gone });
         // A line that says what to do next (failed, unheard, no agent for this account) is never cut short.
         const whole = "whole" in line && line.whole === true;
         const tight = a.tight && !whole;
