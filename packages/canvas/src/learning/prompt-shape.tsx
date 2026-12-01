@@ -68,6 +68,8 @@ function answer(editor: Editor, shape: PromptShape, next: PromptProps) {
 }
 
 const checkCopy = { label: "Check me · explain it first", field: "From memory, in your own words", commit: "Show me the answer", committed: "You said" };
+// Check me on the person's question before its answer came (item 197): predict, then check.
+const guessCopy = { label: "Check me · guess first", field: "What do you expect, and why?", commit: "Show me the answer", committed: "You expected" };
 
 export class PromptShapeUtil extends BaseBoxShapeUtil<PromptShape> {
   static override type = "prompt" as const;
@@ -107,7 +109,10 @@ function PromptView({ shape }: { shape: PromptShape }) {
     const card = check ? editor.getShape(shape.meta.check as TLShapeId) : undefined;
     return Boolean(card && authorOf(card) === "Human");
   }, [editor, shape.meta.check]);
-  const copy = check ? checkCopy : modeCopy[shape.props.mode];
+  const guess = check && shape.meta.predict === true;
+  // A guess may be committed before the answer comes: then it says where the answer will land.
+  const answered = useValue("guess answered", () => guess && editor.getCurrentPageShapes().some((s) => s.meta.replyTo === shape.meta.check), [editor, guess, shape.meta.check]);
+  const copy = guess ? guessCopy : check ? checkCopy : modeCopy[shape.props.mode];
   const { status } = shape.props;
   const stop = (e: React.PointerEvent | React.KeyboardEvent) => editor.markEventAsHandled(e);
   return (
@@ -146,22 +151,38 @@ function PromptView({ shape }: { shape: PromptShape }) {
                 }
               }}
             >
-              {copy.commit}
+              {guess && !answered ? "Commit my guess" : copy.commit}
             </button>
             <button className="learn-skip" onClick={() => answer(editor, shape, skipPrompt(shape.props))}>
               Skip, show me
             </button>
           </div>
-          {hidden > 0 && <span className="learn-hidden">{hidden === 1 ? "1 object is" : `${hidden} objects are`} waiting until you answer or skip</span>}
+          {hidden > 0 && guess ? (
+            <span className="learn-hidden">The answer has come; it waits until you commit your guess or skip</span>
+          ) : hidden > 0 ? (
+            <span className="learn-hidden">{hidden === 1 ? "1 object is" : `${hidden} objects are`} waiting until you answer or skip</span>
+          ) : guess ? (
+            <span className="learn-hidden">The answer is held here when it comes</span>
+          ) : null}
         </div>
       ) : status === "committed" ? (
         <div className="learn-answer">
           <span>{copy.committed}:</span>
           <p>{shape.props.response}</p>
-          {check && <span className="learn-compare">{ownThought ? "Your thought is uncovered beside this: compare the two." : "The answer is back beside this: compare the two."}</span>}
+          {check && (
+            <span className="learn-compare">
+              {guess
+                ? answered
+                  ? "The answer is by your question: compare it with your guess."
+                  : "The answer will appear by your question: compare it with your guess."
+                : ownThought
+                  ? "Your thought is uncovered beside this: compare the two."
+                  : "The answer is back beside this: compare the two."}
+            </span>
+          )}
         </div>
       ) : (
-        <div className="learn-answer skipped">{check ? (ownThought ? "Skipped; your thought is uncovered beside this." : "Skipped; the answer is back beside this.") : "Skipped; shown directly."}</div>
+        <div className="learn-answer skipped">{guess ? (answered ? "Skipped; the answer is by your question." : "Skipped; the answer will appear by your question.") : check ? (ownThought ? "Skipped; your thought is uncovered beside this." : "Skipped; the answer is back beside this.") : "Skipped; shown directly."}</div>
       )}
     </HTMLContainer>
   );
