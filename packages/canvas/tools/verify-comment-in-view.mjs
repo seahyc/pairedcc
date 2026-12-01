@@ -6,7 +6,8 @@
 // person selects option D and asks about it (⌘↵), then comments on it (C): each pink card must open
 // wholly in the window, clear of the window's controls and of every other card, and the view must
 // not swing sideways. A card asked about in the open middle of the board still gets its pink card
-// to its right, as before.
+// to its right, as before. On a 390 px phone, tapping Ask on option D opens the card wholly in the
+// window with D still on screen.
 //
 //   cd <a directory where playwright is installed> && node <repo>/packages/canvas/tools/verify-comment-in-view.mjs <screenshot dir>
 //
@@ -166,6 +167,59 @@ try {
 
   check('no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
+
+  // 4. A phone: the visible board (between the tool strip and the window's edge) is narrower than
+  // a pink card, so neither spot fits wholly. The person scrolls to option D and taps Ask: the
+  // card must open wholly in the window, with D still on screen, and the view must not swing.
+  const pctx = await browser.newContext({
+    viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2,
+    userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36',
+  });
+  const q = await pctx.newPage();
+  const perrs = [];
+  q.on('pageerror', (e) => perrs.push(e.message.slice(0, 200)));
+  await q.goto(`${base}/canvas/`);
+  await q.waitForFunction(() => window.paired?.read().objects.length >= 3, null, { timeout: 30000 });
+  await q.waitForTimeout(1200);
+  const pq = 'Which launch city should we try first?';
+  const pcard = await q.evaluate((text) => { const ed = window.__pairedEditor, v = ed.getViewportPageBounds(); return window.paired.create({ kind: 'note', x: Math.round(v.x + 90), y: Math.round(v.y + v.h - 380), width: 280, text }); }, pq).then((r) => (typeof r === 'string' ? r : r.id));
+  await q.evaluate((id) => window.paired.select([id]), pcard);
+  await q.waitForTimeout(200);
+  await q.keyboard.press('ControlOrMeta+Enter');
+  await q.waitForTimeout(600);
+  const pask = (await command('asks', {})).asks.find((a) => a.question === pq).id;
+  const pans = (await command('answer', { id: pask, alternatives: ['Lisbon', 'Porto', 'Madrid', 'Valencia'] })).answers.map((a) => a.id);
+  await q.waitForTimeout(800);
+  // Bring option D to the left of the visible board, as a person scrolling to it would, at 100%.
+  await q.evaluate((id) => {
+    // At 100%, where the visible board (about 286 px) is narrower than a pink card (300).
+    const ed = window.__pairedEditor, b = ed.getShapePageBounds(id);
+    ed.setCamera({ x: 90 - b.x, y: 420 - b.y, z: 1 });
+    ed.select(id);
+  }, pans[3]);
+  await q.waitForTimeout(300);
+  const pc0 = await q.evaluate(() => { const c = window.__pairedEditor.getCamera(); return { x: c.x, y: c.y, z: c.z }; });
+  await q.locator('.tool-strip .tool-button.ask').tap();
+  await q.waitForTimeout(700);
+  const pr = await q.evaluate((d) => {
+    const ed = window.__pairedEditor, id = ed.getEditingShapeId(), c = ed.getCamera();
+    const scr = (sid) => { const b = ed.getShapePageBounds(sid); if (!b) return null; const a = ed.pageToScreen({ x: b.x, y: b.y }), z = ed.pageToScreen({ x: b.maxX, y: b.maxY }); return [a.x, a.y, z.x, z.y].map(Math.round); };
+    const over = [];
+    const b = id && ed.getShapePageBounds(id);
+    if (b) for (const s of ed.getCurrentPageShapes()) {
+      if (s.id === id || s.type === 'arrow' || s.type === 'frame') continue;
+      const o = ed.getShapePageBounds(s.id);
+      if (o && o.x < b.maxX && o.maxX > b.x && o.y < b.maxY && o.maxY > b.y) over.push(s.id);
+    }
+    return { id, card: id && scr(id), d: scr(d), camera: { x: c.x, y: c.y, z: c.z }, over, win: innerWidth, winH: innerHeight };
+  }, pans[3]);
+  await q.screenshot({ path: `${out}/4-phone-ask-about-D.png` });
+  const [cx, cy, cr, cb] = pr.card ?? [0, 0, 0, 0];
+  check('phone: tapping Ask on option D opens the pink card wholly in the window, over nothing', pr.id && cx >= 0 && cy >= 0 && cr <= pr.win && cb <= pr.winH && pr.over.length === 0, `card at ${JSON.stringify(pr.card)} in ${pr.win}${pr.over.length ? `, over ${pr.over.length} card(s)` : ''}`);
+  check('phone: option D stays wholly on screen', pr.d && pr.d[0] >= 0 && pr.d[2] <= pr.win, `D at ${JSON.stringify(pr.d)}`);
+  check('phone: the view does not swing sideways', Math.abs((pr.camera.x - pc0.x) * pc0.z) < 40, `view moved ${Math.round(Math.abs((pr.camera.x - pc0.x) * pc0.z))} px sideways`);
+  check('phone: no page errors', perrs.length === 0, perrs.join(' | '));
+  await pctx.close();
 } finally {
   await browser.close();
   child.kill();
