@@ -125,3 +125,14 @@ export function holdingPrompt(prompts: readonly Promptish[], askId: string, opts
   if (opts.clarifying) return undefined;
   return prompts.find((p) => p.type === "prompt" && p.status === "open" && p.meta.check === askId && p.meta.predict === true)?.id;
 }
+
+type Promptish = { id: string; type: string; status?: unknown; meta: Record<string, unknown> };
+
+/**
+ * The open guess-first prompt an answer to this ask is held behind as it lands, if any. A
+ * clarifying question from the agent is never held: the person has to read it to reply.
+ */
+export function holdingPrompt(prompts: readonly Promptish[], askId: string, opts: { clarifying?: boolean } = {}) {
+  if (opts.clarifying) return undefined;
+  return prompts.find((p) => p.type === "prompt" && p.status === "open" && p.meta.check === askId && p.meta.predict === true)?.id;
+}
