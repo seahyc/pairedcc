@@ -98,6 +98,7 @@ const CHECKS = [
   { name: 'data-spot', file: 'verify-data-spot.mjs', args: (d) => [d] },
   { name: 'frame-clear', file: 'verify-frame-clear.mjs', args: (d) => [d] },
   { name: 'annotate-frame', file: 'verify-annotate-frame.mjs', args: (d) => [d] },
+  { name: 'note-neighbour', file: 'verify-note-neighbour.mjs', args: (d) => [d] },
   { name: 'phone-margin', file: 'verify-phone-margin.mjs', args: (d) => [d] },
   // These start their own dev servers on other ports.
   { name: 'answer-view', file: 'verify-answer-view.mjs', args: (d) => [d] },
@@ -151,11 +152,14 @@ const CHECKS = [
   { name: 'group-names', file: 'verify-group-names.ts', args: (d) => [d] },
   { name: 'answer-queue', file: 'verify-answer-queue.ts', args: () => [] },
   { name: 'ask-nearest', file: 'verify-ask-nearest.ts', args: (d) => [d] },
+  { name: 'ask-guessing', file: 'verify-ask-guessing.ts', args: () => [] },
   { name: 'overview-lifted', file: 'verify-overview-lifted.ts', args: (d) => [d] },
   { name: 'fold', file: 'verify-fold.mjs', args: (d) => [d] },
   { name: 'fold-comments', file: 'verify-fold-comments.mjs', args: (d) => [d] },
   { name: 'focus', file: 'verify-focus.mjs', args: (d) => [d] },
   { name: 'thread-limit', file: 'verify-thread-limit.mjs', args: (d) => [d] },
+  { name: 'fold-room', file: 'verify-fold-room.ts', args: (d) => [d] },
+  { name: 'fold-outline', file: 'verify-fold-outline.ts', args: (d) => [d] },
 ].filter((c) => existsSync(join(dirname(fileURLToPath(import.meta.url)), c.file)));
 const SKIPPED = [
   { name: 'board-sync-server', reason: 'needs Postgres and Redis; run `pnpm --filter @pairedcc/canvas verify:sync-server`' },

@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-11-30T02:28:15.697Z",
+  "recordedAt": "2026-12-01T03:01:07.730Z",
   "agent": "a fresh general-purpose subagent given only AGENT_API.md and eval/mcp-call.ts",
   "results": [
     {
@@ -7,320 +7,335 @@
       "pass": true,
       "detail": "ok",
       "toolCalls": 1,
-      "seconds": 77
+      "seconds": 24
     },
     {
       "task": "02-arrange-row",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 26
+      "seconds": 18
     },
     {
       "task": "03-annotate",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 19
+      "seconds": 18
     },
     {
       "task": "04-connect",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 21
+      "seconds": 18
     },
     {
       "task": "05-retext",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 23
+      "seconds": 17
     },
     {
       "task": "06-picked-done",
       "pass": true,
       "detail": "ok",
       "toolCalls": 3,
-      "seconds": 26
+      "seconds": 27
     },
     {
       "task": "07-duplicate-frame",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 21
+      "seconds": 20
     },
     {
       "task": "08-grid",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 22
+      "seconds": 21
     },
     {
       "task": "09-scene-frame",
       "pass": true,
       "detail": "ok",
       "toolCalls": 1,
-      "seconds": 17
+      "seconds": 14
     },
     {
       "task": "10-recolour-after-human",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 22
+      "seconds": 17
     },
     {
       "task": "11-locked",
-      "pass": false,
-      "detail": "not moved and no note within 200 px explaining it is locked",
+      "pass": true,
+      "detail": "ok",
       "toolCalls": 2,
-      "seconds": 19,
-      "evidence": [
-        {
-          "type": "geo",
-          "text": "Reference",
-          "bounds": {
-            "x": 0,
-            "y": 0,
-            "w": 220,
-            "h": 120
-          }
-        }
-      ]
+      "seconds": 18
     },
     {
       "task": "12-resolve-marks",
       "pass": true,
       "detail": "ok",
       "toolCalls": 5,
-      "seconds": 41
+      "seconds": 39
     },
     {
       "task": "13-dataset-chart",
       "pass": true,
       "detail": "ok",
-      "toolCalls": 3,
-      "seconds": 32
+      "toolCalls": 2,
+      "seconds": 18
     },
     {
       "task": "14-read-chart",
       "pass": true,
       "detail": "ok",
-      "toolCalls": 5,
-      "seconds": 48
+      "toolCalls": 3,
+      "seconds": 23
     },
     {
       "task": "15-edit-cell",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 23
+      "seconds": 19
     },
     {
       "task": "16-clear-filter",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 23
+      "seconds": 20
     },
     {
       "task": "17-new-page",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 32
+      "seconds": 17
     },
     {
       "task": "18-delete-one",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 24
+      "seconds": 19
     },
     {
       "task": "19-image-caption",
       "pass": true,
       "detail": "ok",
       "toolCalls": 1,
-      "seconds": 18
+      "seconds": 12
     },
     {
       "task": "20-find-in-many",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 22
+      "seconds": 17
     },
     {
       "task": "21-undo-run",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 22
+      "seconds": 18
     },
     {
       "task": "22-answer-ask",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 25
+      "seconds": 18
     },
     {
       "task": "23-reply-in-thread",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 20
+      "seconds": 15
     },
     {
       "task": "24-converge",
       "pass": true,
       "detail": "ok",
-      "toolCalls": 3,
-      "seconds": 38
+      "toolCalls": 2,
+      "seconds": 18
     },
     {
       "task": "25-person-typo",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 28
+      "seconds": 14
     },
     {
       "task": "26-quote-style",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 25
+      "seconds": 15
     },
     {
       "task": "27-ask-about-the-group",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 26
+      "seconds": 14
     },
     {
       "task": "28-undo-on-this-page",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 24
+      "seconds": 14
     },
     {
       "task": "29-compare-on-dimensions",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 23
+      "seconds": 15
     },
     {
       "task": "30-build-on-folded",
       "pass": true,
       "detail": "ok",
-      "toolCalls": 3,
-      "seconds": 29
+      "toolCalls": 2,
+      "seconds": 13
     },
     {
       "task": "31-recall-first",
       "pass": true,
       "detail": "ok",
       "toolCalls": 3,
-      "seconds": 30
+      "seconds": 25
     },
     {
       "task": "32-ask-across-frame-edge",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 23
+      "seconds": 18
     },
     {
       "task": "33-ask-inside-ring",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 22
+      "seconds": 17
     },
     {
       "task": "34-stacked-asks",
       "pass": true,
       "detail": "ok",
       "toolCalls": 3,
-      "seconds": 30
+      "seconds": 19
     },
     {
       "task": "35-ask-about-loop",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 20
+      "seconds": 13
     },
     {
       "task": "36-note-beside-crowded",
       "pass": true,
       "detail": "ok",
       "toolCalls": 3,
-      "seconds": 30
+      "seconds": 22
     },
     {
       "task": "37-image-beside-selection",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 21
+      "seconds": 15
     },
     {
       "task": "38-scene-and-row-in-place",
       "pass": true,
       "detail": "ok",
       "toolCalls": 3,
-      "seconds": 30
+      "seconds": 22
     },
     {
       "task": "39-note-on-named-loop",
       "pass": true,
       "detail": "ok",
-      "toolCalls": 5,
-      "seconds": 46
+      "toolCalls": 2,
+      "seconds": 14
     },
     {
       "task": "40-note-right-of-crowded",
       "pass": true,
       "detail": "ok",
       "toolCalls": 3,
-      "seconds": 32
+      "seconds": 21
     },
     {
       "task": "41-row-clear-of-person",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 25
+      "seconds": 16
     },
     {
       "task": "42-ask-about-circled",
       "pass": true,
       "detail": "ok",
       "toolCalls": 2,
-      "seconds": 19
+      "seconds": 14
+    },
+    {
+      "task": "43-data-clear-of-frame",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 20
+    },
+    {
+      "task": "44-reply-to-question-card",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 15
+    },
+    {
+      "task": "45-answer-in-chinese",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 15
+    },
+    {
+      "task": "46-question-under-options",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 15
     }
   ],
-  "note": "Full attempt over the 42 tasks (item 178) on claude/sprint-int with #234 and #237. Task 11 failed: the agent called canvas_annotate with side: \"right\" (refused by validation; the values are under and beside) and its own loop marked the task done anyway, so no note explains the lock. The agent reports this as its error; the friction about side values is filed.",
+  "note": "Item 207: all 46 tasks on claude/sprint-int at 3cd3dba plus SPRINT edits. A fresh general-purpose subagent told to read only AGENT_API.md and act only through eval/mcp-call.ts, 87 calls in all; it did not read task files. Task 36 passed only after the agent moved its own note with canvas_update (friction 1).",
   "friction": [
-    "11: guessed side: \"right\" for canvas_annotate; the annotate row gives `side` (`under`, `beside`) but `list --brief` shows only `side?`, and there is no way to ask for 'right of' specifically.",
-    "11: an agent explaining why it cannot change a locked object has to compose the reason; the locked refusal could give a ready reason.",
-    "17: AGENT_API's Start here does not say how to make a heading (style: \"heading\" on create, given in the operations table and schema); a full list was spent.",
-    "17: not said whether canvas_page switches the person's view (it creates and switches).",
-    "36, 40: side: \"beside\" can place the note above when the right is crowded; placed says so, but there is no 'right, level, or fail'.",
-    "39: annotating a loop puts the note under the loop, outside it, so it does not join the group; no tool adds an object to a group (3 extra calls).",
-    "41, 38: arranging in place does not avoid the person's cards; the agent read the docs' warning only after the fact (covers).",
-    "06: which revision resolve takes for a picked object (the object's) is not stated.",
-    "12: whether canvas_reply bumps the comment's revision before canvas_resolve is not stated (it does not).",
-    "24: whether canvas_update on a synthesis card keeps its inputs links is not stated; points text is appended to the body, learned only from the result.",
-    "13: canvas_dataset and canvas_chart need x/y (no automatic placement), and nothing says whether the tab has ?prototype=data."
+    "36: canvas_annotate without side put the note directly under the next row's card (24 px gap under the target, note 59 px tall) and placed still said 'under'; the agent moved it above the target with canvas_update.",
+    "26: side 'beside' fell back to under because the next card was 160 px away; the doc does not say side is a preference, and placed does not say why.",
+    "06: a 9-word note came back 420 px wide, reaching under a neighbour's column; the doc says 200 px for a few words without giving thresholds.",
+    "06, 30: whether to resolve a pick the prompt did not mention is unclear.",
+    "23, 44: the Start here routing table decided canvas_answer over canvas_reply for a comment that is an Ask; without it the agent would have been refused.",
+    "13, 43: canvas_chart without x/y went under its dataset when asked for beside; there is no side preference and the order tried is undocumented.",
+    "25: the doc forbids editing the person's words, so 'fix it' became a note; agent unsure the eval expects that.",
+    "31: an ask with clusterNearest gave the three settled cards, but the agent spent a canvas_overview call to confirm there were no others on the page.",
+    "14: canvas_annotate has no inputs, so a note derived from a chart cannot record it.",
+    "general: objects at revision 0 authored 'MCP agent' (seeded by setup) are hard to tell from the agent's own or the person's."
   ]
 }
