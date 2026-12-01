@@ -11,7 +11,7 @@ import { toggleMark } from "./scratchbook";
 import { isLeftOut, isPinned, leftOutLabel, pinnedLabel, toggleLeftOut, togglePinned } from "./leave-out";
 import { toggleSettled } from "./settled";
 import { unclipFromFrame } from "./frame-edge";
-import { foldChoice, foldLine, isFoldedNow, threadFinished, toggleFold } from "./fold";
+import { FOLD_LINE_H, foldChoice, foldLine, foldWidth, isFoldedNow, threadFinished, toggleFold } from "./fold";
 import { prototypeEnabled } from "./prototype-flags";
 import { TOUCH, keys } from "./keys";
 import { checkable, startCheck } from "./learning/check-ui";
@@ -70,10 +70,28 @@ export function resendAsk(editor: Editor, id: string) {
   sendAsk(editor, id);
 }
 
-/** The folded line spans what it folds (the ask and its answers), within readable limits. */
-function foldWidth(ask: { x: number; w: number }, answers: { maxX: number }[]) {
-  const span = Math.max(ask.x + ask.w, ...answers.map((a) => a.maxX)) - ask.x;
-  return Math.round(Math.min(560, Math.max(320, span)));
+/**
+ * What stays shown beside a folded line, for it to stop short of (item 203). `pageBoxes` gathers
+ * every object's box once per page (cached bounds, no other work); each folded thread then looks
+ * only at those in its own row, leaves out its thread and the frames it sits in, and keeps what is
+ * shown: an object not hidden, or another folded thread's line where its question was.
+ */
+type Neighbour = { shape: TLShape; x: number; y: number; maxX: number; maxY: number };
+function pageBoxes(editor: Editor): Neighbour[] {
+  return editor.getCurrentPageShapes().flatMap((shape) => {
+    if (shape.type === "arrow") return [];
+    const b = editor.getShapePageBounds(shape);
+    return b ? [{ shape, x: b.x, y: b.y, maxX: b.maxX, maxY: b.maxY }] : [];
+  });
+}
+function foldNeighbours(editor: Editor, all: readonly Neighbour[], ask: TLShape, at: { x: number; y: number }, answers: readonly TLShape[]) {
+  const own = new Set<string>([ask.id, ...answers.map((a) => a.id), ...editor.getShapeAncestors(ask).map((a) => a.id)]);
+  return all.flatMap((n) => {
+    // Only what could stand in the line's row (foldWidth never draws it wider than 560).
+    if (n.x <= at.x || n.x >= at.x + 560 || n.y >= at.y + FOLD_LINE_H || n.maxY <= at.y || own.has(n.shape.id)) return [];
+    if (!editor.isShapeHidden(n.shape)) return [n];
+    return n.shape.meta.ask && isFoldedNow(editor, n.shape) ? [{ ...n, maxY: n.y + FOLD_LINE_H }] : [];
+  });
 }
 type Outline = { id: string; x: number; y: number; w: number; h: number };
 type Group = { x: number; y: number; w: number; h: number; count: number };
@@ -91,6 +109,8 @@ export function AskLayer() {
       const anyLeftOut = editor.getCurrentPageShapes().some((s) => isLeftOut(s.meta));
       // Likewise pins: an ask gives what is pinned now, so its outline and label follow the pins.
       const anyPinned = editor.getCurrentPageShapes().some((s) => isPinned(s.meta));
+      // What a folded line must stop short of: collected on the first folded thread, once per page.
+      let neighbours: Neighbour[] | undefined;
       return editor.getCurrentPageShapes().flatMap((s) => {
         // Most objects are not asks: skip them before parsing or measuring.
         if (!s.meta.ask) return [];
@@ -100,7 +120,7 @@ export function AskLayer() {
         // A finished thread folded away is one line where its question was: nothing else is drawn.
         const finished = threadFinished(s.meta, answers.map((r) => r.meta));
         if (isFoldedNow(editor, s))
-          return [{ id: s.id, ask, tight: false, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: foldWidth(b, answers.flatMap((r) => editor.getShapePageBounds(r) ?? [])), given: "", held: false, outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(textOf(s), answers.map((r) => ({ text: textOf(r), meta: r.meta })), !finished), unfolded: false }];
+          return [{ id: s.id, ask, tight: false, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: foldWidth(b, answers.flatMap((r) => editor.getShapePageBounds(r) ?? []), foldNeighbours(editor, (neighbours ??= pageBoxes(editor)), s, b, answers)), given: "", held: false, outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(textOf(s), answers.map((r) => ({ text: textOf(r), meta: r.meta })), !finished), unfolded: false }];
         const focused = selected.has(s.id) || answers.some((r) => selected.has(r.id)) || ask.state === "working";
         const view = focused || anyLeftOut || anyPinned ? describeAsk(editor, s) : undefined;
         const pinnedIds = view?.pinned?.map((p) => p.id) ?? [];
