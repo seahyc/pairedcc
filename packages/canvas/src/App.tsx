@@ -661,13 +661,6 @@ function Shell() {
           // The canvas's own shortcut has usually undone already; a second undo here would take two steps.
           if (!event.defaultPrevented) event.shiftKey ? editor.redo() : editor.undo();
           event.preventDefault();
-        } else if (key === "d") {
-          event.preventDefault();
-          editor.markHistoryStoppingPoint("duplicate");
-          editor.duplicateShapes(editor.getSelectedShapeIds(), {
-            x: 24,
-            y: 24,
-          });
         } else if (key === "a") {
           event.preventDefault();
           editor.selectAll();
@@ -735,6 +728,14 @@ function Shell() {
         // The canvas starts editing a selected card when Enter is released; this Enter is ours.
         swallowEnterUp = true;
         if (!event.repeat) askAboutSelection();
+        return;
+      }
+      // ⌘D copies the selection beside it (item 218). Taken here, before the canvas's own
+      // shortcut, which also duplicated: one press made two copies, the second over the first.
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && key === "d") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (!event.repeat) duplicateBeside(editor);
         return;
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -1585,9 +1586,7 @@ function Shell() {
               <div className="object-actions">
                 <IconButton
                   label="Duplicate selection"
-                  onClick={() =>
-                    editor.duplicateShapes(editor.getSelectedShapeIds())
-                  }
+                  onClick={() => duplicateBeside(editor)}
                 >
                   <Copy size={16} />
                 </IconButton>
@@ -1863,6 +1862,7 @@ import { GeoShapeGeoStyle, PageRecordType, createShapeId, react, type TLPageId }
 import { TOUCH, keys } from "./keys";
 import { unfilledPen } from "./loops";
 import { writingOutOfView, writingPan } from "./write-in-view";
+import { duplicateBeside } from "./duplicate-beside";
 import { installPersonCopies } from "./person-copy";
 const scratchShapes = [CardShapeUtil, DataTableShapeUtil, PromptShapeUtil, DatasetShapeUtil, ChartShapeUtil, BoardImageShapeUtil];
 const TEXT_WRAP = 460;
