@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-11-30T01:36Z",
-  "commit": "00aab30",
+  "generatedAt": "2026-12-01T03:01Z",
+  "commit": "7e935ba with uncommitted changes",
   "carriedOver": [
     "acceptance",
     "askLoop",
-    "agentUsability",
     "safety",
     "persistence",
+    "performance",
     "workspace"
   ],
   "table": [
@@ -25,7 +25,7 @@
     {
       "measure": "Agent usability",
       "target": "≥90% of ≥20 tasks",
-      "result": "41/42 (98%), median 2 tool calls",
+      "result": "46/46 (100%), median 2 tool calls",
       "status": "pass"
     },
     {
@@ -54,74 +54,13 @@
     }
   ],
   "raw": {
-    "performance": [
-      {
-        "objects": 1000,
-        "buildMs": 232,
-        "loadMs": 1163,
-        "panMedianFrameMs": 16.7,
-        "panP95FrameMs": 16.9,
-        "panTypicalFrameMs": 16.7,
-        "panSampleMediansMs": [
-          16.7,
-          16.7,
-          16.7,
-          16.7,
-          16.7,
-          16.7,
-          16.7,
-          16.7,
-          16.7,
-          16.7,
-          16.7,
-          16.7
-        ],
-        "panMethod": "lower quartile of 12 sample medians of 40 frames each",
-        "dragCommentArrows": 100,
-        "dragMedianFrameMs": 29.5,
-        "dragP95FrameMs": 50.6,
-        "dragSampleMediansMs": [
-          34.8,
-          36,
-          28.6,
-          29.5,
-          30.6,
-          34.4,
-          30.6,
-          32.1,
-          31.4,
-          35.4,
-          32.4,
-          27.1
-        ],
-        "dragWorkMs": 10.4,
-        "dragPlainMedianFrameMs": 25,
-        "dragPlainWorkMs": 10.1
-      },
-      {
-        "objects": 10000,
-        "buildMs": 1571,
-        "loadMs": 6772,
-        "panMedianFrameMs": 47,
-        "panP95FrameMs": 83.9,
-        "panTypicalFrameMs": 72.9,
-        "panSampleMediansMs": [
-          47,
-          96.2,
-          98.3,
-          74.5,
-          56.3,
-          47,
-          71.3,
-          41.4,
-          87.8,
-          82.7,
-          84,
-          71.1
-        ],
-        "panMethod": "lower quartile of 12 sample medians of 40 frames each"
-      }
-    ],
+    "agentUsability": {
+      "tasks": 46,
+      "attempted": 46,
+      "completed": 46,
+      "medianToolCalls": 2,
+      "recordedAt": "2026-12-01T03:01:07.730Z"
+    },
     "acceptance": {
       "steps": [
         {
@@ -222,13 +161,6 @@
         }
       ]
     },
-    "agentUsability": {
-      "tasks": 42,
-      "attempted": 42,
-      "completed": 41,
-      "medianToolCalls": 2,
-      "recordedAt": "2026-11-30T02:28:15.697Z"
-    },
     "safety": {
       "races": [
         {
@@ -317,6 +249,74 @@
       "cleanProfile": true,
       "detail": "identical"
     },
+    "performance": [
+      {
+        "objects": 1000,
+        "buildMs": 232,
+        "loadMs": 1163,
+        "panMedianFrameMs": 16.7,
+        "panP95FrameMs": 16.9,
+        "panTypicalFrameMs": 16.7,
+        "panSampleMediansMs": [
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.7
+        ],
+        "panMethod": "lower quartile of 12 sample medians of 40 frames each",
+        "dragCommentArrows": 100,
+        "dragMedianFrameMs": 29.5,
+        "dragP95FrameMs": 50.6,
+        "dragSampleMediansMs": [
+          34.8,
+          36,
+          28.6,
+          29.5,
+          30.6,
+          34.4,
+          30.6,
+          32.1,
+          31.4,
+          35.4,
+          32.4,
+          27.1
+        ],
+        "dragWorkMs": 10.4,
+        "dragPlainMedianFrameMs": 25,
+        "dragPlainWorkMs": 10.1
+      },
+      {
+        "objects": 10000,
+        "buildMs": 1571,
+        "loadMs": 6772,
+        "panMedianFrameMs": 47,
+        "panP95FrameMs": 83.9,
+        "panTypicalFrameMs": 72.9,
+        "panSampleMediansMs": [
+          47,
+          96.2,
+          98.3,
+          74.5,
+          56.3,
+          47,
+          71.3,
+          41.4,
+          87.8,
+          82.7,
+          84,
+          71.1
+        ],
+        "panMethod": "lower quartile of 12 sample medians of 40 frames each"
+      }
+    ],
     "workspace": {
       "build": true,
       "packages": {
