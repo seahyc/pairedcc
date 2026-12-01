@@ -90,7 +90,7 @@ import { BoardImageShapeUtil } from "./image-shape";
 import { boardImageStore, moveLocalImagesIntoBoard } from "./image-assets";
 import { elsewhereNotice, elsewhereShow, markOf, noticeDelay } from "./ask-rules";
 import { askOf } from "./asks";
-import { landedAnswers, landingBox } from "./ask-rules";
+import { landedAnswers, landingBox, replyLandings } from "./ask-rules";
 import { CardShapeUtil, CardShapeTool } from "./card-shape";
 import { DataTableShapeUtil } from "./table-shape";
 import { ImportLayer, chooseImportFile } from "./import-ui";
@@ -1200,10 +1200,16 @@ function Shell() {
   // An answer that lands while the person is looking at its ask is brought wholly into view:
   // four options in a row are wider than the room made when the ask was sent. Never while they
   // are typing, dragging or asking about something else, and never if they have looked away.
-  const answeredAsks = useValue("answered asks", () => editor.getCurrentPageShapes().flatMap((s) => {
-    const ask = askOf(s);
-    return ask?.state === "answered" && ask.answeredAt ? [`${s.id}@${ask.answeredAt}`] : [];
-  }).join(","), [editor]);
+  const answeredAsks = useValue("answered asks", () => {
+    const shapes = editor.getCurrentPageShapes();
+    const answered = shapes.flatMap((s) => {
+      const ask = askOf(s);
+      return ask?.state === "answered" && ask.answeredAt ? [`${s.id}@${ask.answeredAt}`] : [];
+    });
+    // An agent's reply to a comment lands the same way (item 228).
+    const replies = replyLandings(shapes).map((r) => `${r.id}@${r.answeredAt}`);
+    return [...answered, ...replies].join(",");
+  }, [editor]);
   const seenAnswers = useRef<Set<string> | null>(null);
   useEffect(() => {
     const asks = answeredAsks ? answeredAsks.split(",").map((key) => { const at = key.lastIndexOf("@"); return { id: key.slice(0, at), answeredAt: Number(key.slice(at + 1)) }; }) : [];
