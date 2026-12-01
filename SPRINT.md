@@ -908,7 +908,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 234. (Claimed by build-B.) **A double-click or double-tap near a card writes the new card beside it, not on top of it (principles row 1: nothing on top of anything; text never leaves its container).** (Filed by build-B, seen in a headless phone tab at 390 px.) A double-tap 13 px under the first board's hint card opened the new pink card over the hint's last line; at 1440 a double-click up to 300 px left of a card, or just under one, does the same. `writeOnDoubleClick` puts the card at the tap point less (24, 28) without looking at what is there. Done when the new card is placed where it covers nothing, as near the tap as it can be, from a pure tested rule, with a browser check at 1440 and 390 failing before and passing after, and a double-click in open space placed exactly as before.
 
+234. (Claimed by build-A.) **An import on a phone opens where its first records can be read (we think with our eyes; follows 211 and 225; item 7, 390 px).** (Filed by build-A, seen in a headless phone tab at 390 x 844.) Menu → Import a file with a five-paragraph Markdown file brings the import into view with `showBox` (`zoomToBounds` of up to 900 page units of it): on a phone it came up at 58%, the cards' 16 px words at about 9 px, below the 0.7 floor every other framing keeps since #275; the tool strip is not allowed for either. Done when an import (the person's, and an agent's `canvas_import` with `focus`) shows the whole import when it reads at 0.7 or more, else its start (heading and first records) at 0.7, clear of the tool strip, never past 100%, with unit tests and a browser check at 390 and 1440 failing before and passing after; stepping through records and side by side keep their framing.
+
 ## Claims
+234 Import opens readable on a phone | claude/sprint-import-readable | 2026-12-01T14:45Z
 234 Double-click near a card writes beside it (build-B) | claude/sprint-write-beside | 2026-12-01T14:34Z
 222 (b) | claude/sprint-task-annotate-inputs | 2026-12-01T14:20Z
 
