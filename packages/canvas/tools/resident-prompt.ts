@@ -41,6 +41,8 @@ export type AskForPrompt = {
   clusterNearest?: boolean;
   /** The loop the person drew round the card and its group, when a loop made the group. */
   loop?: string;
+  /** The person is guessing what the answer will be first; it is held until they commit or skip (item 204). */
+  guessing?: boolean;
 };
 
 // Imported material is neither the person's writing nor an agent's: it is the source being judged.
@@ -112,6 +114,8 @@ export function buildPrompt(ask: AskForPrompt, attached: readonly (string | read
   const shown = attached.length;
   if (shown) lines.push("", `${shown === 1 ? "1 picture is attached" : `${shown} pictures are attached`}, of what is marked above.`);
   lines.push("", `The person wrote this, and it is what you respond to: """${ask.question}"""`);
+  if (ask.guessing)
+    lines.push("", "The person is guessing what you will say before they see it: answer as usual, once. Your answer is held until they commit their guess or skip.");
   return lines.join("\n");
 }
 

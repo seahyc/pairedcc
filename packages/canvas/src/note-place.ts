@@ -4,12 +4,12 @@
  *
  * Under its target, 60 px down, when that is free (as always). When it is taken, the note goes
  * to the nearest clear spot around the target, sliding out from close beside it. It stays
- * under the target if that is within NOTE_STAY_UNDER of the card, so a note keeps to its card's
- * column on an open board; on a crowded grid it no longer runs hundreds of pixels down the page
+ * under the target if that is within NOTE_STAY_UNDER of the card and the note there is still
+ * nearer its card than anything else; on a crowded grid it no longer runs hundreds of pixels down the page
  * past every row (item 118 (c)). It never covers anything. With `side: "beside"` the same holds
- * to the right of the target (item 140 (a)). A note slid beside must still read as its target's: nearer
- * to it than to anything else, so it never lands beside another card (item 159 (a)); when no clear
- * spot within reach does, the nearest clear one is taken as before.
+ * to the right of the target (item 140 (a)). A slid note must still read as its target's: nearer
+ * to it than to anything else, so it never lands beside another card (item 159 (a)) nor under the
+ * next card down (item 208); when no clear spot within reach does, the nearest clear one is taken.
  */
 export type Rect = { x: number; y: number; w: number; h: number };
 
@@ -71,8 +71,9 @@ export function notePlace(target: Rect, size: { w: number; h: number }, others: 
   const usual = at(target, size, first, NOTE_GAP, false);
   if (free(usual)) return usual;
   const stay = side === "beside" ? NOTE_STAY_BESIDE : NOTE_STAY_UNDER;
-  // Only asked-for beside is held to reading as the target's: under keeps to the card's column (item 118 (c)).
-  for (const own of side === "beside" ? [true, false] : [false]) {
+  // A slid note must read as the target's, under as well as beside: under the next card down it
+  // reads as that card's (item 208, which replaces item 118 (c)'s keeping to the column).
+  for (const own of [true, false]) {
     const near = nearest(target, size, others, first, own, walls);
     if (near && near.d <= stay) return near.spot;
     let best: { spot: Rect; d: number; side: Side } | undefined = near && { ...near, side: first };

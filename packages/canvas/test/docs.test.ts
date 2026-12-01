@@ -97,6 +97,9 @@ describe("AGENT_API.md starts with what most tasks need (item 135)", () => {
     // answer while the person's Check me prompt was open.
     expect(start).toMatch(/`held`[^.]*guess[^.]*once/);
   });
+  it("the Asks field table lists `guessing` (item 204)", () => {
+    expect(agentApi).toMatch(/\| `guessing` \|[^\n]*held[^\n]*commit/);
+  });
   it("links only to sections that exist", () => {
     const links = [...start.matchAll(/\]\(#([a-z0-9-]+)\)/g)].map((m) => m[1]);
     expect(links.length).toBeGreaterThan(0);
