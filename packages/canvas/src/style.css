@@ -1899,11 +1899,37 @@ kbd {
   }
 }
 
-/* Below 800 px the side panel is hidden, so the canvas keeps the full width even when the
-   panel is "shown" (it otherwise kept 264 px for a panel nobody could see). */
+/* Below 800 px the side panel never sits beside the board, so the canvas keeps the full width
+   even when the panel is shown. */
 @media (max-width: 800px) {
   .app .canvas-stage {
     right: 0;
+  }
+}
+
+/* Narrow screens (item 216): a side panel the person opens shows over the board, as a sheet from
+   its edge, above the tool strip; closed, the board has the whole width. Escape closes it
+   (narrow-panels.ts, whose widths these match). */
+@media (max-width: 800px) {
+  .editor-chrome:not(.right-closed) .right-panel {
+    display: flex;
+    z-index: 2;
+    width: min(320px, 100vw);
+    box-shadow: -8px 0 28px #15172822;
+  }
+}
+@media (max-width: 520px) {
+  .editor-chrome:not(.left-closed) .left-panel {
+    display: flex;
+    z-index: 2;
+    width: min(300px, calc(100vw - 40px));
+    box-shadow: 8px 0 28px #15172822;
+  }
+  .editor-chrome:not(.right-closed) .right-panel {
+    display: flex;
+    left: 0;
+    width: auto;
+    border-left: 0;
   }
 }
 

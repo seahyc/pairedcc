@@ -75,7 +75,7 @@ export function jumpToFeedback(editor: Editor, item: FeedbackItem) {
 const kindIcon = { comment: MessageCircle, pick: CircleCheck, reject: X, ink: PenLine } as const;
 
 /** The feedback queue: every open and resolved mark on the board, with replies and export. */
-export function FeedbackPanel({ onNotice }: { onNotice: (text: string) => void }) {
+export function FeedbackPanel({ onNotice, onJump }: { onNotice: (text: string) => void; onJump?: () => void }) {
   const editor = useEditor();
   const [filter, setFilter] = useState<FeedbackStatus | "all">("open");
   const items = useValue("feedback queue", () => collectFeedback(editor), [editor]);
@@ -118,7 +118,7 @@ export function FeedbackPanel({ onNotice }: { onNotice: (text: string) => void }
               className={`feedback-item ${item.status} ${selected.has(item.id) ? "current" : ""}`}
               data-feedback-id={item.id}
             >
-              <button className="feedback-jump" onClick={() => jumpToFeedback(editor, item)} title="Go to this on the board">
+              <button className="feedback-jump" onClick={() => { jumpToFeedback(editor, item); onJump?.(); }} title="Go to this on the board">
                 <span className={`feedback-kind ${item.kind}`}>
                   <Icon size={13} strokeWidth={2.2} />
                 </span>
