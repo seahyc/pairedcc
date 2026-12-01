@@ -11,6 +11,8 @@ export interface Box {
 
 const GAP = 24;
 const STEP = 40;
+/** How many steps past the view N then Enter looks for room when none is in view. */
+const OUTSIDE_RINGS = 25;
 
 const clear = (a: Box, b: Box, gap: number) =>
   a.x + a.w + gap <= b.x || b.x + b.w + gap <= a.x || a.y + a.h + gap <= b.y || b.y + b.h + gap <= a.y;
@@ -51,7 +53,8 @@ export function keyboardCardSpot(view: Box, others: Box[], size: { w: number; h:
   const reach = Math.ceil(Math.max(view.w, view.h) / STEP);
   for (const c of ranked(reach)) if (inside({ x: c.x, y: c.y, ...card }, view) && free(c)) return { x: c.x, y: c.y, ...narrowed };
   // No clear room in view: the nearest clear spot anywhere close, rather than on top of something.
-  for (const c of ranked(reach * 3)) if (free(c)) return { x: c.x, y: c.y, ...narrowed };
+  // A fixed number of rings past the view, so a zoomed-out view of a crowded board stays quick.
+  for (const c of ranked(reach + OUTSIDE_RINGS)) if (free(c)) return { x: c.x, y: c.y, ...narrowed };
   return { x: view.x + (view.w - card.w) / 2, y: view.y + (view.h - card.h) / 2, ...narrowed };
 }
 
