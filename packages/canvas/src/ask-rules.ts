@@ -586,12 +586,12 @@ const union = (boxes: readonly Rect[]): Rect => ({
 });
 /**
  * What to bring into view when an answer lands: the ask with its answer, or, when the two are
- * taller than the room on screen, the answer alone, so the news is what is seen (its top first),
- * not the question the person already knows.
+ * taller or wider than the room on screen (on a phone, answers beside the ask), the answer alone,
+ * so the news is what is seen (its top first), not the question the person already knows.
  */
-export function landingBox(ask: Rect, answers: readonly Rect[], roomHeight: number): Rect {
+export function landingBox(ask: Rect, answers: readonly Rect[], roomHeight: number, roomWidth = Infinity): Rect {
   const both = union([ask, ...answers]);
-  if (!answers.length || both.maxY - both.y <= roomHeight) return both;
+  if (!answers.length || (both.maxY - both.y <= roomHeight && both.maxX - both.x <= roomWidth)) return both;
   return union(answers);
 }
 
