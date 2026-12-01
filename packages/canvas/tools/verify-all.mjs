@@ -108,6 +108,7 @@ const CHECKS = [
   { name: 'narrow-panels', file: 'verify-narrow-panels.ts', args: (d) => [d] },
   { name: 'overview-hints', file: 'verify-overview-hints.ts', args: (d) => [d] },
   { name: 'tour-readable', file: 'verify-tour-readable.ts', args: (d) => [d] },
+  { name: 'open-file-readable', file: 'verify-open-file-readable.ts', args: (d) => [d] },
   { name: 'phone-readable', file: 'verify-phone-readable.ts', args: (d) => [d] },
   // These start their own dev servers on other ports.
   { name: 'answer-view', file: 'verify-answer-view.mjs', args: (d) => [d] },

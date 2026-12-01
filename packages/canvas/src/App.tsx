@@ -81,7 +81,7 @@ import { FeedbackPanel, SaveState, AgentChip } from "./feedback-panel";
 import { textEditStamps } from "./feedback";
 import { boardHistory, boardSync, startBoardSync } from "./board-sync-browser";
 import { HistoryDialog, SavedBoardsDialog } from "./history-dialog";
-import { bringContentIntoView, fitInView, showReadable } from "./reframe";
+import { bringContentIntoView, fitInView, showOpenedBoard, showReadable } from "./reframe";
 import { panelToClose } from "./narrow-panels";
 import { calmSeed, seed } from "./seed";
 import { CALM_PAGE_ID, chosenPageName } from "./calm-ids";
@@ -1140,7 +1140,8 @@ function Shell() {
       if (!result.ok) throw Error();
       editor.store.loadStoreSnapshot(result.value.getStoreSnapshot());
       editor.clearHistory();
-      editor.zoomToFit();
+      // Where it can be read, from what was last touched (item 225), on this window's size.
+      showOpenedBoard(editor);
       setNotice("Canvas imported");
     } catch {
       setNotice("That file is not a valid Paired canvas");
