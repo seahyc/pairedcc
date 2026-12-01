@@ -1842,6 +1842,7 @@ import { GeoShapeGeoStyle, PageRecordType, createShapeId, react, type TLPageId }
 import { TOUCH, keys } from "./keys";
 import { unfilledPen } from "./loops";
 import { writingOutOfView, writingPan } from "./write-in-view";
+import { installPersonCopies } from "./person-copy";
 const scratchShapes = [CardShapeUtil, DataTableShapeUtil, PromptShapeUtil, DatasetShapeUtil, ChartShapeUtil, BoardImageShapeUtil];
 const TEXT_WRAP = 460;
 // One set of editor options: the page limit, and double-click writes a card rather than plain text.
@@ -1961,6 +1962,8 @@ function App() {
     );
     // Timestamps: when each object was made and when its text last changed.
     // A pen stroke the person draws is never filled, so a loop never hides what it circles (item 169).
+    // A copy the person makes is a fresh card, not a second answered thread (item 217).
+    const stopPersonCopies = installPersonCopies(editor);
     editor.sideEffects.registerBeforeCreateHandler("shape", (shape, source) =>
       source === "user" ? unfilledPen({ ...shape, meta: { ...shape.meta, createdAt: Date.now() } }, editor.getCurrentToolId()) : shape,
     );
@@ -2117,6 +2120,7 @@ function App() {
       editor.off("event", writeOnDoubleClick);
       delete window.paired;
       delete window.__pairedEditor;
+      stopPersonCopies();
       stopImageMove();
       clearTimeout(imageMoveTimer);
     };
