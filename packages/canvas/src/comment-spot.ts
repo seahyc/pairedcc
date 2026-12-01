@@ -7,14 +7,21 @@ export const UNDER_GAP = 40;
 
 const inside = (a: Rect, v: Rect) => a.x >= v.x && a.y >= v.y && a.x + a.w <= v.x + v.w && a.y + a.h <= v.y + v.h;
 
+/** How far the view must pan to show a box (its nearer edges when the box is larger than the view). */
+const panTo = (a: Rect, v: Rect) =>
+  Math.hypot(Math.max(0, v.x - a.x, a.x + a.w - (v.x + v.w)), Math.max(0, v.y - a.y, a.y + a.h - (v.y + v.h)));
+
 /**
  * Where a comment or a question about some cards goes: right of them while that spot is in the
- * visible board, else under them when that is, else right as before (the view then pans to it).
- * Both spots come already clear of everything. Without a view (agents, tests) it is always right.
+ * visible board, else under them when that is, else whichever needs the smaller pan (right on a
+ * tie; the view then pans to it). On a phone the visible board is narrower than the card, so
+ * neither fits and under wins, keeping what is asked about on screen. Both spots come already
+ * clear of everything. Without a view (agents, tests) it is always right.
  */
 export function commentSpot(right: Rect, under: Rect, view?: Rect): Rect {
   if (!view || inside(right, view)) return right;
-  return inside(under, view) ? under : right;
+  if (inside(under, view)) return under;
+  return panTo(under, view) < panTo(right, view) ? under : right;
 }
 
 /** Where the card under the targets starts: at their left edge, pulled left to end inside the view. */
