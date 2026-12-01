@@ -19,8 +19,11 @@ export function isTap(start: TapStart, end: PointerLike, slop = TAP_SLOP) {
   return start.id === end.pointerId && Math.hypot(end.clientX - start.x, end.clientY - start.y) <= slop;
 }
 
-/** Handlers for a button drawn on the board; `store` may be shared by every button of one layer. */
-export function tapHandlers(store: TapStore, act: () => void, now: () => number = Date.now) {
+/**
+ * Handlers for a button drawn on the board; `store` may be shared by every button of one layer.
+ * `act` is told whether it came from a key: a click with no pointer detail (Enter or Space).
+ */
+export function tapHandlers(store: TapStore, act: (byKey: boolean) => void, now: () => number = Date.now) {
   return {
     onPointerDown(e: Ev) {
       e.stopPropagation();
@@ -38,13 +41,13 @@ export function tapHandlers(store: TapStore, act: () => void, now: () => number 
       store.current = null;
       if (!t || t.el !== e.currentTarget || !isTap(t, e)) return;
       store.last = { el: e.currentTarget, at: now() };
-      act();
+      act(false);
     },
-    onClick(e: { currentTarget: unknown; stopPropagation(): void }) {
+    onClick(e: { currentTarget: unknown; detail?: number; stopPropagation(): void }) {
       e.stopPropagation();
       const last = store.last;
       if (last && last.el === e.currentTarget && now() - last.at < TAP_CLICK_MS) return;
-      act();
+      act(e.detail === 0);
     },
   };
 }

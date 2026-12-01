@@ -155,6 +155,7 @@ const CHECKS = [
   { name: 'focus', file: 'verify-focus.mjs', args: (d) => [d] },
   { name: 'thread-limit', file: 'verify-thread-limit.mjs', args: (d) => [d] },
   { name: 'board-taps', file: 'verify-board-taps.ts', args: (d) => [d] },
+  { name: 'check-taps', file: 'verify-check-taps.ts', args: (d) => [d] },
 ].filter((c) => existsSync(join(dirname(fileURLToPath(import.meta.url)), c.file)));
 const SKIPPED = [
   { name: 'board-sync-server', reason: 'needs Postgres and Redis; run `pnpm --filter @pairedcc/canvas verify:sync-server`' },
