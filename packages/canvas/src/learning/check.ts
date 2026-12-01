@@ -142,3 +142,17 @@ export function checkReturn(c: { revealed: readonly string[]; checked: string | 
   if (c.revealed.length) return [...c.revealed];
   return c.ownSettled && c.checked ? [c.checked] : [];
 }
+
+/**
+ * Whether any of an ask's answers is held behind the person's open guess (item 201): only then
+ * does the question say "held until you commit your guess or skip". An answer the person put away
+ * to explain from memory (explain-first Check me) is not behind a guess.
+ */
+export function heldByGuess(answers: readonly { meta: Record<string, unknown> }[], prompt: (id: string) => { type: string; status?: unknown; meta: Record<string, unknown> } | undefined) {
+  return answers.some((a) => {
+    const id = a.meta.revealAfter;
+    if (typeof id !== "string") return false;
+    const p = prompt(id);
+    return p?.type === "prompt" && p.status === "open" && typeof p.meta.check === "string" && p.meta.predict === true;
+  });
+}
