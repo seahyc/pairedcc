@@ -860,6 +860,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 203. (Claimed by build-A.) **A folded thread's line never runs under a card beside its question (finding 1, few things in view; text never leaves its container; recognising beats recalling).** (Filed by build-A, seen in a headless tab at 1440.) The folded line is as wide as the question and its answers (up to 560), whatever stands in that row: ask "Which city for the offsite?", get three options, pick B (P), then N, Enter and write the next question; the new card goes above B, right of the question, and when the thread folds its line ("Which city for the offsite? ✓ B · Berlin: venue already known") runs under that card, which hides "already known Cost: mid" and the +2. Any card the person keeps right of a question (a note, a second question) is crossed the same way when the thread folds. Done when the folded line stops short of anything shown in its row (never narrower than the question card it stands for), a pure rule with unit tests failing first, and a browser check of that walk that fails first.
 
 ## Claims
+- 199 Task 47 for #258 | claude/sprint-agent-tasks-199 | 2026-12-01T02:36Z
 - 203 Folded line stops short of a card in its row | claude/sprint-fold-room | 2026-12-01T02:40Z
 
 ## Done
