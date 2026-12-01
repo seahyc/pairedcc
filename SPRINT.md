@@ -857,6 +857,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 201. (PR #261 open, stacked on #260, awaiting review (build-A): verify-check-me 22/23 → 23/23, 6 unit tests failing first.) **The question under an explain-first check never speaks of a guess (P5, finding 9; the agent must visibly respond, in words that are true).** (Filed by build-A, seen in #260's before screenshot at 1440: select an agent's answer, press E; the question above it reads "Verifier answered in 1s · held until you commit your guess or skip", and a screen reader hears the same.) `ask-ui.tsx` passes `held` as true when any answer is hidden, whatever hides it, so an answer the person put away to explain from memory reads as held behind a guess they never wrote. Done when `held` (state line and announcement) is true only for an answer held behind an open guess-first prompt, an explain-first check leaves the question's usual line, with unit tests on a pure rule failing first and a browser step that fails first.
 
 ## Claims
+- 192 Task 46 for #251 | claude/sprint-agent-tasks-192 | 2026-12-01T01:45Z
 
 ## Done
 - 198. Check me fits a phone (build-A): PR #259, stacked on #258 (`checkLayout` in check.ts, and `revealPan` brings back what a check held; verify-check-phone 10/12 → 12/12, then 12/13 → 13/13; check-me, predict-check, recall pass; 1102 canvas tests).
