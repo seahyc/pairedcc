@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { isTap } from "./tap";
 import { useEditor, useValue, type Editor, type TLShape, type TLShapeId } from "tldraw";
 import { askOf, createAsk, writtenByPerson } from "./asks";
 import { sendAsk } from "./ask-ui";
@@ -16,8 +17,6 @@ const textOf = (s: TLShape) => ("richText" in s.props ? richTextPlain(s.props.ri
 
 /** Room for the card a suggestion becomes, so clicking one never lands it on something. */
 const CARD_ROOM = { w: HUMAN_CARD_W, h: 72 };
-/** How far a finger may move and still tap, in screen px. */
-const TAP_SLOP = 10;
 /** An ask's state line is drawn under it; it counts as part of the ask. */
 const STATUS_ROOM = 36;
 
@@ -226,7 +225,7 @@ export function SuggestLayer() {
             }}
             onPointerMove={(e) => {
               const t = tap.current;
-              if (t && t.id === e.pointerId && Math.hypot(e.clientX - t.x, e.clientY - t.y) > TAP_SLOP) tap.current = null;
+              if (t && t.id === e.pointerId && !isTap(t, e)) tap.current = null;
             }}
             onPointerCancel={() => {
               tap.current = null;
@@ -234,7 +233,7 @@ export function SuggestLayer() {
             onPointerUp={(e) => {
               const t = tap.current;
               tap.current = null;
-              if (t && t.id === e.pointerId && Math.hypot(e.clientX - t.x, e.clientY - t.y) <= TAP_SLOP) choose(text);
+              if (t && isTap(t, e)) choose(text);
             }}
             onClick={(e) => {
               e.stopPropagation();
