@@ -17,6 +17,7 @@ import {
 import { revision } from "../operations";
 import { authorOf } from "../scratchbook";
 import { nextRecall, recallOf, snoozeRecall } from "./recall";
+import { checkCommitKey, checkReturn, revealPan } from "./check";
 import { commitResponse, hiddenBy, hideRefusal, learnInput, modeCopy, skipPrompt, type PromptProps, type PromptStatus } from "./model";
 
 // PROTOTYPE learning prompt card. Objects with meta.revealAfter = <prompt id> stay
@@ -50,7 +51,49 @@ export function waitingOn(editor: Editor, promptId: string) {
   return editor.getCurrentPageShapes().filter((s) => s.meta.revealAfter === promptId);
 }
 
-function answer(editor: Editor, shape: PromptShape, next: PromptProps) {
+/**
+ * What a check put away comes back where the person can see it, to compare (item 198): on a phone
+ * an answer can sit beside its question, past the window's edge. The view pans just enough, clear
+ * of the canvas chrome, never zooming.
+ */
+function bringIntoView(editor: Editor, ids: readonly TLShapeId[]) {
+  const boxes = ids.flatMap((id) => editor.getShapePageBounds(id) ?? []);
+  if (!boxes.length) return;
+  const x = Math.min(...boxes.map((b) => b.x)), y = Math.min(...boxes.map((b) => b.y));
+  const box = { x, y, w: Math.max(...boxes.map((b) => b.maxX)) - x, h: Math.max(...boxes.map((b) => b.maxY)) - y };
+  const screen = editor.getViewportScreenBounds();
+  const from = editor.screenToPage({ x: screen.x + 80, y: screen.y + 104 }), to = editor.screenToPage({ x: screen.x + screen.w - 24, y: screen.y + screen.h - 90 });
+  const { dx, dy } = revealPan({ x: from.x, y: from.y, w: to.x - from.x, h: to.y - from.y }, box);
+  if (!dx && !dy) return;
+  const camera = editor.getCamera();
+  editor.setCamera({ x: camera.x - dx, y: camera.y - dy, z: camera.z }, { animation: { duration: 160 } });
+}
+
+/**
+ * The canvas starts editing a selected card when Enter is released. When Enter committed or
+ * skipped a check, that release belongs to the check, not to the answer it has just selected.
+ */
+function swallowEnterUp() {
+  const up = (event: KeyboardEvent) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    done();
+  };
+  const done = () => {
+    window.removeEventListener("keyup", up, { capture: true });
+    clearTimeout(timer);
+  };
+  const timer = setTimeout(done, 2000);
+  window.addEventListener("keyup", up, { capture: true });
+}
+
+function answer(editor: Editor, shape: PromptShape, next: PromptProps, byEnter = false) {
+  // What this check put away, to bring into view once it is shown again.
+  const checked = typeof shape.meta.check === "string" ? shape.meta.check : undefined;
+  const revealed = checked ? waitingOn(editor, shape.id).map((s) => s.id) : [];
+  const checkedCard = checked ? editor.getShape(checked as TLShapeId) : undefined;
+  const ownSettled = Boolean(checkedCard && authorOf(checkedCard) === "Human" && checkedCard.meta.settled === true);
   editor.markHistoryStoppingPoint(next.status === "skipped" ? "skip prompt" : "commit prompt");
   editor.run(() => {
     editor.updateShape<PromptShape>({ id: shape.id, type: "prompt", props: next, meta: { ...shape.meta, answeredBy: "Human" } });
@@ -65,9 +108,22 @@ function answer(editor: Editor, shape: PromptShape, next: PromptProps) {
     else delete meta.recall;
     editor.store.update(card.id, (record) => ({ ...record, meta }));
   });
+  bringIntoView(editor, revealed);
+  if (!checked) return;
+  // The board has the keyboard again, with what came back selected, so P, X, S or C act on it
+  // straight away (item 200). editor.focus() alone does nothing while the editor still counts as
+  // focused, and the box that had the cursor is about to go.
+  const back = checkReturn({ revealed, checked, ownSettled }).filter((id) => editor.getShape(id as TLShapeId)) as TLShapeId[];
+  if (byEnter) swallowEnterUp();
+  if (back.length) editor.select(...back);
+  else editor.selectNone();
+  editor.focus();
+  editor.getContainer().focus();
 }
 
 const checkCopy = { label: "Check me · explain it first", field: "From memory, in your own words", commit: "Show me the answer", committed: "You said" };
+// Check me on the person's question before its answer came (item 197): predict, then check.
+const guessCopy = { label: "Check me · guess first", field: "What do you expect, and why?", commit: "Show me the answer", committed: "You expected" };
 
 export class PromptShapeUtil extends BaseBoxShapeUtil<PromptShape> {
   static override type = "prompt" as const;
@@ -107,9 +163,19 @@ function PromptView({ shape }: { shape: PromptShape }) {
     const card = check ? editor.getShape(shape.meta.check as TLShapeId) : undefined;
     return Boolean(card && authorOf(card) === "Human");
   }, [editor, shape.meta.check]);
-  const copy = check ? checkCopy : modeCopy[shape.props.mode];
+  const guess = check && shape.meta.predict === true;
+  // A guess may be committed before the answer comes: then it says where the answer will land.
+  const answered = useValue("guess answered", () => guess && editor.getCurrentPageShapes().some((s) => s.meta.replyTo === shape.meta.check), [editor, guess, shape.meta.check]);
+  const copy = guess ? guessCopy : check ? checkCopy : modeCopy[shape.props.mode];
   const { status } = shape.props;
   const stop = (e: React.PointerEvent | React.KeyboardEvent) => editor.markEventAsHandled(e);
+  const commit = (byEnter: boolean) => {
+    try {
+      answer(editor, shape, commitResponse(shape.props, draft), byEnter);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save");
+    }
+  };
   return (
     <HTMLContainer className={`learn-prompt is-${status}${check ? " is-check" : ""}`} data-prompt={shape.id} style={{ width: shape.props.w, height: shape.props.h }}>
       <div className="learn-kind">✦ {copy.label}{check ? "" : " · learning prototype"}</div>
@@ -126,6 +192,12 @@ function PromptView({ shape }: { shape: PromptShape }) {
             }}
             onKeyDown={(e) => {
               stop(e);
+              // ⌘/Ctrl+↵ commits, as it sends a card; an empty box still says to write or skip.
+              if (checkCommitKey({ ...e, isComposing: e.nativeEvent.isComposing })) {
+                e.preventDefault();
+                commit(true);
+                return;
+              }
               // Changed your mind before writing anything: Ctrl/⌘+Z takes the check back in one step.
               if (check && !draft && (e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
                 e.preventDefault();
@@ -138,30 +210,42 @@ function PromptView({ shape }: { shape: PromptShape }) {
           <div className="learn-actions">
             <button
               className="learn-commit"
-              onClick={() => {
-                try {
-                  answer(editor, shape, commitResponse(shape.props, draft));
-                } catch (e) {
-                  setError(e instanceof Error ? e.message : "Could not save");
-                }
-              }}
+              // A click from Enter on the focused button has no pointer detail.
+              onClick={(e) => commit(e.detail === 0)}
+              title="⌘/Ctrl+↵"
             >
-              {copy.commit}
+              {guess && !answered ? "Commit my guess" : copy.commit}
             </button>
-            <button className="learn-skip" onClick={() => answer(editor, shape, skipPrompt(shape.props))}>
+            <button className="learn-skip" onClick={(e) => answer(editor, shape, skipPrompt(shape.props), e.detail === 0)}>
               Skip, show me
             </button>
           </div>
-          {hidden > 0 && <span className="learn-hidden">{hidden === 1 ? "1 object is" : `${hidden} objects are`} waiting until you answer or skip</span>}
+          {hidden > 0 && guess ? (
+            <span className="learn-hidden">The answer has come; it waits until you commit your guess or skip</span>
+          ) : hidden > 0 ? (
+            <span className="learn-hidden">{hidden === 1 ? "1 object is" : `${hidden} objects are`} waiting until you answer or skip</span>
+          ) : guess ? (
+            <span className="learn-hidden">The answer is held here when it comes</span>
+          ) : null}
         </div>
       ) : status === "committed" ? (
         <div className="learn-answer">
           <span>{copy.committed}:</span>
           <p>{shape.props.response}</p>
-          {check && <span className="learn-compare">{ownThought ? "Your thought is uncovered beside this: compare the two." : "The answer is back beside this: compare the two."}</span>}
+          {check && (
+            <span className="learn-compare">
+              {guess
+                ? answered
+                  ? "The answer is by your question: compare it with your guess."
+                  : "The answer will appear by your question: compare it with your guess."
+                : ownThought
+                  ? "Your thought is uncovered beside this: compare the two."
+                  : "The answer is back beside this: compare the two."}
+            </span>
+          )}
         </div>
       ) : (
-        <div className="learn-answer skipped">{check ? (ownThought ? "Skipped; your thought is uncovered beside this." : "Skipped; the answer is back beside this.") : "Skipped; shown directly."}</div>
+        <div className="learn-answer skipped">{guess ? (answered ? "Skipped; the answer is by your question." : "Skipped; the answer will appear by your question.") : check ? (ownThought ? "Skipped; your thought is uncovered beside this." : "Skipped; the answer is back beside this.") : "Skipped; shown directly."}</div>
       )}
     </HTMLContainer>
   );

@@ -244,11 +244,16 @@ function statusLineOf(
     given: string;
     /** The last agent that acted on this tab (any operation), if any. */
     recent?: { actor: string; at: number } | null;
+    /** The answer is held behind the person's guess (Check me before it came, item 197). */
+    held?: boolean;
   },
 ) {
   const secs = (from: number, to: number) => `${Math.max(1, Math.round((to - from) / 1000))}s`;
   if (ask.state === "answered")
-    return { tone: "done", text: `${ask.agent ?? "Agent"} answered in ${secs(ask.askedAt, ask.answeredAt ?? opts.now)}${opts.given ? ` · also read ${opts.given}` : ""}` };
+    return {
+      tone: "done",
+      text: `${ask.agent ?? "Agent"} answered in ${secs(ask.askedAt, ask.answeredAt ?? opts.now)}${opts.held ? " · held until you commit your guess or skip" : opts.given ? ` · also read ${opts.given}` : ""}`,
+    };
   if (ask.state === "failed") return { tone: "failed", text: `No answer: ${ask.error ?? "something went wrong"}`, retry: true };
   if (ask.state === "working") {
     // An agent that says nothing for two minutes has stopped; offer the way out.
@@ -467,7 +472,7 @@ export function statusRoom(q: XYWH, others: readonly XYWH[], width: number) {
  */
 export function askAnnouncement(
   previous: string | undefined,
-  ask: { state: string; question?: string; agent?: string; note?: string; error?: string },
+  ask: { state: string; question?: string; agent?: string; note?: string; error?: string; held?: boolean },
   answers: number,
 ): string | undefined {
   if (previous === ask.state) return undefined;
@@ -478,6 +483,8 @@ export function askAnnouncement(
     case "working":
       return `${ask.agent ?? "An agent"} is working on your ask${ask.note ? `: ${ask.note}` : ""}.`;
     case "answered":
+      // Held behind the person's guess (Check me before it came, item 197): not shown yet.
+      if (ask.held) return `${who} answered. It is held until you commit your guess or skip.`;
       return `${who} answered${answers > 1 ? ` with ${answers} options` : ""}, under your ask.`;
     case "failed":
       return `Your ask failed${ask.error ? `: ${ask.error}` : ""}. Retry is under the ask.`;

@@ -1,8 +1,22 @@
 # Canvas sprint report, 27 Nov to 3 Dec 2026
 
-Last updated 2026-11-30T03:50Z by the review lane. Branch: `claude/sprint-int`.
+Last updated 2026-12-01T02:45Z by the review lane. Branch: `claude/sprint-int`.
 
-## Read first (30 Nov, 03:50Z)
+## Read first (1 Dec, 02:45Z)
+- **`1e90710` (code as `0ad4b4b`) is live on paired.cc** (`paired.cc deploy` success at 30 Nov 03:38Z): everything to #245.
+- **All five open PRs were reviewed and merged (#258 to #262); none rejected.** Released as this report's commit to `claude/release` at about 02:45Z, the first release of 1 Dec. It also carries #246 to #257 (see below). Its deploy status is read on the next run.
+- **What you will notice (P5, Check me):**
+  - Select your own question while it waits for its answer and press E (or Check me): you are asked what you expect first. The answer is held behind your guess when it lands, and the question's line says so, until you commit or skip; then you compare (#258). A clarifying question back is never held.
+  - On a phone the Check me box narrows to the window and goes under what it checks; what comes back is panned into view (#259).
+  - ⌘/Ctrl+↵ commits the box, and afterwards what came back is selected so P, X, S or C work at once (#260).
+  - An explain-first check no longer says "held until you commit your guess" (#261).
+- **Also released, merged on 30 Nov ~11:25Z by another session without a review-lane read:** objects placed without x/y stay off your frames (#246, #248), a question written just under a group is about that group (#251), answers in Chinese or Japanese held to English length (#250), cheaper language reading for big frames (#253), suggestions on a phone record and the card a suggestion makes brought into view (#254, #255), first-board hints in the device's own words (#257), agent tasks 43 to 45 (#247, #256), `placed` names a chart's dataset (#249). #252 was closed as a duplicate of #249. They pass every check below.
+- **Review work I did:** #259 to #261 were stacked and conflicted once #258 was squashed. I merged the integration branch into each, keeping the branch side, and removed a duplicate `holdingPrompt` the auto-merge created on #259. Each PR's diff then matched its own increment, and the merged branch is byte-identical to the tree I tested. Dropping the "guess" condition from `heldByGuess`/`holdingPrompt` fails two tests, so the behaviour is guarded.
+- **Checks on the merged tree:** full workspace green with Postgres 16 and Redis (server 160, canvas 1168, sdk 12, mcp 4, e2e 1); headless browser suite 117/117 (sync-server and legacy image modes skipped as listed). The first screen is unchanged (`docs/canvas/screenshots/predict-check-first-screen.png`).
+- **Decision for you:** Check me now shows on the selection bar for every question of yours that is waiting, not only on answers and settled thoughts. It is one button, only when selected; I judged that calm enough. Say if you want the guess-first check behind a flag instead.
+- **Note:** the e2e suite needs `PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium` in this cloud environment (its Playwright wants a browser build that is not installed); `pnpm eval:canvas` sets it by itself.
+
+## Earlier (30 Nov, 03:50Z)
 - **`1b89776` is live on paired.cc** (`paired.cc deploy` success at 02:53Z): everything to #234.
 - **All eleven open PRs were reviewed and merged (#235 to #245); none rejected.** Released as this report's commit (code as `0ad4b4b`) to `claude/release` at about 03:50Z, the second release of 30 Nov. Its deploy status is read on the next run.
 - **What you will notice:**
@@ -187,7 +201,8 @@ Last updated 2026-11-30T03:50Z by the review lane. Branch: `claude/sprint-int`.
 | (this report's commit; code as `ca2fc7b`) | 29 Nov ~02:35Z | `success`, live on paired.cc 2026-11-29T02:38Z | #198, #200, #201; at most four unfinished threads open (#199); drawn loops are groups (#204); cues in eight languages (#203); asks give twelve and say beside/under (#205); pen marks say what they are over (#208); regroup prototype (#206); agent tasks 33 to 35 (#202, #207) |
 | `0606e35` (code as `3e3516c`) | 29 Nov 11:35Z | `success`, live on paired.cc 2026-11-29T11:38Z | #209 to #217: suggestions in the thought's language, a word on a loop's line names it, ask `beside`/`loop`, beside notes stay with their card, image/scene/arrange without x/y, hosted schema without prototype fields, agent tasks 36 to 38 |
 | `1b89776` (code as `a4226da`) | 30 Nov 02:43Z | `success`, live on paired.cc 2026-11-30T02:53Z | #218 to #234: state lines beside the question when the space under it is taken, and never cut short on paired.cc; faster drags with comment arrows; pen loops unfilled; reply refused on open Asks; dataset/chart without x/y; agent tasks 39 to 42 |
-| (this report's commit; code as `0ad4b4b`) | 30 Nov ~03:50Z | read on the next run | #235 to #245: suggestions in the material's language, the Chinese and Japanese abstract-claim cue, suggestions under a stacked record, `inGroup` and `penMark` on ask targets, the markdown overview, Start here's tool table, allowed values in the brief listing, the 42-task attempt (41/42), and the pan at 100% zoom in the eval |
+| `1e90710` (code as `0ad4b4b`) | 30 Nov ~03:37Z | `success`, live on paired.cc 2026-11-30T03:38Z | #235 to #245: suggestions in the material's language, the Chinese and Japanese abstract-claim cue, suggestions under a stacked record, `inGroup` and `penMark` on ask targets, the markdown overview, Start here's tool table, allowed values in the brief listing, the 42-task attempt (41/42), and the pan at 100% zoom in the eval |
+| (this report's commit) | 1 Dec ~02:45Z | read on the next run | #246 to #262: Check me as a guess first on a waiting question (#258), on a phone (#259), from the keyboard (#260), honest held line (#261); placed-without-x/y off frames, question under a group, CJK answer length, phone suggestion fixes, device hints, agent tasks 43 to 46 |
 ## Notes from the 26 Nov review (still relevant)
 - **This run (11:55Z to 13:50Z): 52 PRs reviewed and merged, #40 to #90 and #96; none rejected.**
   Each was merged with the integration branch, then built and tested across the workspace
@@ -401,6 +416,12 @@ Carried over from the previous run, not re-measured: acceptance, askLoop, agentU
 The scorecard above was measured on #210's branch (`3b26ed2`), before #211 to #217; it was not re-run on `3e3516c` in this run. The workspace tests, the agent-task self-test and the browser suite were.
 
 ## Merged
+- [#258](https://github.com/seahyc/pairedcc/pull/258) Check me on a waiting question is a guess first (d9ed92d). predict-check pass in verify-all.
+- [#259](https://github.com/seahyc/pairedcc/pull/259) Check me fits a phone (17b59e5). check-phone pass. Conflict after #258's squash resolved by the review.
+- [#260](https://github.com/seahyc/pairedcc/pull/260) Check me from the keyboard (c16e743). check-keys pass.
+- [#261](https://github.com/seahyc/pairedcc/pull/261) An explain-first check never speaks of a guess (7deda76). check-me pass.
+- [#262](https://github.com/seahyc/pairedcc/pull/262) Agent task 46: a question about 100 px under three plans (6db8b1a). Start here says `group` is the pile's label.
+- #246 to #257 (except #252, closed as a duplicate of #249): merged 30 Nov by another session, not read by the review lane; covered by the 1 Dec full checks.
 - [#239](https://github.com/seahyc/pairedcc/pull/239) Suggestions in the language of the selected material (2564637). suggest-material 8/8. English output is unchanged string for string.
 - [#241](https://github.com/seahyc/pairedcc/pull/241) A short abstract claim in Chinese or Japanese asks for an example (19f59d2). abstract-cjk 4/4. Abstract nouns come from a list, so ordinary words such as 女性 or 变化 do not trigger it.
 - [#245](https://github.com/seahyc/pairedcc/pull/245) A record in a stack gets its suggestions (0d3f88a). suggest-stacked 12/12.

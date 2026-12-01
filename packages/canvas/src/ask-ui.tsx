@@ -15,6 +15,7 @@ import { foldChoice, foldLine, isFoldedNow, threadFinished, toggleFold } from ".
 import { prototypeEnabled } from "./prototype-flags";
 import { TOUCH, keys } from "./keys";
 import { checkable, startCheck } from "./learning/check-ui";
+import { heldByGuess } from "./learning/check";
 
 /** A key cap, left out on a touch screen where it names a key nobody has. */
 const Kbd = ({ children }: { children: string }) => (TOUCH ? null : <kbd>{children}</kbd>);
@@ -99,7 +100,7 @@ export function AskLayer() {
         // A finished thread folded away is one line where its question was: nothing else is drawn.
         const finished = threadFinished(s.meta, answers.map((r) => r.meta));
         if (isFoldedNow(editor, s))
-          return [{ id: s.id, ask, tight: false, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: foldWidth(b, answers.flatMap((r) => editor.getShapePageBounds(r) ?? [])), given: "", outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(textOf(s), answers.map((r) => ({ text: textOf(r), meta: r.meta })), !finished), unfolded: false }];
+          return [{ id: s.id, ask, tight: false, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: foldWidth(b, answers.flatMap((r) => editor.getShapePageBounds(r) ?? [])), given: "", held: false, outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(textOf(s), answers.map((r) => ({ text: textOf(r), meta: r.meta })), !finished), unfolded: false }];
         const focused = selected.has(s.id) || answers.some((r) => selected.has(r.id)) || ask.state === "working";
         const view = focused || anyLeftOut || anyPinned ? describeAsk(editor, s) : undefined;
         const pinnedIds = view?.pinned?.map((p) => p.id) ?? [];
@@ -131,7 +132,7 @@ export function AskLayer() {
         // A line that is never cut short goes beside the question rather than over that card, when
         // that is on screen (only then is the view read, so panning does not recompute every ask).
         const full = tight ? statusSpot(b, near, statusWidth(b.w), editor.getViewportPageBounds()) : undefined;
-        return [{ id: s.id, ask, tight, full, question: textOf(s), answers: optionsInLatestRound(answers.map((r) => ({ answeredAt: typeof r.meta.answeredAt === "number" ? r.meta.answeredAt : undefined, at: typeof r.meta.createdAt === "number" ? r.meta.createdAt : undefined }))), x: b.x, y: b.maxY, w: b.w, given: givenWith(base, pins, kept), outlines, group, finished, fold: undefined as ReturnType<typeof foldLine> | undefined, unfolded: foldChoice(s.meta) === "open" && answers.length > 0 }];
+        return [{ id: s.id, ask, tight, full, question: textOf(s), answers: optionsInLatestRound(answers.map((r) => ({ answeredAt: typeof r.meta.answeredAt === "number" ? r.meta.answeredAt : undefined, at: typeof r.meta.createdAt === "number" ? r.meta.createdAt : undefined }))), x: b.x, y: b.maxY, w: b.w, given: givenWith(base, pins, kept), held: heldByGuess(answers, (id) => { const p = editor.getShape(id as TLShapeId); return p && { type: p.type, status: "status" in p.props ? p.props.status : undefined, meta: p.meta }; }), outlines, group, finished, fold: undefined as ReturnType<typeof foldLine> | undefined, unfolded: foldChoice(s.meta) === "open" && answers.length > 0 }];
       });
     },
     [editor],
@@ -157,7 +158,7 @@ export function AskLayer() {
       heard.current = { page: pageId, states };
       return;
     }
-    const said = asks.flatMap((a) => askAnnouncement(heard.current!.states.get(a.id), { ...a.ask, state: states.get(a.id) ?? a.ask.state, question: a.question }, a.answers) ?? []);
+    const said = asks.flatMap((a) => askAnnouncement(heard.current!.states.get(a.id), { ...a.ask, state: states.get(a.id) ?? a.ask.state, question: a.question, held: a.held }, a.answers) ?? []);
     heard.current.states = states;
     // The same words twice in a row still have to change the region to be said.
     if (said.length) setAnnouncement((previous) => liveText(previous, said.join(" ")));
@@ -193,7 +194,7 @@ export function AskLayer() {
               {a.fold.more > 0 && <span className="fold-more" aria-label={`${a.fold.more} more folded`}>+{a.fold.more}</span>}
             </button>
           );
-        const line = askStatusLine(a.ask, { listeners: hosted ? listeners : (listeners ?? []), hosted, now: Math.max(now, Date.now()), given: a.given, recent });
+        const line = askStatusLine(a.ask, { listeners: hosted ? listeners : (listeners ?? []), hosted, now: Math.max(now, Date.now()), given: a.given, recent, held: a.held });
         // A line that says what to do next (failed, unheard, no agent for this account) is never cut short.
         const whole = "whole" in line && line.whole === true;
         const tight = a.tight && !whole;
@@ -359,6 +360,8 @@ export function SelectionBar({ asking, setAsking, onComment, onNotice, keepInVie
         asked: shapes.some((s) => writtenByPerson(s) && Boolean(askOf(s))),
         // One agent answer: the person can ask to be checked on it (explain it, then compare).
         check: Boolean(checkable(editor)),
+        // On their own question before the answer came, Check me is a guess first (item 197).
+        guess: Boolean(checkable(editor)?.predict),
         // One record that cites sections of an imported document: they can be brought beside it.
         cites: (() => {
           const records = selectedRecords(editor);
@@ -500,7 +503,7 @@ export function SelectionBar({ asking, setAsking, onComment, onNotice, keepInVie
         Comment <Kbd>C</Kbd>
       </button>
       {state.check && (
-        <button onClick={() => startCheck(editor, onNotice, keepInView)} title="Check me: put the answer away, explain it from memory, then compare (E; one undo)">
+        <button onClick={() => startCheck(editor, onNotice, keepInView)} title={state.guess ? "Check me: guess the answer first, then compare when it comes (E; one undo)" : "Check me: put the answer away, explain it from memory, then compare (E; one undo)"}>
           Check me <Kbd>E</Kbd>
         </button>
       )}
