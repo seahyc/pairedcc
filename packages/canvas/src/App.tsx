@@ -115,7 +115,7 @@ import { CoverLayer, RecallLine } from "./learning/recall-ui";
 import { BoardOverview } from "./overview-ui";
 import { foldVisibility, foldedForAgent, hiddenFromAgents } from "./fold";
 import { endFocus, focusAtom, focusRect, focusable, startFocus } from "./focus";
-import { firstTabStop, keepThreadsTogether, keyboardCardSpot, selectionAnnouncement, stopAnnouncement } from "./keyboard-nav";
+import { firstTabStop, keepThreadsTogether, keyboardCardSpot, KEY_CARD_BELOW, selectionAnnouncement, stopAnnouncement } from "./keyboard-nav";
 import { useDialogFocus, useMenuKeys } from "./focus-keys";
 import { localMcpConfig } from "./mcp-config";
 import "tldraw/tldraw.css";
@@ -890,12 +890,18 @@ function Shell() {
     };
     const others = editor.getCurrentPageShapes().filter((s) => s.type !== "arrow" && !s.parentId.startsWith("shape:")).flatMap((s) => boxOf(s.id) ?? []);
     const near = lastSelected.current && editor.getShape(lastSelected.current) ? boxOf(lastSelected.current) : undefined;
-    const spot = keyboardCardSpot(view, others, { w: 300, h: 72 }, near && near.y + near.h < view.y + view.h ? near : undefined);
+    // Room under the card for a second line of words and the ask's state line, which go under it in a
+    // window too narrow for the line to go beside (item 212).
+    const spot = keyboardCardSpot(view, others, { w: 300, h: 72 }, near && near.y + near.h < view.y + view.h ? near : undefined, KEY_CARD_BELOW);
     const id = createShapeId();
     editor.markHistoryStoppingPoint("write a thought");
-    editor.createShape({ id, type: "card", x: spot.x, y: spot.y, props: { tone: "human" } });
+    // Narrowed to fit a narrow window (item 212); the card grows taller to fit its words.
+    editor.createShape({ id, type: "card", x: spot.x, y: spot.y, props: { tone: "human", ...(spot.w ? { w: spot.w } : {}) } });
     editor.setCurrentTool("select");
     editor.select(id);
+    // With no clear room in view, the spot is just outside it: bring it in (item 212).
+    const made = editor.getShapePageBounds(id);
+    if (made) keepInView(made);
     startEditingShapeWithRichText(editor, id, { selectAll: true });
   }
   /**

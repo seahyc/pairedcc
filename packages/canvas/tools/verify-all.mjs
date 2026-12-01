@@ -81,6 +81,7 @@ const CHECKS = [
   { name: 'stale-edges', file: 'verify-stale-edges.mjs', args: (d) => [d] },
   // Listed ahead of their merge; a check whose file is not in tools/ yet is passed over.
   { name: 'keyboard', file: 'verify-keyboard.mjs', args: (d) => [d] },
+  { name: 'keyboard-narrow', file: 'verify-keyboard-narrow.mjs', args: (d) => [d] },
   { name: 'heard', file: 'verify-heard.mjs', args: (d) => [d] },
   { name: 'pin-context', file: 'verify-pin-context.mjs', args: (d) => [d] },
   { name: 'ask-image', file: 'verify-ask-image.mjs', args: (d) => [d] },

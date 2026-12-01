@@ -16,30 +16,43 @@ const clear = (a: Box, b: Box, gap: number) =>
   a.x + a.w + gap <= b.x || b.x + b.w + gap <= a.x || a.y + a.h + gap <= b.y || b.y + b.h + gap <= a.y;
 const inside = (a: Box, view: Box) => a.x >= view.x && a.y >= view.y && a.x + a.w <= view.x + view.w && a.y + a.h <= view.y + view.h;
 
+/** The narrowest a card written from the keyboard is made to fit a narrow view (item 212). */
+export const KEY_CARD_MIN_W = 160;
+/** Room kept under a keyboard card: a second line of words (34 px) and its ask's state line (51 px and a gap). */
+export const KEY_CARD_BELOW = 96;
+
 /**
  * Where N then Enter puts a new card: wholly in `view`, clear of every other object by a
  * gap, as close as possible to just under `near` (the object last selected) or else to the
- * middle of the view. With no clear room in view, the middle of the view.
+ * middle of the view. In a view narrower than the card (a phone, beside the tool strip) the
+ * card is narrowed to fit, and `w` says how wide (item 212). With no clear room in view, the
+ * nearest clear spot outside it, never on top of anything; the caller brings it into view.
+ * `below` keeps that much room clear under the card as well.
  */
-export function keyboardCardSpot(view: Box, others: Box[], size: { w: number; h: number }, near?: Box): { x: number; y: number } {
+export function keyboardCardSpot(view: Box, others: Box[], size: { w: number; h: number }, near?: Box, below = 0): { x: number; y: number; w?: number } {
+  const w = Math.min(size.w, Math.max(KEY_CARD_MIN_W, Math.floor(view.w)));
+  // `below`: room kept clear under the card for it to grow and for its ask's state line (item 212).
+  const card = { w, h: size.h + below };
+  const narrowed = w !== size.w ? { w } : {};
   const start = near
     ? { x: near.x, y: near.y + near.h + GAP }
-    : { x: view.x + (view.w - size.w) / 2, y: view.y + (view.h - size.h) / 2 };
-  const candidates: { x: number; y: number; d: number }[] = [];
+    : { x: view.x + (view.w - card.w) / 2, y: view.y + (view.h - size.h) / 2 };
+  const ranked = (reach: number) => {
+    const candidates: { x: number; y: number; d: number }[] = [];
+    for (let i = -reach; i <= reach; i++)
+      for (let j = -reach; j <= reach; j++) {
+        // Prefer going down and right of the start, the way writing continues.
+        const d = Math.hypot(i, j) + (j < 0 ? 0.5 : 0) + (i < 0 ? 0.25 : 0);
+        candidates.push({ x: start.x + i * STEP, y: start.y + j * STEP, d });
+      }
+    return candidates.sort((a, b) => a.d - b.d);
+  };
+  const free = (c: { x: number; y: number }) => others.every((o) => clear({ x: c.x, y: c.y, ...card }, o, GAP));
   const reach = Math.ceil(Math.max(view.w, view.h) / STEP);
-  for (let i = -reach; i <= reach; i++)
-    for (let j = -reach; j <= reach; j++) {
-      const x = start.x + i * STEP, y = start.y + j * STEP;
-      // Prefer going down and right of the start, the way writing continues.
-      const d = Math.hypot(i, j) + (j < 0 ? 0.5 : 0) + (i < 0 ? 0.25 : 0);
-      candidates.push({ x, y, d });
-    }
-  candidates.sort((a, b) => a.d - b.d);
-  for (const c of candidates) {
-    const box = { x: c.x, y: c.y, w: size.w, h: size.h };
-    if (inside(box, view) && others.every((o) => clear(box, o, GAP))) return { x: c.x, y: c.y };
-  }
-  return { x: view.x + (view.w - size.w) / 2, y: view.y + (view.h - size.h) / 2 };
+  for (const c of ranked(reach)) if (inside({ x: c.x, y: c.y, ...card }, view) && free(c)) return { x: c.x, y: c.y, ...narrowed };
+  // No clear room in view: the nearest clear spot anywhere close, rather than on top of something.
+  for (const c of ranked(reach * 3)) if (free(c)) return { x: c.x, y: c.y, ...narrowed };
+  return { x: view.x + (view.w - card.w) / 2, y: view.y + (view.h - card.h) / 2, ...narrowed };
 }
 
 /**
