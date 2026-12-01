@@ -87,6 +87,11 @@ describe("AGENT_API.md starts with what most tasks need (item 135)", () => {
     // A fresh agent skimming Start here for a Chinese question found the rule only deep in Asks.
     expect(start).toMatch(/`canvas_answer`[^.]*language the person wrote in/);
   });
+  it("says `group` names the pile, not the card asked about (item 192)", () => {
+    // A fresh agent read `group: "Plan A: ..."` as the question being about plan A; the warning
+    // was only deep in Asks.
+    expect(start).toMatch(/`group`[^.]*first words[^.]*not[^.]*about/);
+  });
   it("links only to sections that exist", () => {
     const links = [...start.matchAll(/\]\(#([a-z0-9-]+)\)/g)].map((m) => m[1]);
     expect(links.length).toBeGreaterThan(0);
