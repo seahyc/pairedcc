@@ -246,9 +246,14 @@ function statusLineOf(
     recent?: { actor: string; at: number } | null;
     /** The answer is held behind the person's guess (Check me before it came, item 197). */
     held?: boolean;
+    /** Answered, but no answer is left on the board: undone or deleted (item 219). */
+    gone?: boolean;
   },
 ) {
   const secs = (from: number, to: number) => `${Math.max(1, Math.round((to - from) / 1000))}s`;
+  // Never "answered" over nothing: the person's undo takes the agent's answer back too, and so
+  // does deleting it (item 219). Retry asks again.
+  if (ask.state === "answered" && opts.gone) return { tone: "failed", text: `${ask.agent ?? "The agent"}'s answer is gone: undone or deleted.`, retry: true };
   if (ask.state === "answered")
     return {
       tone: "done",
@@ -506,6 +511,8 @@ export function askAnnouncement(
       return `Your ask failed${ask.error ? `: ${ask.error}` : ""}. Retry is under the ask.`;
     case "quiet":
       return `${who} went quiet. Retry is under the ask.`;
+    case "gone":
+      return `${ask.agent ?? "The agent"}'s answer is gone: undone or deleted. Retry is under the ask.`;
     default:
       return undefined;
   }
@@ -518,7 +525,8 @@ export const QUIET_MS = 120_000;
  * The state an announcement is about: the ask's own state, or "quiet" once a working agent has
  * said nothing past the timeout (its line then offers Retry, so that change is news too).
  */
-export function announceState(ask: { state: string; askedAt: number; startedAt?: number }, now: number) {
+export function announceState(ask: { state: string; askedAt: number; startedAt?: number }, now: number, gone = false) {
+  if (ask.state === "answered" && gone) return "gone";
   return ask.state === "working" && now - (ask.startedAt ?? ask.askedAt) > QUIET_MS ? "quiet" : ask.state;
 }
 

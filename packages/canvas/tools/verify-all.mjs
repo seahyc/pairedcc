@@ -113,6 +113,7 @@ const CHECKS = [
   { name: 'touch', file: 'verify-touch.mjs', args: (d) => [d] },
   { name: 'hint-device', file: 'verify-hint-device.mjs', args: (d) => [d] },
   { name: 'write-in-view', file: 'verify-write-in-view.mjs', args: (d) => [d] },
+  { name: 'answer-gone', file: 'verify-answer-gone.mjs', args: (d) => [d] },
   { name: 'duplicate-beside', file: 'verify-duplicate-beside.mjs', args: (d) => [d] },
   { name: 'person-copy', file: 'verify-person-copy.mjs', args: (d) => [d] },
   { name: 'early-agent', file: 'verify-early-agent.mjs', args: (d) => [d] },
