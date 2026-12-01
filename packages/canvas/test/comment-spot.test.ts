@@ -15,8 +15,21 @@ describe('commentSpot (a comment or question about cards opens where it can be s
     expect(commentSpot(right, under, view)).toBe(under)
   })
 
-  it('stays right, as before, when neither spot is in view', () => {
+  it('takes whichever spot needs the smaller pan when neither is in view', () => {
     const right = { x: 1100, y: 100, ...card }, under = { x: 850, y: 760, ...card }
+    expect(commentSpot(right, under, view)).toBe(under)
+    const farUnder = { x: 850, y: 2000, ...card }
+    expect(commentSpot(right, farUnder, view)).toBe(right)
+  })
+
+  it('on a phone, whose visible board is narrower than the card, goes under rather than far right', () => {
+    const phone = { x: 80, y: 104, w: 286, h: 650 }
+    const right = { x: 600, y: 300, ...card }, under = { x: 80, y: 420, ...card }
+    expect(commentSpot(right, under, phone)).toBe(under)
+  })
+
+  it('keeps right on a tie', () => {
+    const right = { x: 1000, y: 100, ...card }, under = { x: 100, y: 828, ...card }
     expect(commentSpot(right, under, view)).toBe(right)
   })
 

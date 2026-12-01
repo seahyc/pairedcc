@@ -76,11 +76,12 @@ import { visibleBoard } from "./comment-spot";
 import { prototypeEnabled, canvasReturnTo } from "./prototype-flags";
 import { toggleLeftOut, togglePinned } from "./leave-out";
 import { followConnectors } from "./connector-follow";
+import { pushOnGrow } from "./grow-push";
 import { FeedbackPanel, SaveState, AgentChip } from "./feedback-panel";
 import { textEditStamps } from "./feedback";
 import { boardHistory, boardSync, startBoardSync } from "./board-sync-browser";
 import { HistoryDialog, SavedBoardsDialog } from "./history-dialog";
-import { bringContentIntoView, showReadable } from "./reframe";
+import { bringContentIntoView, fitInView, showOpenedBoard, showReadable } from "./reframe";
 import { panelToClose } from "./narrow-panels";
 import { calmSeed, seed } from "./seed";
 import { CALM_PAGE_ID, chosenPageName } from "./calm-ids";
@@ -670,12 +671,12 @@ function Shell() {
       }
       if (event.shiftKey && key === "1") {
         event.preventDefault();
-        editor.zoomToFit({ animation: { duration: 180 } });
+        fitInView(editor, "page");
         return;
       }
       if (event.shiftKey && key === "2") {
         event.preventDefault();
-        editor.zoomToSelection({ animation: { duration: 180 } });
+        fitInView(editor, "selection");
         return;
       }
       if (key === "delete" || key === "backspace") {
@@ -1139,7 +1140,8 @@ function Shell() {
       if (!result.ok) throw Error();
       editor.store.loadStoreSnapshot(result.value.getStoreSnapshot());
       editor.clearHistory();
-      editor.zoomToFit();
+      // Where it can be read, from what was last touched (item 225), on this window's size.
+      showOpenedBoard(editor);
       setNotice("Canvas imported");
     } catch {
       setNotice("That file is not a valid Paired canvas");
@@ -1228,7 +1230,8 @@ function Shell() {
       const replies = editor.getCurrentPageShapes().filter((s) => s.meta.replyTo === id);
       const latest = replies.filter((s) => round !== undefined && s.meta.answeredAt === round);
       const answers = (latest.length ? latest : replies).flatMap((s) => editor.getShapePageBounds(s) ?? []);
-      keepInView(landingBox(ask, answers, visiblePage().h));
+      const room = visiblePage();
+      keepInView(landingBox(ask, answers, room.h, room.w));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [answeredAsks]);
@@ -1775,7 +1778,7 @@ function Shell() {
         <span className="bottom-divider" />
         <IconButton
           label="Fit all objects"
-          onClick={() => editor.zoomToFit({ animation: { duration: 180 } })}
+          onClick={() => fitInView(editor, "page")}
         >
           <Maximize size={15} />
         </IconButton>
@@ -2067,6 +2070,8 @@ function App() {
       );
     });
     followConnectors(editor);
+    // A card the person writes in pushes down what it grows into (item 229).
+    pushOnGrow(editor, () => replaying);
     // Double-click the empty board to write a thought: a pink card, already in typing mode.
     const writeOnDoubleClick = (info: { type: string; name?: string; phase?: string; target?: string }) => {
       if (info.type !== "click" || info.name !== "double_click" || info.phase !== "up" || info.target !== "canvas") return;
