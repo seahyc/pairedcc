@@ -47,6 +47,7 @@ import { createChart, createDataset, dataFields, describeData, recordInputs, set
 import { rewriteRefusal } from "./authorship";
 import { notePlace, noteWidth } from "./note-place";
 import { createBlockers, createPlace, homeFrame } from "./create-spot";
+import { commentSpot, underStart } from "./comment-spot";
 import { windowControls } from "./window-controls";
 import { coveredBy, placedFor, placedWords, shotScale } from "./placed";
 import { agentStyle, collectMarks, collectFeedback, collectLooseNotes, authorOf, humanStyle, HUMAN, resolveMark } from "./scratchbook";
@@ -556,7 +557,7 @@ export function freeSpot(editor: Editor, box: Rect, ignore: Set<string> = new Se
  * The human's comment: a pink handwritten card pinned to the selected objects (with an
  * arrow to each) or to a spot on the board. It joins the feedback queue as an open item.
  */
-export function createComment(editor: Editor, value: { targetIds?: string[]; x?: number; y?: number; text?: string; at?: { x: number; y: number } }, extra: Record<string, unknown> = {}) {
+export function createComment(editor: Editor, value: { targetIds?: string[]; x?: number; y?: number; text?: string; at?: { x: number; y: number }; view?: Rect }, extra: Record<string, unknown> = {}) {
   const targets = (value.targetIds ?? []).map((id) => find(editor, id));
   let x = value.at?.x ?? value.x ?? 0, y = value.at?.y ?? value.y ?? 0;
   // `at` is a place already chosen clear of the board (a suggestion the person clicked).
@@ -570,7 +571,16 @@ export function createComment(editor: Editor, value: { targetIds?: string[]; x?:
     };
     const around = targets.flatMap((t) => editor.getShapePageBounds(outer(t)) ?? []);
     const right = Math.max(...boxes.map((b) => b.maxX), ...around.map((b) => b.maxX)), top = Math.min(...boxes.map((b) => b.y));
-    const spot = freeSpot(editor, { x: right + 56, y: top, w: HUMAN_CARD_W, h: 72 }, new Set(targets.map((t) => t.id)));
+    const ignore = new Set<string>(targets.map((t) => t.id));
+    const rightSpot = freeSpot(editor, { x: right + 56, y: top, w: HUMAN_CARD_W, h: 72 }, ignore);
+    // The person's own C or Ask passes the visible board: past its right edge, the card goes under
+    // the targets instead, so the thread stays in view (comment-spot.ts).
+    let spot = rightSpot;
+    if (value.view) {
+      const all = [...boxes, ...around];
+      const start = underStart({ x: Math.min(...all.map((b) => b.x)), maxX: right, maxY: Math.max(...all.map((b) => b.maxY)) }, HUMAN_CARD_W, value.view);
+      spot = commentSpot(rightSpot, freeSpot(editor, { ...start, w: HUMAN_CARD_W, h: 72 }, ignore), value.view);
+    }
     x = spot.x;
     y = spot.y;
   }

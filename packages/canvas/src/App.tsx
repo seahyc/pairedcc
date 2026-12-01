@@ -72,14 +72,16 @@ import {
 } from "./operations";
 import { agentLink, agentListeners, connectAgentAccess } from "./agent-client";
 import { convergeForPerson, createComment, createFor } from "./agent-operations";
+import { visibleBoard } from "./comment-spot";
 import { prototypeEnabled, canvasReturnTo } from "./prototype-flags";
 import { toggleLeftOut, togglePinned } from "./leave-out";
 import { followConnectors } from "./connector-follow";
+import { pushOnGrow } from "./grow-push";
 import { FeedbackPanel, SaveState, AgentChip } from "./feedback-panel";
 import { textEditStamps } from "./feedback";
 import { boardHistory, boardSync, startBoardSync } from "./board-sync-browser";
 import { HistoryDialog, SavedBoardsDialog } from "./history-dialog";
-import { bringContentIntoView, fitInView, showReadable } from "./reframe";
+import { bringContentIntoView, fitInView, showOpenedBoard, showReadable } from "./reframe";
 import { panelToClose } from "./narrow-panels";
 import { calmSeed, seed } from "./seed";
 import { CALM_PAGE_ID, chosenPageName } from "./calm-ids";
@@ -889,10 +891,7 @@ function Shell() {
   }
   /** The part of the board the person can see, in page space, clear of the chrome. */
   function visiblePage() {
-    const left = document.querySelector(".editor-chrome.left-closed") ? 80 : 310;
-    const right = window.innerWidth - (document.querySelector(".editor-chrome.right-closed") ? 24 : 260), top = 104, bottom = window.innerHeight - 90;
-    const from = editor.screenToPage({ x: left, y: top }), to = editor.screenToPage({ x: Math.max(left + 1, right), y: Math.max(top + 1, bottom) });
-    return { x: from.x, y: from.y, w: to.x - from.x, h: to.y - from.y };
+    return visibleBoard(editor);
   }
   /** N then Enter: a pink card in view, clear of everything, under what was last selected. */
   function writeFromKeyboard() {
@@ -986,7 +985,7 @@ function Shell() {
     try {
       const targets = editor.getSelectedShapes().filter((s) => s.type !== "arrow");
       let id: string;
-      if (targets.length) id = createComment(editor, { targetIds: targets.map((s) => s.id) });
+      if (targets.length) id = createComment(editor, { targetIds: targets.map((s) => s.id), view: visiblePage() });
       else {
         const at = pointer.current;
         const overCanvas = at && !document.elementFromPoint(at.x, at.y)?.closest("aside,header,nav,.bottom-left,.zoom-controls,.modal-backdrop");
@@ -1139,7 +1138,8 @@ function Shell() {
       if (!result.ok) throw Error();
       editor.store.loadStoreSnapshot(result.value.getStoreSnapshot());
       editor.clearHistory();
-      editor.zoomToFit();
+      // Where it can be read, from what was last touched (item 225), on this window's size.
+      showOpenedBoard(editor);
       setNotice("Canvas imported");
     } catch {
       setNotice("That file is not a valid Paired canvas");
@@ -1228,7 +1228,8 @@ function Shell() {
       const replies = editor.getCurrentPageShapes().filter((s) => s.meta.replyTo === id);
       const latest = replies.filter((s) => round !== undefined && s.meta.answeredAt === round);
       const answers = (latest.length ? latest : replies).flatMap((s) => editor.getShapePageBounds(s) ?? []);
-      keepInView(landingBox(ask, answers, visiblePage().h));
+      const room = visiblePage();
+      keepInView(landingBox(ask, answers, room.h, room.w));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [answeredAsks]);
@@ -2067,6 +2068,8 @@ function App() {
       );
     });
     followConnectors(editor);
+    // A card the person writes in pushes down what it grows into (item 229).
+    pushOnGrow(editor, () => replaying);
     // Double-click the empty board to write a thought: a pink card, already in typing mode.
     const writeOnDoubleClick = (info: { type: string; name?: string; phase?: string; target?: string }) => {
       if (info.type !== "click" || info.name !== "double_click" || info.phase !== "up" || info.target !== "canvas") return;
