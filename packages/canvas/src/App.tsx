@@ -80,6 +80,7 @@ import { textEditStamps } from "./feedback";
 import { boardHistory, boardSync, startBoardSync } from "./board-sync-browser";
 import { HistoryDialog, SavedBoardsDialog } from "./history-dialog";
 import { bringContentIntoView } from "./reframe";
+import { panelToClose } from "./narrow-panels";
 import { calmSeed, seed } from "./seed";
 import { CALM_PAGE_ID, chosenPageName } from "./calm-ids";
 import { checkable, startCheck } from "./learning/check-ui";
@@ -619,6 +620,19 @@ function Shell() {
     // The ask a notice is about when it was answered (or failed) on another page: Show goes there.
     [noticeShow, setNoticeShow] = useState<string | null>(null),
     [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  // A panel shown over the board on a narrow screen closes with Escape, like a sheet (item 216).
+  useEffect(() => {
+    const esc = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || editor.getEditingShapeId()) return;
+      const which = panelToClose(window.innerWidth, { right: panel !== null, left: leftOpen });
+      if (!which) return;
+      event.preventDefault();
+      if (which === "right") setPanel(null);
+      else setLeftOpen(false);
+    };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [editor, panel, leftOpen]);
   const setNoticeText = (text: string) => {
     setNoticeShown(text);
     setNoticeAt((n) => n + 1);
@@ -1427,7 +1441,8 @@ function Shell() {
           </IconButton>
         </div>
         {rightTab === "feedback" ? (
-          <FeedbackPanel onNotice={setNotice} />
+          // Over the board on a narrow screen, the queue gets out of the way of what it went to.
+          <FeedbackPanel onNotice={setNotice} onJump={() => { if (panelToClose(window.innerWidth, { right: true, left: false })) setPanel(null); }} />
         ) : shape && bounds ? (
           <>
             <div className="inspector-section">
