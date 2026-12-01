@@ -79,7 +79,7 @@ import { FeedbackPanel, SaveState, AgentChip } from "./feedback-panel";
 import { textEditStamps } from "./feedback";
 import { boardHistory, boardSync, startBoardSync } from "./board-sync-browser";
 import { HistoryDialog, SavedBoardsDialog } from "./history-dialog";
-import { bringContentIntoView } from "./reframe";
+import { bringContentIntoView, showReadable } from "./reframe";
 import { panelToClose } from "./narrow-panels";
 import { calmSeed, seed } from "./seed";
 import { CALM_PAGE_ID, chosenPageName } from "./calm-ids";
@@ -1169,7 +1169,8 @@ function Shell() {
       editor.updateShapes(editor.getCurrentPageShapes().map((s) => ({ id: s.id, type: s.type, meta: { ...s.meta, seed: true } })));
       editor.clearHistory();
     }
-    editor.zoomToFit();
+    // From its first frame, where it can be read (item 225); the whole tour is a zoom out away.
+    showReadable(editor, { fromStart: true });
     setMenuOpen(false);
   }
   // What the person is writing stays on screen (item 202): when a card starts being written, and
