@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { firstTabStop, keepThreadsTogether, keyboardCardSpot, selectionAnnouncement, stopAnnouncement, type Box } from "../src/keyboard-nav";
+import { firstTabStop, keepThreadsTogether, keyboardCardSpot, KEY_CARD_BELOW, selectionAnnouncement, stopAnnouncement, type Box } from "../src/keyboard-nav";
 
 const view: Box = { x: 0, y: 0, w: 1200, h: 800 };
 const size = { w: 300, h: 72 };
@@ -32,8 +32,9 @@ describe("keyboard card spot", () => {
     const box = { ...spot, ...size };
     for (const o of [near, below]) expect(overlaps(box, { x: o.x - 23, y: o.y - 23, w: o.w + 46, h: o.h + 46 })).toBe(false);
   });
-  it("falls back to the middle of the view when there is no room", () => {
-    expect(keyboardCardSpot(view, [{ x: -10, y: -10, w: 1300, h: 900 }], size)).toEqual({ x: 450, y: 364 });
+  it("with no room in view, never falls back to the middle of the view on top of what is there (item 212)", () => {
+    const spot = keyboardCardSpot(view, [{ x: -10, y: -10, w: 1300, h: 900 }], size);
+    expect(overlaps({ x: spot.x, y: spot.y, ...size }, { x: -10, y: -10, w: 1300, h: 900 })).toBe(false);
   });
   it("works in page coordinates away from the origin", () => {
     const far = { x: -5000, y: 2000, w: 1000, h: 600 };
@@ -107,5 +108,43 @@ describe("keepThreadsTogether: a folded thread's answers follow its question", (
   });
   it("leaves reading order alone for threads that are not folded", () => {
     expect(keepThreadsTogether(stops, () => false).map((s) => s.id)).toEqual(["ask", "note", "a1", "a2", "other"]);
+  });
+});
+
+describe("keyboard card spot in a narrow or full view (item 212)", () => {
+  // The first board at 390 x 844 (iPhone 13): the board left of the chrome, in page units.
+  const phone: Box = { x: 80, y: -30, w: 286, h: 650 };
+  const firstBoard: Box[] = [
+    { x: 110, y: 140, w: 264, h: 40 },
+    { x: 110, y: 218, w: 264, h: 40 },
+    { x: 110, y: 270, w: 264, h: 197 },
+  ];
+  it("narrows the card to a view narrower than it, and puts it in view on nothing", () => {
+    const spot = keyboardCardSpot(phone, firstBoard, size);
+    const box = { x: spot.x, y: spot.y, w: spot.w ?? size.w, h: size.h };
+    expect(box.w).toBeLessThanOrEqual(phone.w);
+    expect(within(box, phone)).toBe(true);
+    for (const o of firstBoard) expect(overlaps(box, o)).toBe(false);
+  });
+  it("in a view with no clear room, goes to the nearest clear spot outside it rather than over something", () => {
+    const full: Box[] = [{ x: -50, y: -50, w: 1300, h: 900 }];
+    const spot = keyboardCardSpot(view, full, size);
+    const box = { x: spot.x, y: spot.y, w: spot.w ?? size.w, h: size.h };
+    expect(overlaps(box, full[0])).toBe(false);
+    // Nearest: just under or beside the covering object, not far away.
+    expect(Math.min(Math.abs(box.y - 850), Math.abs(box.x - 1250), Math.abs(box.y + box.h + 50), Math.abs(box.x + box.w + 50))).toBeLessThanOrEqual(64);
+  });
+  it("keeps room under the card for its words to wrap and its state line (narrow window)", () => {
+    // The first board at 390 x 844 without touch: the title sits where the card's state line would go.
+    const narrow: Box = { x: 38, y: 160, w: 286, h: 650 };
+    const title = { x: 38, y: 367, w: 336, h: 40 };
+    const rest = [title, { x: 38, y: 445, w: 336, h: 40 }, { x: 38, y: 497, w: 336, h: 151 }];
+    const spot = keyboardCardSpot(narrow, rest, size, undefined, KEY_CARD_BELOW);
+    const reserved = { x: spot.x, y: spot.y, w: spot.w ?? size.w, h: size.h + KEY_CARD_BELOW };
+    for (const o of rest) expect(overlaps(reserved, o)).toBe(false);
+    expect(within({ x: spot.x, y: spot.y, w: spot.w ?? size.w, h: size.h }, narrow)).toBe(true);
+  });
+  it("leaves a wide view as it was: the full 300 px card", () => {
+    expect(keyboardCardSpot(view, [], size).w).toBeUndefined();
   });
 });
