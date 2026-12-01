@@ -109,6 +109,7 @@ const CHECKS = [
   { name: 'phone-readable', file: 'verify-phone-readable.ts', args: (d) => [d] },
   // These start their own dev servers on other ports.
   { name: 'answer-view', file: 'verify-answer-view.mjs', args: (d) => [d] },
+  { name: 'answer-phone-view', file: 'verify-answer-phone-view.mjs', args: (d) => [d] },
   { name: 'reply-in-view', file: 'verify-reply-in-view.mjs', args: (d) => [d] },
   { name: 'touch', file: 'verify-touch.mjs', args: (d) => [d] },
   { name: 'hint-device', file: 'verify-hint-device.mjs', args: (d) => [d] },

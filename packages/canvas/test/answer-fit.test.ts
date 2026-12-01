@@ -62,4 +62,12 @@ describe("landingBox: what comes into view when an answer lands", () => {
   it("the ask when there is no answer yet", () => {
     expect(landingBox(ask, [], 100)).toEqual(ask);
   });
+  it("the answer alone when the two are wider than the room on screen (a phone, answers beside the ask)", () => {
+    const q = { x: 80, y: 300, maxX: 380, maxY: 380 };
+    const beside = [{ x: 420, y: 300, maxX: 670, maxY: 360 }, { x: 420, y: 380, maxX: 670, maxY: 460 }];
+    expect(landingBox(q, beside, 650, 286)).toEqual({ x: 420, y: 300, maxX: 670, maxY: 460 });
+  });
+  it("the ask with its answer when both fit the width too", () => {
+    expect(landingBox(ask, answers, 1000, 1100)).toEqual({ x: 0, y: 0, maxX: 520, maxY: 900 });
+  });
 });

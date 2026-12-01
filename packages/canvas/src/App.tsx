@@ -1228,7 +1228,8 @@ function Shell() {
       const replies = editor.getCurrentPageShapes().filter((s) => s.meta.replyTo === id);
       const latest = replies.filter((s) => round !== undefined && s.meta.answeredAt === round);
       const answers = (latest.length ? latest : replies).flatMap((s) => editor.getShapePageBounds(s) ?? []);
-      keepInView(landingBox(ask, answers, visiblePage().h));
+      const room = visiblePage();
+      keepInView(landingBox(ask, answers, room.h, room.w));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [answeredAsks]);
