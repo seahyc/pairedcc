@@ -3,7 +3,8 @@
 // the filing: ask "What should the garden grow first next spring?", four options, pick A, cross out
 // B, settle the question. O must count the four options and the settled question (4 open ·
 // 1 settled), not the first board's heading, subtitle and hint card, and must not name the group
-// after the hint heading; canvas_overview names that cluster as O does.
+// after the hint heading but by the person's question (item 215); canvas_overview names that
+// cluster as O does.
 // Starts its own dev server (port 5275) unless PAIRED_URL is set:
 //   node --import tsx tools/verify-overview-hints.ts [screenshot dir]
 import { launch, mcpAgent, openCanvas, startServer, until } from "../eval/lib";
@@ -62,6 +63,8 @@ try {
   const after = await overview("overview-hints-walk.png");
   check("O counts the four options and the settled question, not the hints", after.total === "4 open · 1 settled", after);
   check("no group in O is named after the first board's heading", after.groups.every(([label]) => label !== "Write a thought."), after.groups);
+  // Item 215: the thread is named by the person's question, not by the agent's first option.
+  check("O names the thread by the person's question", after.groups[0]?.[0] === question, after.groups);
   const map: any = await agent.call("canvas_overview", {});
   const labels = (map.clusters ?? []).map((c: any) => c.label);
   check("canvas_overview names no cluster after the first board's heading either", !labels.includes("Write a thought."), labels);

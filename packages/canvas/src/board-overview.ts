@@ -17,6 +17,11 @@ export type OverviewItem = Placed & {
   /** An ask (the person's question card): a group is not named after a question about it. */
   ask?: boolean;
   /**
+   * An agent's answer to an ask, or a reply (`meta.replyTo`): it names a group only when nothing
+   * but asks and answers in it has words, and then after the ask (item 215).
+   */
+  answer?: boolean;
+  /**
    * The board's own words, never edited: the first board's heading, subtitle and hint card, or the
    * tour's (`untouchedHint`). Not the person's thought: never counted, and names a group only when
    * nothing else in it has words (item 214).
@@ -69,7 +74,8 @@ const clip = (text: string, max = 48) => {
 
 /**
  * A group's label: a frame's name; else the card written on its loop's line (`nameId`, item 157);
- * else its heading; else its first words in reading order, passing over asks.
+ * else its heading; else its first words in reading order, passing over asks and answers (a
+ * thread on its own is named by its question).
  */
 export function groupLabel(members: OverviewItem[], nameId?: string) {
   const frame = members.find((m) => m.frame !== undefined);
@@ -80,7 +86,10 @@ export function groupLabel(members: OverviewItem[], nameId?: string) {
   const said = (m: OverviewItem) => Boolean(m.text.trim());
   // The board's own hints name a group only when nothing else in it has words.
   const ordered = sorted.some((m) => !m.hint && said(m)) ? sorted.filter((m) => !m.hint) : sorted;
-  const named = ordered.find((m) => !m.ask && m.heading && said(m)) ?? ordered.find((m) => !m.ask && said(m)) ?? ordered.find(said);
+  // The person's own words first; then a question (a thread on its own is named by its question,
+  // not by the agent's first answer, item 215); then anything.
+  const own = (m: OverviewItem) => !m.ask && !m.answer && said(m);
+  const named = ordered.find((m) => own(m) && m.heading) ?? ordered.find(own) ?? ordered.find((m) => m.ask && said(m)) ?? ordered.find(said);
   return named ? clip(named.text) : members.length === 1 ? "Untitled" : `${members.length} things`;
 }
 

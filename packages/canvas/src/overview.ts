@@ -46,7 +46,7 @@ export function groupName(editor: Editor, shapes: readonly TLShape[], nameId?: s
     const text = "richText" in s.props && !covered.has(s.id) ? richTextPlain(s.props.richText).trim() : "";
     const base = { id: s.id, x: b.x, y: b.y, w: b.w, h: b.h, text, thought: Boolean(text), settled: false, ...(untouchedHint(s.meta) ? { hint: true } : {}) };
     if (s.type === "frame") return [{ ...base, text: "", thought: false, frame: String((s.props as { name?: unknown }).name ?? "") }];
-    return [{ ...base, heading: s.type === "card" && (s.props as { tone?: unknown }).tone === "heading", ...(s.meta.ask ? { ask: true } : {}) }];
+    return [{ ...base, heading: s.type === "card" && (s.props as { tone?: unknown }).tone === "heading", ...(s.meta.ask ? { ask: true } : {}), ...(typeof s.meta.replyTo === "string" ? { answer: true } : {}) }];
   });
   // The overview (O) draws a frame as a group of its own and names the loose pile beside it
   // separately; a cluster that holds both is named after the pile, as that box is. A pile with
