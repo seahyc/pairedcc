@@ -27,14 +27,32 @@ describe("an agent's note beside its target", () => {
     const roomy = { x: spot.x - NOTE_AIR, y: spot.y - NOTE_AIR, w: spot.w + 2 * NOTE_AIR, h: spot.h + 2 * NOTE_AIR };
     expect(others.some((o) => hits(roomy, o))).toBe(false);
   });
-  it("stays in the card's column when the space under it is only a little way down", () => {
-    // A second card 60 px under the target; empty space to the left, where beside would be nearer.
+  it("never goes under the next card down, where it would read as that card's (item 208)", () => {
+    // A second card 60 px under the target, too close for the note between them. Item 118 (c) kept
+    // the note in the column, under the second card; a note there is nearer that card than its own.
     const target = { x: 120, y: 560, w: 240, h: 60 };
     const below = { x: 120, y: 680, w: 240, h: 60 };
     const spot = notePlace(target, { w: 420, h: 81 }, [below]);
-    expect(spot.x).toBe(120);
-    expect(spot.y).toBeGreaterThan(below.y + below.h);
     expect(hits(spot, below)).toBe(false);
+    expect(gap(spot, target)).toBeLessThan(gap(spot, below));
+    expect(gap(spot, target)).toBeLessThanOrEqual(NOTE_GAP);
+  });
+  it("on task 36's tight grid, goes where it is nearer its card than any other (item 208)", () => {
+    // Two rows of three 200 x 66 cards, 24 px apart; the target is the top row's middle card.
+    const cards = Array.from({ length: 6 }, (_, i) => ({ x: (i % 3) * 224, y: Math.floor(i / 3) * 90, w: 200, h: 66 }));
+    const [target] = cards.splice(1, 1);
+    const spot = notePlace(target, { w: 200, h: 59 }, cards);
+    expect(cards.some((o) => hits(spot, o))).toBe(false);
+    for (const o of cards) expect(gap(spot, target)).toBeLessThan(gap(spot, o));
+    expect(gap(spot, target)).toBeLessThanOrEqual(NOTE_GAP);
+  });
+  it("still fits in the gap under its card when the gap holds it", () => {
+    const target = { x: 0, y: 0, w: 240, h: 80 };
+    const below = { x: 0, y: 180, w: 240, h: 80 };
+    const spot = notePlace(target, { w: 200, h: 59 }, [below]);
+    expect(spot.x).toBe(0);
+    expect(spot.y).toBeGreaterThan(80);
+    expect(spot.y + spot.h).toBeLessThan(180);
   });
   it("goes beside when under is far down and beside is near", () => {
     // A tall column of cards under the target, open space to the right.
