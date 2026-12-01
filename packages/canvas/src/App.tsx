@@ -79,7 +79,7 @@ import { FeedbackPanel, SaveState, AgentChip } from "./feedback-panel";
 import { textEditStamps } from "./feedback";
 import { boardHistory, boardSync, startBoardSync } from "./board-sync-browser";
 import { HistoryDialog, SavedBoardsDialog } from "./history-dialog";
-import { bringContentIntoView } from "./reframe";
+import { bringContentIntoView, fitInView } from "./reframe";
 import { calmSeed, seed } from "./seed";
 import { CALM_PAGE_ID, chosenPageName } from "./calm-ids";
 import { checkable, startCheck } from "./learning/check-ui";
@@ -662,12 +662,12 @@ function Shell() {
       }
       if (event.shiftKey && key === "1") {
         event.preventDefault();
-        editor.zoomToFit({ animation: { duration: 180 } });
+        fitInView(editor, "page");
         return;
       }
       if (event.shiftKey && key === "2") {
         event.preventDefault();
-        editor.zoomToSelection({ animation: { duration: 180 } });
+        fitInView(editor, "selection");
         return;
       }
       if (key === "delete" || key === "backspace") {
@@ -1750,7 +1750,7 @@ function Shell() {
         <span className="bottom-divider" />
         <IconButton
           label="Fit all objects"
-          onClick={() => editor.zoomToFit({ animation: { duration: 180 } })}
+          onClick={() => fitInView(editor, "page")}
         >
           <Maximize size={15} />
         </IconButton>

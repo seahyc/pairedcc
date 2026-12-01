@@ -100,6 +100,7 @@ const CHECKS = [
   { name: 'annotate-frame', file: 'verify-annotate-frame.mjs', args: (d) => [d] },
   { name: 'note-neighbour', file: 'verify-note-neighbour.mjs', args: (d) => [d] },
   { name: 'phone-margin', file: 'verify-phone-margin.mjs', args: (d) => [d] },
+  { name: 'fit-calm', file: 'verify-fit-calm.ts', args: (d) => [d] },
   // These start their own dev servers on other ports.
   { name: 'answer-view', file: 'verify-answer-view.mjs', args: (d) => [d] },
   { name: 'touch', file: 'verify-touch.mjs', args: (d) => [d] },

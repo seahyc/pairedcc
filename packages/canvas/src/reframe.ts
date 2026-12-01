@@ -58,6 +58,18 @@ export function fitCamera(bounds: Box, screen: { w: number; h: number }, strip?:
   return below.z > right.z ? below : right;
 }
 
+/**
+ * Fit everything (the zoom bar's button, Shift 1) or the selection (Shift 2) by the canvas's own
+ * rule (item 227): whole, clear of the tool strip, with a margin, zoomed out as far as needed but
+ * never past 100% (tldraw's own fits took a first board to 296%).
+ */
+export function fitInView(editor: Editor, which: "page" | "selection") {
+  const bounds = which === "page" ? editor.getCurrentPageBounds() : editor.getSelectionPageBounds();
+  if (!bounds) return false;
+  editor.setCamera(fitCamera(bounds, editor.getViewportScreenBounds(), toolStrip(editor)), { animation: { duration: 180 } });
+  return true;
+}
+
 export function bringContentIntoView(editor: Editor) {
   const objects = framingCandidates(editor.getCurrentPageShapes(), editor.getCurrentPageId(), (s) => editor.isShapeHidden(s))
     .map((s) => editor.getShapePageBounds(s))
