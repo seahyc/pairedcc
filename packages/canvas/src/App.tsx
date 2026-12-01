@@ -73,6 +73,8 @@ import {
 import { agentLink, agentListeners, connectAgentAccess } from "./agent-client";
 import { convergeForPerson, createComment, createFor } from "./agent-operations";
 import { visibleBoard } from "./comment-spot";
+import { writeSpot } from "./write-spot";
+import { createBlockers } from "./create-spot";
 import { prototypeEnabled, canvasReturnTo } from "./prototype-flags";
 import { toggleLeftOut, togglePinned } from "./leave-out";
 import { followConnectors } from "./connector-follow";
@@ -2073,9 +2075,16 @@ function App() {
       if (editor.getCurrentToolId() !== "select" || editor.getEditingShapeId()) return;
       const point = editor.inputs.getCurrentPagePoint();
       if (editor.getShapeAtPoint(point, { hitInside: true, margin: 4 })) return;
+      // Clear of what is near the tap, so a tap just under or left of a card writes beside it (item 234).
+      const shapes = editor.getCurrentPageShapes().flatMap((s) => {
+        // What is out of view (a folded thread) is not in the way.
+        const b = editor.isShapeHidden(s) ? undefined : editor.getShapePageBounds(s);
+        return b ? [{ type: s.type, bounds: { x: b.x, y: b.y, w: b.w, h: b.h } }] : [];
+      });
+      const spot = writeSpot(point, { w: 300, h: 72 }, createBlockers(shapes, "card", point));
       const id = createShapeId();
       editor.markHistoryStoppingPoint("write a thought");
-      editor.createShape({ id, type: "card", x: point.x - 24, y: point.y - 28, props: { tone: "human" } });
+      editor.createShape({ id, type: "card", x: spot.x, y: spot.y, props: { tone: "human" } });
       editor.select(id);
       startEditingShapeWithRichText(editor, id, { selectAll: true });
     };
