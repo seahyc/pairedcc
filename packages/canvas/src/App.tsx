@@ -527,9 +527,7 @@ function LayerList({ pageId, collapsed, setCollapsed }: { pageId: string; collap
                   else editor.select(s.id);
                   editor.focus();
                 }}
-                onDoubleClick={() =>
-                  editor.zoomToSelection({ animation: { duration: 180 } })
-                }
+                onDoubleClick={() => fitInView(editor, "selection")}
                 aria-label={`Select ${layerName(s)}`}
                 disabled={editor.isShapeHidden(s)}
               >

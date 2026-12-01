@@ -228,7 +228,7 @@ export const toolDefs: ToolDef[] = [
   {
     name: "canvas_focus",
     op: "focus",
-    description: "Move the view to specified objects, or fit all objects if ids are omitted.",
+    description: "Move the view to specified objects, or fit all objects if ids are omitted. Shows them whole, clear of the tool strip, never zoomed in past 100%.",
     input: ids,
     output: "json",
   },

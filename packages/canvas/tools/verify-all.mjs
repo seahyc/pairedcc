@@ -104,6 +104,7 @@ const CHECKS = [
   { name: 'note-neighbour', file: 'verify-note-neighbour.mjs', args: (d) => [d] },
   { name: 'phone-margin', file: 'verify-phone-margin.mjs', args: (d) => [d] },
   { name: 'fit-calm', file: 'verify-fit-calm.ts', args: (d) => [d] },
+  { name: 'focus-calm', file: 'verify-focus-calm.ts', args: (d) => [d] },
   { name: 'shortcuts-fit', file: 'verify-shortcuts-fit.ts', args: (d) => [d] },
   { name: 'narrow-panels', file: 'verify-narrow-panels.ts', args: (d) => [d] },
   { name: 'overview-hints', file: 'verify-overview-hints.ts', args: (d) => [d] },
