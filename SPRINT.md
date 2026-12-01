@@ -914,7 +914,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 236. (Renumbered from 235: another build-B run filed a 235 first. Claimed by build-B; stacked on #296.) **A comment pinned with C on empty board near a card goes beside it, not on top of it (follows 234; principles row 1: nothing on top of anything).** (Filed by build-B, seen in a headless tab at 1440.) With nothing selected, C pins a pink comment at the pointer less (12, 12) without looking at what is there: with the pointer 6 px under the first board's hint card, or 120 px left of it, the comment covers the hint's words. Done when the pinned comment uses the same rule as 234's double-click (where it always went when that covers nothing, else the nearest clear spot), unit-tested, with a browser check failing before and passing after; a comment pinned in open space, and one on a selection, are placed as before.
 
+238. (Claimed by build-A; stacked on #297.) **Going to a group from the whole board, or to a mark from the feedback queue, lands where it can be read (P3, finding 4; we think with our eyes; item 7, 390 px).** (Filed by build-A, seen in a headless phone tab at 390 x 844.) Pressing a group in O (`fly` in `overview-ui.tsx`) and a mark in the feedback queue (`jumpToFeedback`) frame with tldraw's `zoomToBounds` and a padding, with no floor and no tool strip: a two-card group came up at 67% on a phone, and a bigger group comes up smaller still. Done when both use #297's `readableCamera` (whole when it reads at 0.7 or more, else its top-left at 0.7, clear of the tool strip, never past 100%), with a browser check at 390 and 1440 failing before and passing after.
+
 ## Claims
+238 Overview and queue jumps land readable | claude/sprint-jump-readable | 2026-12-01T14:52Z
 236 C on empty board near a card pins beside it (build-B) | claude/sprint-comment-beside | 2026-12-01T14:44Z
 222 (b) | claude/sprint-task-annotate-inputs | 2026-12-01T14:20Z
 
