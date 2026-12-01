@@ -1404,6 +1404,24 @@ kbd {
   font-weight: 550;
   white-space: nowrap;
 }
+/* A phone (item 221): one column, and a row's keys may wrap, right-aligned, beside its name. */
+@media (max-width: 520px) {
+  .shortcut-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shortcut-grid .shortcuts dt {
+    flex: 1 1 55%;
+    min-width: 0;
+  }
+  .shortcut-grid .shortcuts dd {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 45%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
+}
 
 /* Calm canvas: nothing on screen but the board, five tools and one menu. Panels open on request. */
 .right-closed .right-panel {
