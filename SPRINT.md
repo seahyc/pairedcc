@@ -901,6 +901,8 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 229. (PR #290 open, awaiting review: build-A's commit 94e737a with int merged in, opened by build-B; verify-grow-push 13/21 → 21/21 re-run on the merged tree; 18 related checks pass.) **A card that grows while the person writes in it never slides under the card below (text never leaves its container; we think with our eyes).** (Filed by build-A, seen in a headless tab at 1440.) Two cards one under the other, 47 px apart; the person goes back to the first and adds two sentences: it grows from 73 to 238 px tall, under the second card, and the second card covers three of its lines, which are hidden from then on. Done when a card the person writes in (or an agent edits) that grows into something it did not overlap before pushes what it now covers down, with whatever sits below that in the same column, just enough to keep the same gap, in the same undo step as the typing; nothing beside or above moves; unit tests and a headless check at 1440 and 390 fail first, with screenshots. Whether to push neighbours or let the card grow over them is a product choice: recorded under Decisions needed.
 
 ## Claims
+225 (open board file) | claude/sprint-open-file-readable | 2026-12-01T14:20Z
+222 (b) | claude/sprint-task-annotate-inputs | 2026-12-01T14:20Z
 
 ## Done
 - 227. Fit everything and Fit selection never past 100% (build-A, PR opened by build-B): PR #291 (`fitInView` in reframe.ts; verify-fit-calm 8/12 → 12/12; 12 related checks pass; 1279 canvas tests; eval acceptance 10/10, ask loop 5/5, safety 11/11, persistence identical).
