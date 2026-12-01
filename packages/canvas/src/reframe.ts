@@ -130,7 +130,7 @@ function framingObjects(editor: Editor) {
 }
 
 /**
- * Frame a board just opened (the tour) where it can be read, whatever was in view
+ * Frame a board just opened (the tour, a board file) where it can be read, whatever was in view
  * (item 225): the whole page when it reads at 0.7 or more, else a readable part of it. `fromStart`
  * starts from the top-left object in reading order (the tour's first frame) rather than the one
  * last touched.
@@ -141,6 +141,18 @@ export function showReadable(editor: Editor, opts: { fromStart?: boolean } = {})
   const objects = framingObjects(editor).map((o) => (opts.fromStart ? { x: o.x, y: o.y, w: o.w, h: o.h } : o));
   editor.setCamera(reframeCamera(bounds, objects, editor.getViewportScreenBounds(), toolStrip(editor)), { immediate: true });
   return true;
+}
+
+/**
+ * Frame a board file just opened (Menu → Open board file, item 225) where it can be read, from what
+ * was last touched. Loading a snapshot replaces tldraw's instance record, the window's size
+ * included: until tldraw measures the canvas again a moment later, it believes the window is the
+ * one the file was saved in, and a camera set on that size shows a phone the wrong part of the
+ * board. So the canvas is measured first.
+ */
+export function showOpenedBoard(editor: Editor) {
+  editor.updateViewportScreenBounds(editor.getContainer());
+  return showReadable(editor);
 }
 
 export function bringContentIntoView(editor: Editor) {
