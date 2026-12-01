@@ -9,7 +9,7 @@ import { chartLine } from "./data/agent";
 import { authorOf, collectMarks } from "./scratchbook";
 import { clusters } from "./clusters";
 import { coveredThoughts } from "./learning/check-ui";
-import { groupLabel, liftedFrame, type OverviewItem } from "./board-overview";
+import { groupLabel, liftedFrame, untouchedHint, type OverviewItem } from "./board-overview";
 
 // Overview-then-detail: a compact, paginated listing of one level of the board, so an
 // agent can find what matters and then canvas_read/canvas_get only those IDs.
@@ -44,15 +44,15 @@ export function groupName(editor: Editor, shapes: readonly TLShape[], nameId?: s
     const b = editor.getShapePageBounds(s);
     if (!b) return [];
     const text = "richText" in s.props && !covered.has(s.id) ? richTextPlain(s.props.richText).trim() : "";
-    const base = { id: s.id, x: b.x, y: b.y, w: b.w, h: b.h, text, thought: Boolean(text), settled: false };
+    const base = { id: s.id, x: b.x, y: b.y, w: b.w, h: b.h, text, thought: Boolean(text), settled: false, ...(untouchedHint(s.meta) ? { hint: true } : {}) };
     if (s.type === "frame") return [{ ...base, text: "", thought: false, frame: String((s.props as { name?: unknown }).name ?? "") }];
-    return [{ ...base, heading: s.type === "card" && (s.props as { tone?: unknown }).tone === "heading", ...(s.meta.ask ? { ask: true } : {}) }];
+    return [{ ...base, heading: s.type === "card" && (s.props as { tone?: unknown }).tone === "heading", ...(s.meta.ask ? { ask: true } : {}), ...(typeof s.meta.replyTo === "string" ? { answer: true } : {}) }];
   });
   // The overview (O) draws a frame as a group of its own and names the loose pile beside it
   // separately; a cluster that holds both is named after the pile, as that box is. A pile with
   // nothing to be named by but a question (one lifted out of its frame, item 132) is the frame's.
   const loose = items.filter((i) => i.frame === undefined);
-  const pileNamed = loose.some((i) => !i.ask && i.text.trim());
+  const pileNamed = loose.some((i) => !i.ask && !i.hint && i.text.trim());
   if (!pileNamed) {
     // The frame a card in the pile was lifted out of, before any neighbouring frame.
     const own = shapes.flatMap((s) => (typeof s.meta.within === "string" ? items.filter((i) => i.frame !== undefined && i.id === s.meta.within) : []))[0];

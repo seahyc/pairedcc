@@ -78,3 +78,17 @@ describe("a tap on a button drawn on the board", () => {
     expect(act).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("what the action is told", () => {
+  it("a tap and a pointer click are not from a key; a click with no pointer detail (Enter, Space) is", () => {
+    const { h, act, now } = setup();
+    h.onPointerDown(ev());
+    h.onPointerUp(ev());
+    expect(act).toHaveBeenLastCalledWith(false);
+    now.t += 5000;
+    h.onClick({ ...ev({ pointerType: "mouse" }), detail: 1 });
+    expect(act).toHaveBeenLastCalledWith(false);
+    h.onClick({ ...ev(), detail: 0 });
+    expect(act).toHaveBeenLastCalledWith(true);
+  });
+});

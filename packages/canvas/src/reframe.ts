@@ -117,8 +117,9 @@ export function reframeCamera(page: Box, objects: readonly (Box & { at?: number 
   return fitCamera(shown, screen, strip);
 }
 
-export function bringContentIntoView(editor: Editor) {
-  const objects = framingCandidates(editor.getCurrentPageShapes(), editor.getCurrentPageId(), (s) => editor.isShapeHidden(s)).flatMap((s) => {
+/** The page's visible top-level objects as boxes, each with when it was last touched. */
+function framingObjects(editor: Editor) {
+  return framingCandidates(editor.getCurrentPageShapes(), editor.getCurrentPageId(), (s) => editor.isShapeHidden(s)).flatMap((s) => {
     const b = editor.getShapePageBounds(s);
     if (!b) return [];
     // A frame was last touched when anything inside it was.
@@ -126,6 +127,24 @@ export function bringContentIntoView(editor: Editor) {
     const times = inside.map((d) => lastTouched(d.meta)).filter((t): t is number => t !== undefined);
     return [{ x: b.x, y: b.y, w: b.w, h: b.h, at: times.length ? Math.max(...times) : undefined }];
   });
+}
+
+/**
+ * Frame a board just opened (the tour) where it can be read, whatever was in view
+ * (item 225): the whole page when it reads at 0.7 or more, else a readable part of it. `fromStart`
+ * starts from the top-left object in reading order (the tour's first frame) rather than the one
+ * last touched.
+ */
+export function showReadable(editor: Editor, opts: { fromStart?: boolean } = {}) {
+  const bounds = editor.getCurrentPageBounds();
+  if (!bounds) return false;
+  const objects = framingObjects(editor).map((o) => (opts.fromStart ? { x: o.x, y: o.y, w: o.w, h: o.h } : o));
+  editor.setCamera(reframeCamera(bounds, objects, editor.getViewportScreenBounds(), toolStrip(editor)), { immediate: true });
+  return true;
+}
+
+export function bringContentIntoView(editor: Editor) {
+  const objects = framingObjects(editor);
   if (!needsReframe(editor.getViewportPageBounds(), objects)) return false;
   const bounds = editor.getCurrentPageBounds();
   if (!bounds) return false;

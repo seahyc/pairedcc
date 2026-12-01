@@ -13,6 +13,7 @@ import {
   type TLShape,
   type TLShapeId,
 } from "tldraw";
+import { asAgentCopy } from "./person-copy";
 import { sceneInput, orderedScene, arrangeInput, duplicateInput, layoutPositions, arrangeOrigin, groupInput, frameAround, chooseDuplicateOffset } from "./composition";
 import { z } from "zod";
 import {
@@ -840,7 +841,7 @@ export async function executeCommand(
           if (!chosen) throw new Error("No room for the copy beside or below the originals inside their frame, where it would be hidden. Pass offsetX/offsetY, or duplicate the frame itself. Nothing was changed.");
           offset = chosen;
         }
-        editor.duplicateShapes(shapes, offset);
+        asAgentCopy(editor, () => editor.duplicateShapes(shapes, offset));
         const created = editor.getCurrentPageShapes().filter(shape => !before.has(shape.id));
         if (!created.length) throw new Error("Canvas could not create the duplicate objects");
         const feedbackTargets = new Map<string, string>();
