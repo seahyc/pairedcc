@@ -103,6 +103,7 @@ const CHECKS = [
   { name: 'answer-view', file: 'verify-answer-view.mjs', args: (d) => [d] },
   { name: 'touch', file: 'verify-touch.mjs', args: (d) => [d] },
   { name: 'hint-device', file: 'verify-hint-device.mjs', args: (d) => [d] },
+  { name: 'write-in-view', file: 'verify-write-in-view.mjs', args: (d) => [d] },
   { name: 'early-agent', file: 'verify-early-agent.mjs', args: (d) => [d] },
   { name: 'ask-live', file: 'verify-ask-live.mjs', args: (d) => [d] },
   { name: 'answer-beside', file: 'verify-answer-beside.mjs', args: (d) => [d] },
