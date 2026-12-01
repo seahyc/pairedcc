@@ -505,7 +505,9 @@ export function annotateObject(editor: Editor, value: unknown) {
   const walls = chosen ? [] : frameWalls(editor, { x: bounds.midX, y: bounds.midY });
   const placed = chosen ? undefined : notePlace(bounds, { w: width, h: 28 + 22 * Math.max(1, lines) }, othersOnPage(editor, new Set([target.id])), input.side, walls);
   const x = input.x ?? placed?.x ?? bounds.x, y = input.y ?? placed?.y ?? bounds.maxY + 60;
-  const meta = { name: input.author === HUMAN ? "Feedback" : "Agent note", role: "annotation", targetId: target.id, status: "open", author: input.author };
+  // What the note was derived from, as create records it (item 210 a): the note shows as stale when one changes.
+  const inputs = input.inputs ? recordInputs(editor, input.inputs) : undefined;
+  const meta = { name: input.author === HUMAN ? "Feedback" : "Agent note", role: "annotation", targetId: target.id, status: "open", author: input.author, ...(inputs ? { inputs } : {}) };
   editor.markHistoryStoppingPoint("add feedback");
   let id = createShapeId();
   editor.run(() => {
