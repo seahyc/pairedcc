@@ -81,6 +81,7 @@ const CHECKS = [
   { name: 'stale-edges', file: 'verify-stale-edges.mjs', args: (d) => [d] },
   // Listed ahead of their merge; a check whose file is not in tools/ yet is passed over.
   { name: 'keyboard', file: 'verify-keyboard.mjs', args: (d) => [d] },
+  { name: 'keyboard-narrow', file: 'verify-keyboard-narrow.mjs', args: (d) => [d] },
   { name: 'heard', file: 'verify-heard.mjs', args: (d) => [d] },
   { name: 'pin-context', file: 'verify-pin-context.mjs', args: (d) => [d] },
   { name: 'ask-image', file: 'verify-ask-image.mjs', args: (d) => [d] },
@@ -98,8 +99,11 @@ const CHECKS = [
   { name: 'data-spot', file: 'verify-data-spot.mjs', args: (d) => [d] },
   { name: 'frame-clear', file: 'verify-frame-clear.mjs', args: (d) => [d] },
   { name: 'annotate-frame', file: 'verify-annotate-frame.mjs', args: (d) => [d] },
+  { name: 'annotate-inputs', file: 'verify-annotate-inputs.mjs', args: (d) => [d] },
+  { name: 'note-neighbour', file: 'verify-note-neighbour.mjs', args: (d) => [d] },
   { name: 'phone-margin', file: 'verify-phone-margin.mjs', args: (d) => [d] },
   { name: 'overview-hints', file: 'verify-overview-hints.ts', args: (d) => [d] },
+  { name: 'phone-readable', file: 'verify-phone-readable.ts', args: (d) => [d] },
   // These start their own dev servers on other ports.
   { name: 'answer-view', file: 'verify-answer-view.mjs', args: (d) => [d] },
   { name: 'touch', file: 'verify-touch.mjs', args: (d) => [d] },
@@ -152,10 +156,15 @@ const CHECKS = [
   { name: 'group-names', file: 'verify-group-names.ts', args: (d) => [d] },
   { name: 'answer-queue', file: 'verify-answer-queue.ts', args: () => [] },
   { name: 'ask-nearest', file: 'verify-ask-nearest.ts', args: (d) => [d] },
+  { name: 'ask-guessing', file: 'verify-ask-guessing.ts', args: () => [] },
   { name: 'overview-lifted', file: 'verify-overview-lifted.ts', args: (d) => [d] },
   { name: 'fold', file: 'verify-fold.mjs', args: (d) => [d] },
   { name: 'focus', file: 'verify-focus.mjs', args: (d) => [d] },
   { name: 'thread-limit', file: 'verify-thread-limit.mjs', args: (d) => [d] },
+  { name: 'board-taps', file: 'verify-board-taps.ts', args: (d) => [d] },
+  { name: 'fold-room', file: 'verify-fold-room.ts', args: (d) => [d] },
+  { name: 'fold-outline', file: 'verify-fold-outline.ts', args: (d) => [d] },
+  { name: 'check-taps', file: 'verify-check-taps.ts', args: (d) => [d] },
 ].filter((c) => existsSync(join(dirname(fileURLToPath(import.meta.url)), c.file)));
 const SKIPPED = [
   { name: 'board-sync-server', reason: 'needs Postgres and Redis; run `pnpm --filter @pairedcc/canvas verify:sync-server`' },
