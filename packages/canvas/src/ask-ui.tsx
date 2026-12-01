@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { atom, startEditingShapeWithRichText, useEditor, useValue, type Editor, type TLShape, type TLShapeId } from "tldraw";
 import { agentActivity, agentListeners, agentLink, announceAsk, chatAgentActivity } from "./agent-client";
+import { visibleBoard } from "./comment-spot";
 import { askDirect, askOf, createAsk, describeAsk, retryAsk, shouldSend, writtenByPerson } from "./asks";
 import { announceState, askAnnouncement, askStatusLine, isQuestion, liveText, optionsInLatestRound, retryLabel, BAR_MARGIN, placeBar, statusRoom, statusSpot, statusWidth, STATUS_ROOM } from "./ask-rules";
 import { sourceOf } from "./import-meta";
@@ -304,7 +305,7 @@ export function askSelection(editor: Editor, onNotice: (text: string) => void, k
       sendCard(editor, host.id, shapes.map((s) => s.id), keepInView);
       editor.selectNone();
     } else {
-      const id = createAsk(editor, { targetIds: shapes.map((s) => s.id) });
+      const id = createAsk(editor, { targetIds: shapes.map((s) => s.id), view: visibleBoard(editor) });
       editor.setCurrentTool("select");
       editor.select(id);
       const box = editor.getShapePageBounds(id);
