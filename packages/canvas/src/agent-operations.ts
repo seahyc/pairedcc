@@ -530,7 +530,8 @@ export function annotateObject(editor: Editor, value: unknown) {
   });
   // Where the note went relative to its object, so an agent need not read coordinates (item 163 a).
   const note = editor.getShapePageBounds(id);
-  return { ...describeObject(editor, id), ...(note ? { placed: placedWords(note, bounds) } : {}) };
+  // What it recorded as its inputs, so an agent need not read the note to check (item 241 c).
+  return { ...describeObject(editor, id), ...(note ? { placed: placedWords(note, bounds) } : {}), ...(inputs ? { inputs } : {}) };
 }
 type Rect = { x: number; y: number; w: number; h: number };
 const hits = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -910,7 +911,7 @@ export async function executeCommand(
         type: s.type,
         meta: { ...s.meta, createdBy: actor, ...(inputs ? { inputs } : {}) },
       });
-      return { ...describeObject(editor, id), ...(placed ? { placed } : {}) };
+      return { ...describeObject(editor, id), ...(placed ? { placed } : {}), ...(inputs ? { inputs } : {}) };
     }
     case "update": {
       // The person's words stay theirs; checked before anything is written.
