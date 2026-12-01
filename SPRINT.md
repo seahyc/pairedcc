@@ -874,7 +874,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 213. (Claimed by build-A.) **Check me answers a finger too (P5, finding 9; item 7, touch).** (Filed by build-A, seen in a headless phone tab, 390 x 664 with touch, while doing 209.) In a Check me box on a phone, tapping "Show me the answer" after writing does nothing (the box stays open; no click follows a touch on the board), and so does "Skip, show me": the person cannot get past the check with a finger. Done when a tap on either acts once through 209's shared tap rule, a click and Enter still work (Enter keeps returning focus to the board as #260 made it), with a browser check with touch at 390 that fails first.
 
+214. (Claimed by build-A.) **The whole board (O) counts and names only what was written, not the first board's own hints (P3, finding 4: whose is what must be seen; finding 1).** (Filed by build-A, seen in a headless tab at 1440.) On a first board the person asks "What should the garden grow first next spring?", gets four options, picks A, crosses out B and settles the question. O then says "7 open · 1 settled" and names the one group "Write a thought.": the first board's heading, its subtitle and its hint card, which the person never touched, are counted as three open thoughts of theirs and name the group the person's question sits in, and a brand-new board's O says "3 open" before anything was written. `canvas_overview` names that cluster "Write a thought." too. Done when an untouched first-board object (`meta.seed` and never edited, the rule `writtenByPerson` uses) is counted neither open nor settled and names a group only when nothing else in it has words, in O and in `canvas_overview` alike; a hint the person edits counts as theirs; unit tests fail first and a headless check shows O before and after.
+
 ## Claims
+- 214 O counts only what was written | claude/sprint-overview-seed | 2026-12-01T03:32Z
 - 213 Check me answers a finger | claude/sprint-check-taps | 2026-12-01T03:23Z
 
 ## Done
