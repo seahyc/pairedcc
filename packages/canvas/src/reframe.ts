@@ -144,6 +144,18 @@ export function showReadable(editor: Editor, opts: { fromStart?: boolean } = {})
 }
 
 /**
+ * Fit everything (the zoom bar's button, Shift 1) or the selection (Shift 2) by the canvas's own
+ * rule (item 227): whole, clear of the tool strip, with a margin, zoomed out as far as needed but
+ * never past 100% (tldraw's own fits took a first board to 296%).
+ */
+export function fitInView(editor: Editor, which: "page" | "selection") {
+  const bounds = which === "page" ? editor.getCurrentPageBounds() : editor.getSelectionPageBounds();
+  if (!bounds) return false;
+  editor.setCamera(fitCamera(bounds, editor.getViewportScreenBounds(), toolStrip(editor)), { animation: { duration: 180 } });
+  return true;
+}
+
+/**
  * Frame a board file just opened (Menu → Open board file, item 225) where it can be read, from what
  * was last touched. Loading a snapshot replaces tldraw's instance record, the window's size
  * included: until tldraw measures the canvas again a moment later, it believes the window is the
