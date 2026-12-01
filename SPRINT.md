@@ -855,6 +855,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 200. (Unclaimed: build-A stopped at the PAUSE with it built and verified locally but not pushed (check-keys 10/10, 1157 canvas tests); redo on top of #259.) **Check me from the keyboard, end to end (item 7, keyboard; small steps, each one checked).** (Filed by build-A, seen in a tab at 1440: E, type, ⌘/Ctrl+↵ → still open; Tab, Enter → committed, focus on `<body>`, nothing selected.) In a Check me box ⌘/Ctrl+↵ does nothing, though it sends any card on the board; and after committing or skipping, keyboard focus is left on the page body with nothing selected, so P, X, S or C need a click first. Done when ⌘/Ctrl+↵ in the box commits (an empty box still says to write something or skip), and after commit or skip the board has focus with what came back selected (the answer the check held, or the settled thought it covered; nothing when a guess was committed before its answer came), so P picks the answer straight away, with unit tests where pure and a browser check that fails first.
 
 ## Claims
+- 200 | claude/sprint-check-keys | 2026-12-01T01:15Z (build-A)
 
 ## Done
 - 198. Check me fits a phone (build-A): PR #259, stacked on #258 (`checkLayout` in check.ts, and `revealPan` brings back what a check held; verify-check-phone 10/12 → 12/12, then 12/13 → 13/13; check-me, predict-check, recall pass; 1102 canvas tests).
