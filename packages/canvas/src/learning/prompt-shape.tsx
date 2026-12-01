@@ -1,5 +1,5 @@
 import { prototypeEnabled } from "../prototype-flags";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   BaseBoxShapeUtil,
   HTMLContainer,
@@ -15,6 +15,7 @@ import {
   type TLShapeId,
 } from "tldraw";
 import { revision } from "../operations";
+import { tapHandlers, type TapStore } from "../tap";
 import { authorOf } from "../scratchbook";
 import { nextRecall, recallOf, snoozeRecall } from "./recall";
 import { checkCommitKey, checkReturn, revealPan } from "./check";
@@ -155,6 +156,7 @@ function PromptView({ shape }: { shape: PromptShape }) {
   const editor = useEditor();
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
+  const taps = useRef<TapStore>({ current: null, last: null });
   const hidden = useValue("prompt hides", () => waitingOn(editor, shape.id).length, [editor, shape.id]);
   // A check the person asked for (Check me) is part of the default board, not the prototype.
   const check = typeof shape.meta.check === "string";
@@ -169,6 +171,12 @@ function PromptView({ shape }: { shape: PromptShape }) {
   const copy = guess ? guessCopy : check ? checkCopy : modeCopy[shape.props.mode];
   const { status } = shape.props;
   const stop = (e: React.PointerEvent | React.KeyboardEvent) => editor.markEventAsHandled(e);
+  // A button here acts on a tap as well as a click (item 213), and the board still never takes
+  // its press for its own (the form marks every press as handled; so does each button).
+  const onBoard = (act: (byKey: boolean) => void) => {
+    const h = tapHandlers(taps.current, act);
+    return { ...h, onPointerDown: (e: React.PointerEvent) => { stop(e); h.onPointerDown(e); } };
+  };
   const commit = (byEnter: boolean) => {
     try {
       answer(editor, shape, commitResponse(shape.props, draft), byEnter);
@@ -210,13 +218,14 @@ function PromptView({ shape }: { shape: PromptShape }) {
           <div className="learn-actions">
             <button
               className="learn-commit"
-              // A click from Enter on the focused button has no pointer detail.
-              onClick={(e) => commit(e.detail === 0)}
+              // A click from Enter on the focused button has no pointer detail; a finger on the
+              // board never makes a click, so a tap is recognised too (item 213).
+              {...onBoard((byKey) => commit(byKey))}
               title="⌘/Ctrl+↵"
             >
               {guess && !answered ? "Commit my guess" : copy.commit}
             </button>
-            <button className="learn-skip" onClick={(e) => answer(editor, shape, skipPrompt(shape.props), e.detail === 0)}>
+            <button className="learn-skip" {...onBoard((byKey) => answer(editor, shape, skipPrompt(shape.props), byKey))}>
               Skip, show me
             </button>
           </div>

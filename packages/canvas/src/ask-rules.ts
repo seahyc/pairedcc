@@ -324,6 +324,22 @@ export function landedAnswers(asks: readonly { id: string; answeredAt?: number }
 }
 
 /**
+ * Item 228: an agent's reply to a comment (not an ask: an ask's answers land as the ask) lands on
+ * that comment at the time it was made, one entry per comment for its newest reply, in the shape
+ * landedAnswers takes, so a reply is brought into view by the same rule as an answer (#87).
+ */
+export function replyLandings(shapes: readonly { id: string; meta: Record<string, unknown> }[]) {
+  const asks = new Set(shapes.filter((s) => s.meta.ask && typeof s.meta.ask === "object").map((s) => s.id));
+  const newest = new Map<string, number>();
+  for (const s of shapes) {
+    const to = s.meta.replyTo, at = s.meta.createdAt;
+    if (typeof to !== "string" || typeof at !== "number" || asks.has(to) || s.meta.author === "Human") continue;
+    newest.set(to, Math.max(newest.get(to) ?? 0, at));
+  }
+  return [...newest].map(([id, answeredAt]) => ({ id, answeredAt }));
+}
+
+/**
  * What to tell the person when an ask on a page they are not looking at is answered or fails:
  * the agent responded, so it must be seen (never silence). Nothing when the ask is on screen,
  * where its own status line says it, or when its state did not just change to an outcome.
