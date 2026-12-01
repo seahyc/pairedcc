@@ -99,6 +99,7 @@ const CHECKS = [
   { name: 'frame-clear', file: 'verify-frame-clear.mjs', args: (d) => [d] },
   { name: 'annotate-frame', file: 'verify-annotate-frame.mjs', args: (d) => [d] },
   { name: 'phone-margin', file: 'verify-phone-margin.mjs', args: (d) => [d] },
+  { name: 'tour-readable', file: 'verify-tour-readable.ts', args: (d) => [d] },
   { name: 'phone-readable', file: 'verify-phone-readable.ts', args: (d) => [d] },
   // These start their own dev servers on other ports.
   { name: 'answer-view', file: 'verify-answer-view.mjs', args: (d) => [d] },
