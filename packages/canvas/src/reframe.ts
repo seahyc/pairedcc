@@ -37,6 +37,23 @@ export function toolStrip(editor: Editor): Strip | undefined {
   return { right: Math.max(0, strip.right - canvas.left), bottom: Math.max(0, strip.bottom - canvas.top) };
 }
 
+/** The room left for the board: right of the strip, or below it. */
+type Room = { left: number; top: number; w: number; h: number };
+const rooms = (screen: { w: number; h: number }, strip?: Strip): Room[] => {
+  const room = (left: number, top: number) => ({ left, top, w: screen.w - left - EDGE_MARGIN, h: screen.h - top - EDGE_MARGIN });
+  const right = room((strip?.right ?? 0) + EDGE_MARGIN, EDGE_MARGIN);
+  return strip ? [right, room(EDGE_MARGIN, strip.bottom + EDGE_MARGIN)] : [right];
+};
+/** The box with room for the ✦ marks left of its cards. */
+const marked = (b: Box) => ({ x: b.x - MARK_ROOM, y: b.y, w: b.w + MARK_ROOM, h: b.h });
+const zoomIn = (b: Box, r: Room) => Math.max(0.05, Math.min(1, r.w / b.w, r.h / b.h));
+/** The room that shows `b` larger, and the zoom it shows it at. Later rooms win only when larger. */
+const bestRoom = (b: Box, screen: { w: number; h: number }, strip?: Strip) =>
+  rooms(screen, strip).reduce<{ room: Room; z: number } | undefined>((best, room) => {
+    const z = zoomIn(b, room);
+    return best && best.z >= z ? best : { room, z };
+  }, undefined)!;
+
 /**
  * The camera that shows `bounds` (page units) whole in the canvas (`screen`, pixels), clear of the
  * tool strip, with the ✦ marks left of the cards and a margin on every side, never past 100%.
@@ -44,18 +61,86 @@ export function toolStrip(editor: Editor): Strip | undefined {
  * tldraw's camera: screen = (page + camera) * z.
  */
 export function fitCamera(bounds: Box, screen: { w: number; h: number }, strip?: Strip) {
-  const b = { x: bounds.x - MARK_ROOM, y: bounds.y, w: bounds.w + MARK_ROOM, h: bounds.h };
-  const fit = (left: number, top: number) => {
-    const room = { w: screen.w - left - EDGE_MARGIN, h: screen.h - top - EDGE_MARGIN };
-    const z = Math.max(0.05, Math.min(1, room.w / b.w, room.h / b.h));
-    // Centred in the room that is left over.
-    const sx = left + (room.w - b.w * z) / 2, sy = top + (room.h - b.h * z) / 2;
-    return { x: sx / z - b.x, y: sy / z - b.y, z };
-  };
-  const right = fit((strip?.right ?? 0) + EDGE_MARGIN, EDGE_MARGIN);
-  if (!strip) return right;
-  const below = fit(EDGE_MARGIN, strip.bottom + EDGE_MARGIN);
-  return below.z > right.z ? below : right;
+  const b = marked(bounds);
+  const { room, z } = bestRoom(b, screen, strip);
+  // Centred in the room that is left over.
+  const sx = room.left + (room.w - b.w * z) / 2, sy = room.top + (room.h - b.h * z) / 2;
+  return { x: sx / z - b.x, y: sy / z - b.y, z };
+}
+
+/**
+ * The smallest zoom a reframe shows the board at: a card's 16 px words at 11 px or more (item 211).
+ * Below it a phone showed a 1440 board's cards at about 7 px, to be pinched before it could be read.
+ */
+export const READABLE_ZOOM = 0.7;
+/** How far (page units) an object may stand from the newest one and still be shown with it. */
+export const NEXT_TO = 120;
+
+/** When the person or an agent last wrote, answered or marked an object: the newest time it carries. */
+export function lastTouched(meta: Record<string, unknown>): number | undefined {
+  const ask = meta.ask && typeof meta.ask === "object" ? (meta.ask as Record<string, unknown>).askedAt : undefined;
+  const times = [meta.createdAt, meta.updatedAt, meta.answeredAt, meta.markedAt, meta.settledAt, ask].filter((t): t is number => typeof t === "number" && Number.isFinite(t));
+  return times.length ? Math.max(...times) : undefined;
+}
+
+const gapBetween = (a: Box, b: Box) => Math.hypot(Math.max(0, a.x - (b.x + b.w), b.x - (a.x + a.w)), Math.max(0, a.y - (b.y + b.h), b.y - (a.y + a.h)));
+const unionOf = (a: Box, b: Box): Box => {
+  const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+};
+
+/**
+ * The camera a reframe uses (item 211). The whole page (`page`) when it fits at a readable zoom,
+ * as `fitCamera` frames it. Otherwise the object last touched (`at`; the top-left one in reading
+ * order when none has a time), with what stands next to it, nearest first, for as long as all of
+ * it still reads at `READABLE_ZOOM` or more. An object too big to read whole shows its top-left
+ * corner at that zoom, in the room `fitCamera` would choose for it.
+ */
+export function reframeCamera(page: Box, objects: readonly (Box & { at?: number })[], screen: { w: number; h: number }, strip?: Strip) {
+  const whole = fitCamera(page, screen, strip);
+  if (whole.z >= READABLE_ZOOM || objects.length === 0) return whole;
+  const timed = objects.filter((o) => o.at !== undefined);
+  const anchor = timed.length
+    ? timed.reduce((a, b) => (b.at! > a.at! ? b : a))
+    : objects.reduce((a, b) => (b.y < a.y - 0.5 || (Math.abs(b.y - a.y) <= 0.5 && b.x < a.x) ? b : a));
+  const readable = (b: Box) => bestRoom(marked(b), screen, strip).z >= READABLE_ZOOM;
+  if (!readable(anchor)) {
+    const b = marked(anchor), { room } = bestRoom(b, screen, strip);
+    return { x: room.left / READABLE_ZOOM - b.x, y: room.top / READABLE_ZOOM - b.y, z: READABLE_ZOOM };
+  }
+  let shown: Box = anchor;
+  const near = objects.filter((o) => o !== anchor && gapBetween(o, anchor) <= NEXT_TO).sort((a, b) => gapBetween(a, anchor) - gapBetween(b, anchor));
+  for (const o of near) {
+    const more = unionOf(shown, o);
+    if (readable(more)) shown = more;
+  }
+  return fitCamera(shown, screen, strip);
+}
+
+/** The page's visible top-level objects as boxes, each with when it was last touched. */
+function framingObjects(editor: Editor) {
+  return framingCandidates(editor.getCurrentPageShapes(), editor.getCurrentPageId(), (s) => editor.isShapeHidden(s)).flatMap((s) => {
+    const b = editor.getShapePageBounds(s);
+    if (!b) return [];
+    // A frame was last touched when anything inside it was.
+    const inside = [s, ...[...editor.getShapeAndDescendantIds([s.id])].flatMap((id) => editor.getShape(id) ?? [])];
+    const times = inside.map((d) => lastTouched(d.meta)).filter((t): t is number => t !== undefined);
+    return [{ x: b.x, y: b.y, w: b.w, h: b.h, at: times.length ? Math.max(...times) : undefined }];
+  });
+}
+
+/**
+ * Frame a board just opened (the tour) where it can be read, whatever was in view
+ * (item 225): the whole page when it reads at 0.7 or more, else a readable part of it. `fromStart`
+ * starts from the top-left object in reading order (the tour's first frame) rather than the one
+ * last touched.
+ */
+export function showReadable(editor: Editor, opts: { fromStart?: boolean } = {}) {
+  const bounds = editor.getCurrentPageBounds();
+  if (!bounds) return false;
+  const objects = framingObjects(editor).map((o) => (opts.fromStart ? { x: o.x, y: o.y, w: o.w, h: o.h } : o));
+  editor.setCamera(reframeCamera(bounds, objects, editor.getViewportScreenBounds(), toolStrip(editor)), { immediate: true });
+  return true;
 }
 
 /**
@@ -71,13 +156,11 @@ export function fitInView(editor: Editor, which: "page" | "selection") {
 }
 
 export function bringContentIntoView(editor: Editor) {
-  const objects = framingCandidates(editor.getCurrentPageShapes(), editor.getCurrentPageId(), (s) => editor.isShapeHidden(s))
-    .map((s) => editor.getShapePageBounds(s))
-    .filter((b): b is NonNullable<typeof b> => !!b);
+  const objects = framingObjects(editor);
   if (!needsReframe(editor.getViewportPageBounds(), objects)) return false;
   const bounds = editor.getCurrentPageBounds();
   if (!bounds) return false;
   const screen = editor.getViewportScreenBounds();
-  editor.setCamera(fitCamera(bounds, screen, toolStrip(editor)), { immediate: true });
+  editor.setCamera(reframeCamera(bounds, objects, screen, toolStrip(editor)), { immediate: true });
   return true;
 }

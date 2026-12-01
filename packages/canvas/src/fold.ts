@@ -18,21 +18,72 @@ export function foldChoice(meta: Meta): FoldChoice | undefined {
   return meta.fold === "open" || meta.fold === "folded" ? meta.fold : undefined;
 }
 
-/** Finished: the person picked one of its answers, or settled the ask or an answer. */
-export function threadFinished(ask: Meta, answers: Meta[]) {
-  return ask.settled === true || answers.some((a) => a.mark === "picked" || a.settled === true);
+/**
+ * Finished: the person picked one of its answers, or settled the ask or an answer, and left
+ * nothing open on it (`blocked`: a comment of theirs on it is still open, item 220).
+ */
+export function threadFinished(ask: Meta, answers: Meta[], blocked = false) {
+  return !blocked && (ask.settled === true || answers.some((a) => a.mark === "picked" || a.settled === true));
 }
 
 /** Folded as saved with the board (what an agent is told): the person's choice, else finished. */
-export function foldedSaved(ask: Meta, answers: Meta[]) {
+export function foldedSaved(ask: Meta, answers: Meta[], blocked = false) {
   const choice = foldChoice(ask);
-  return choice === "folded" || (choice !== "open" && threadFinished(ask, answers));
+  return choice === "folded" || (choice !== "open" && threadFinished(ask, answers, blocked));
 }
 
 /** Folded as the board shows it now: as saved, except that a thread the person is on stays open. */
-export function foldedShown(ask: Meta, answers: Meta[], touched: boolean) {
+export function foldedShown(ask: Meta, answers: Meta[], touched: boolean, blocked = false) {
   if (foldChoice(ask) === "folded") return true;
-  return foldedSaved(ask, answers) && !touched;
+  return foldedSaved(ask, answers, blocked) && !touched;
+}
+
+type Attachable = { id: string; type: string; meta: Meta };
+const targetsOf = (meta: Meta) =>
+  Array.isArray(meta.targetIds) && meta.targetIds.length
+    ? meta.targetIds.filter((id): id is string => typeof id === "string")
+    : typeof meta.targetId === "string" ? [meta.targetId] : [];
+/**
+ * Item 220: what hangs off a thread besides its question and answers (`members`), so that it folds
+ * with it instead of pointing at nothing. `ids`: comments and notes about its cards only (every
+ * target in the thread), the replies to those, and so on, and the arrows from them or from `asks`
+ * to the thread. `asks`: the person's questions about its cards (a comment ending in ?, or a
+ * follow-up about an answer). Those are the person going on with the thread, not finishing it:
+ * they are never folded away with it, and it stays open while one of them is still open itself.
+ * `open` counts the person's plain comments among `ids` still open, which also keep it open.
+ * `comments` counts the comments and notes it folds away, for the folded line.
+ */
+export function threadAttachments(members: ReadonlySet<string>, shapes: readonly Attachable[]) {
+  const within = new Set(members);
+  const cards: Attachable[] = [];
+  const asks: string[] = [];
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const s of shapes) {
+      if (within.has(s.id) || s.type === "arrow" || asks.includes(s.id)) continue;
+      const targets = targetsOf(s.meta);
+      const reply = typeof s.meta.replyTo === "string" ? s.meta.replyTo : undefined;
+      if (!((reply && within.has(reply)) || (!reply && targets.length && targets.every((t) => within.has(t))))) continue;
+      grew = true;
+      if (s.meta.ask && typeof s.meta.ask === "object") asks.push(s.id);
+      else {
+        within.add(s.id);
+        cards.push(s);
+      }
+    }
+  }
+  const ids = new Set(cards.map((c) => c.id));
+  for (const s of shapes) {
+    if (s.type !== "arrow" || typeof s.meta.fromId !== "string" || typeof s.meta.toId !== "string") continue;
+    const ends = [s.meta.fromId, s.meta.toId];
+    if (ends.every((e) => within.has(e) || asks.includes(e)) && ends.some((e) => ids.has(e) || asks.includes(e))) ids.add(s.id);
+  }
+  return {
+    ids,
+    asks,
+    open: cards.filter((c) => c.meta.author === "Human" && c.meta.status === "open").length,
+    comments: cards.filter((c) => typeof c.meta.replyTo !== "string").length,
+  };
 }
 
 /**
@@ -59,16 +110,17 @@ function undecidedLine(answers: { meta: Meta }[]) {
  * What the folded line says: the question, the answer the person picked (or that it is settled).
  * A thread folded only to make room (`undecided`) says instead how many answers wait for a pick.
  */
-export function foldLine(question: string, answers: { text: string; meta: Meta }[], undecided = false) {
+export type FoldLine = { question: string; answer: string; more: number; comments?: number; undecided?: string };
+export function foldLine(question: string, answers: { text: string; meta: Meta }[], undecided = false, comments = 0): FoldLine {
   const q = question.trim() || "(question)";
   if (undecided) {
-    return { question: q, answer: "", more: 0, undecided: undecidedLine(answers) };
+    return { question: q, answer: "", more: 0, ...(comments ? { comments } : {}), undecided: undecidedLine(answers) };
   }
   const primary = primaryAnswer(answers);
   const first = primary?.answer.text.trim();
   const answer = first ? `${first}${primary!.others > 0 ? ` (+${primary!.others})` : ""}` : "";
   const more = answers.length - (first ? 1 : 0);
-  return { question: q, answer, more };
+  return { question: q, answer, more, ...(comments ? { comments } : {}) };
 }
 
 /**
@@ -87,6 +139,8 @@ export type ThreadState = {
   choice: FoldChoice | undefined;
   /** The person is on it: something in it selected or being written. */
   touched: boolean;
+  /** A comment of the person's on it is still open (item 220): it is never folded to make room. */
+  blocked?: boolean;
 };
 /**
  * The threads on one page folded only because more recent unfinished threads are open. Newest
@@ -102,7 +156,7 @@ export function crowdFolded(threads: readonly ThreadState[]): Set<string> {
   let open = 0;
   for (const t of [...threads].sort((a, b) => b.askedAt - a.askedAt || (a.id < b.id ? 1 : -1))) {
     if (t.choice === "folded" || t.finished) continue;
-    const foldable = !t.touched && t.choice !== "open" && t.state === "answered" && t.answers > 0;
+    const foldable = !t.touched && !t.blocked && t.choice !== "open" && t.state === "answered" && t.answers > 0;
     if (foldable && open >= CROWD_LIMIT) folded.add(t.id);
     else open++;
   }
@@ -184,15 +238,72 @@ function crowdOnPage(editor: Editor, pageId: string) {
       askedAt: typeof ask.askedAt === "number" ? ask.askedAt : 0,
       state: typeof ask.state === "string" ? ask.state : "",
       answers: answers.length,
-      finished: threadFinished(s.meta, answers),
+      finished: threadFinished(s.meta, answers, threadBlocked(editor, s)),
       choice: foldChoice(s.meta),
       touched: false,
+      blocked: threadBlocked(editor, s),
     }];
   });
   const folded = crowdFolded(threads);
   pages.set(pageId, { key, folded });
   return folded;
 }
+/**
+ * Item 220: per page, what hangs off each thread (threadAttachments) and which threads each such
+ * object hangs off. Only shapes that point somewhere (a reply, a comment's targets, an arrow's ends)
+ * are scanned, so a change on a big board costs one pass over its shapes. Indexed once per change.
+ */
+type Attached = ReturnType<typeof threadAttachments>;
+const attachIndex = new WeakMap<Editor, Map<string, { key: unknown; byAsk: Map<string, Attached>; owners: Map<string, string[]> }>>();
+function attachmentsOnPage(editor: Editor, pageId: string) {
+  const current = pageId === editor.getCurrentPageId();
+  const key = current ? editor.getCurrentPageShapes() : (editor as Partial<Editor>).store?.history.get();
+  let pages = attachIndex.get(editor);
+  if (!pages) attachIndex.set(editor, (pages = new Map()));
+  const hit = pages.get(pageId);
+  if (key !== undefined && hit?.key === key) return hit;
+  const shapes = pageShapes(editor, pageId);
+  const pointing = shapes.filter((s) =>
+    s.type === "arrow" ? typeof s.meta.fromId === "string" : typeof s.meta.replyTo === "string" || targetsOf(s.meta).length > 0);
+  const byAsk = new Map<string, Attached>();
+  const owners = new Map<string, string[]>();
+  if (pointing.length) {
+    const replies = new Map<string, string[]>();
+    for (const s of pointing) if (typeof s.meta.replyTo === "string") (replies.get(s.meta.replyTo) ?? replies.set(s.meta.replyTo, []).get(s.meta.replyTo)!).push(s.id);
+    for (const s of shapes) {
+      if (!isAsk(s)) continue;
+      const got = threadAttachments(new Set([s.id, ...(replies.get(s.id) ?? [])]), pointing);
+      if (!got.ids.size) continue;
+      byAsk.set(s.id, got);
+      for (const id of got.ids) (owners.get(id) ?? owners.set(id, []).get(id)!).push(s.id);
+    }
+  }
+  const entry = { key, byAsk, owners };
+  pages.set(pageId, entry);
+  return entry;
+}
+const none: Attached = { ids: new Set(), asks: [], open: 0, comments: 0 };
+/** What hangs off this ask's thread: comments and notes on it, their replies and arrows (item 220). */
+export function attachmentsOf(editor: Editor, ask: TLShape): Attached {
+  const pageId = editor.getAncestorPageId(ask);
+  return (pageId && attachmentsOnPage(editor, pageId).byAsk.get(ask.id)) || none;
+}
+/**
+ * The person left something open on this thread, so it is not finished (item 220): a plain comment
+ * of theirs still open, or a question of theirs about its cards whose own thread is not folded as
+ * saved (answered and picked, settled, or folded by them). Saved state only, never what is selected
+ * or crowded, so the rule reads the same for the board and for an agent.
+ */
+export function threadBlocked(editor: Editor, ask: TLShape, depth = 0): boolean {
+  const got = attachmentsOf(editor, ask);
+  if (got.open > 0) return true;
+  if (depth > 8) return false;
+  return got.asks.some((id) => {
+    const q = editor.getShape(id as TLShapeId);
+    return q ? !foldedSaved(q.meta, answersOf(editor, q).map((a) => a.meta), threadBlocked(editor, q, depth + 1)) : false;
+  });
+}
+
 /** Folded only because four more recent unfinished threads are open: the person has not decided it. */
 function crowded(editor: Editor, ask: TLShape) {
   const pageId = editor.getAncestorPageId(ask);
@@ -203,7 +314,7 @@ function crowded(editor: Editor, ask: TLShape) {
 export function isFoldedNow(editor: Editor, ask: TLShape) {
   const answers = answersOf(editor, ask);
   const on = touched(editor, ask, answers);
-  return foldedShown(ask.meta, answers.map((a) => a.meta), on) || (!on && crowded(editor, ask));
+  return foldedShown(ask.meta, answers.map((a) => a.meta), on, threadBlocked(editor, ask)) || (!on && crowded(editor, ask));
 }
 
 /**
@@ -213,15 +324,31 @@ export function isFoldedNow(editor: Editor, ask: TLShape) {
 export function foldedUndecided(editor: Editor, shape: TLShape) {
   if (!shape.meta.ask && typeof shape.meta.replyTo !== "string") return false;
   const ask = threadAsk(editor, shape);
-  if (!ask || foldedSaved(ask.meta, answersOf(editor, ask).map((a) => a.meta))) return false;
+  if (!ask || foldedSaved(ask.meta, answersOf(editor, ask).map((a) => a.meta), threadBlocked(editor, ask))) return false;
   return crowded(editor, ask);
 }
 
-/** For <Tldraw getShapeVisibility>: an ask and its answers are out of view while folded. */
+/** The threads an object hangs off (a comment on one of their cards, or its arrow; item 220). */
+function ownersOf(editor: Editor, shape: TLShape): string[] {
+  if (shape.type === "arrow" ? typeof shape.meta.fromId !== "string" : typeof shape.meta.replyTo !== "string" && !targetsOf(shape.meta).length) return [];
+  const pageId = editor.getAncestorPageId(shape);
+  return (pageId && attachmentsOnPage(editor, pageId).owners.get(shape.id)) || [];
+}
+
+/**
+ * For <Tldraw getShapeVisibility>: an ask and its answers are out of view while folded, and so
+ * are the comments, notes and replies on them and their arrows (item 220).
+ */
 export function foldVisibility(shape: TLShape, editor: Editor): "hidden" | undefined {
-  if (!shape.meta.ask && typeof shape.meta.replyTo !== "string") return undefined;
-  const ask = threadAsk(editor, shape);
-  return ask && isFoldedNow(editor, ask) ? "hidden" : undefined;
+  if (shape.meta.ask || typeof shape.meta.replyTo === "string") {
+    const ask = threadAsk(editor, shape);
+    if (ask && isFoldedNow(editor, ask)) return "hidden";
+  }
+  for (const id of ownersOf(editor, shape)) {
+    const ask = editor.getShape(id as TLShapeId);
+    if (ask && isFoldedNow(editor, ask)) return "hidden";
+  }
+  return undefined;
 }
 
 /** For an agent's read: the thread an object is in is folded (as saved with the board). */
@@ -229,7 +356,7 @@ export function foldedForAgent(editor: Editor, shape: TLShape) {
   if (!shape.meta.ask && typeof shape.meta.replyTo !== "string") return false;
   const ask = threadAsk(editor, shape);
   if (!ask) return false;
-  return foldedSaved(ask.meta, answersOf(editor, ask).map((a) => a.meta)) || crowded(editor, ask);
+  return foldedSaved(ask.meta, answersOf(editor, ask).map((a) => a.meta), threadBlocked(editor, ask)) || crowded(editor, ask);
 }
 
 /**
@@ -251,7 +378,7 @@ export function toggleFold(editor: Editor, askId: string) {
   const ask = editor.getShape(askId as TLShapeId);
   if (!ask || !isAsk(ask)) return;
   const answers = answersOf(editor, ask);
-  const next = nextFold(isFoldedNow(editor, ask), threadFinished(ask.meta, answers.map((a) => a.meta)));
+  const next = nextFold(isFoldedNow(editor, ask), threadFinished(ask.meta, answers.map((a) => a.meta), threadBlocked(editor, ask)));
   const meta = { ...ask.meta };
   if (next) meta.fold = next;
   else delete meta.fold;

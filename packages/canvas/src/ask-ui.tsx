@@ -11,7 +11,8 @@ import { toggleMark } from "./scratchbook";
 import { isLeftOut, isPinned, leftOutLabel, pinnedLabel, toggleLeftOut, togglePinned } from "./leave-out";
 import { toggleSettled } from "./settled";
 import { unclipFromFrame } from "./frame-edge";
-import { FOLD_LINE_H, foldChoice, foldLine, foldVisibility, foldWidth, isFoldedNow, outlinesShown, threadAsk, threadFinished, toggleFold } from "./fold";
+import { tapHandlers, type TapStore } from "./tap";
+import { attachmentsOf, FOLD_LINE_H, foldChoice, foldLine, foldVisibility, foldWidth, isFoldedNow, outlinesShown, threadAsk, threadBlocked, threadFinished, toggleFold } from "./fold";
 import { prototypeEnabled } from "./prototype-flags";
 import { TOUCH, keys } from "./keys";
 import { checkable, startCheck } from "./learning/check-ui";
@@ -98,6 +99,8 @@ type Group = { x: number; y: number; w: number; h: number; count: number };
 /** Page-space layer: each ask's state under it, and an outline around what the agent was given. */
 export function AskLayer() {
   const editor = useEditor();
+  // A touch over the board never becomes a click: its buttons recognise a tap themselves (item 209).
+  const taps = useRef<TapStore>({ current: null, last: null });
   const listeners = useValue("ask listeners", () => agentListeners.get(), []);
   const hosted = useValue("ask link mode", () => agentLink.get().mode === "hosted", []);
   const recent = useValue("ask recent agent", () => chatAgentActivity(agentActivity.get()), []);
@@ -137,9 +140,10 @@ export function AskLayer() {
         if (!ask || !b) return [];
         const answers = editor.getCurrentPageShapes().filter((r) => r.meta.replyTo === s.id);
         // A finished thread folded away is one line where its question was: nothing else is drawn.
-        const finished = threadFinished(s.meta, answers.map((r) => r.meta));
+        // Not finished while the person left something open on it (item 220).
+        const finished = threadFinished(s.meta, answers.map((r) => r.meta), threadBlocked(editor, s));
         if (isFoldedNow(editor, s))
-          return [{ id: s.id, ask, tight: false, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: lineOf(s)?.w ?? b.w, given: "", held: false, outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(textOf(s), answers.map((r) => ({ text: textOf(r), meta: r.meta })), !finished), unfolded: false }];
+          return [{ id: s.id, ask, tight: false, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: lineOf(s)?.w ?? b.w, given: "", held: false, outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(textOf(s), answers.map((r) => ({ text: textOf(r), meta: r.meta })), !threadFinished(s.meta, answers.map((r) => r.meta)), attachmentsOf(editor, s).comments), unfolded: false, gone: false }];
         const focused = selected.has(s.id) || answers.some((r) => selected.has(r.id)) || ask.state === "working";
         const view = focused || anyLeftOut || anyPinned ? describeAsk(editor, s) : undefined;
         const pinnedIds = view?.pinned?.map((p) => p.id) ?? [];
@@ -167,7 +171,7 @@ export function AskLayer() {
         // A line that is never cut short goes beside the question rather than over that card, when
         // that is on screen (only then is the view read, so panning does not recompute every ask).
         const full = tight ? statusSpot(b, near, statusWidth(b.w), editor.getViewportPageBounds()) : undefined;
-        return [{ id: s.id, ask, tight, full, question: textOf(s), answers: optionsInLatestRound(answers.map((r) => ({ answeredAt: typeof r.meta.answeredAt === "number" ? r.meta.answeredAt : undefined, at: typeof r.meta.createdAt === "number" ? r.meta.createdAt : undefined }))), x: b.x, y: b.maxY, w: b.w, given: givenWith(base, pins, kept), held: heldByGuess(answers, (id) => { const p = editor.getShape(id as TLShapeId); return p && { type: p.type, status: "status" in p.props ? p.props.status : undefined, meta: p.meta }; }), outlines, group, finished, fold: undefined as ReturnType<typeof foldLine> | undefined, unfolded: foldChoice(s.meta) === "open" && answers.length > 0 }];
+        return [{ id: s.id, ask, tight, full, question: textOf(s), answers: optionsInLatestRound(answers.map((r) => ({ answeredAt: typeof r.meta.answeredAt === "number" ? r.meta.answeredAt : undefined, at: typeof r.meta.createdAt === "number" ? r.meta.createdAt : undefined }))), x: b.x, y: b.maxY, w: b.w, given: givenWith(base, pins, kept), held: heldByGuess(answers, (id) => { const p = editor.getShape(id as TLShapeId); return p && { type: p.type, status: "status" in p.props ? p.props.status : undefined, meta: p.meta }; }), outlines, group, finished, fold: undefined as ReturnType<typeof foldLine> | undefined, unfolded: foldChoice(s.meta) === "open" && answers.length > 0, gone: ask.state === "answered" && answers.length === 0 }];
       });
     },
     [editor],
@@ -188,7 +192,7 @@ export function AskLayer() {
   useEffect(() => {
     // An agent that goes quiet past the timeout is news too (its line then offers Retry).
     const at = Math.max(now, Date.now());
-    const states = new Map(asks.map((a) => [a.id, announceState(a.ask, at)]));
+    const states = new Map(asks.map((a) => [a.id, announceState(a.ask, at, a.gone)]));
     if (!heard.current || heard.current.page !== pageId) {
       heard.current = { page: pageId, states };
       return;
@@ -218,18 +222,15 @@ export function AskLayer() {
               aria-expanded={false}
               title="Unfold this thread"
               style={{ transform: `translate(${a.x}px, ${a.y}px)`, width: a.w }}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.stopPropagation();
-                toggleFold(editor, a.id);
-              }}
+              {...tapHandlers(taps.current, () => toggleFold(editor, a.id))}
             >
               <span className="fold-q">{a.fold.question}</span>
               <span className="fold-a">{a.fold.undecided ? `· ${a.fold.undecided}` : a.fold.answer ? `✓ ${a.fold.answer}` : "✓ settled"}</span>
               {a.fold.more > 0 && <span className="fold-more" aria-label={`${a.fold.more} more folded`}>+{a.fold.more}</span>}
+              {(a.fold.comments ?? 0) > 0 && <span className="fold-more fold-comments" aria-label={`${a.fold.comments} ${a.fold.comments === 1 ? "comment" : "comments"} folded`}>· {a.fold.comments} {a.fold.comments === 1 ? "comment" : "comments"}</span>}
             </button>
           );
-        const line = askStatusLine(a.ask, { listeners: hosted ? listeners : (listeners ?? []), hosted, now: Math.max(now, Date.now()), given: a.given, recent, held: a.held });
+        const line = askStatusLine(a.ask, { listeners: hosted ? listeners : (listeners ?? []), hosted, now: Math.max(now, Date.now()), given: a.given, recent, held: a.held, gone: a.gone });
         // A line that says what to do next (failed, unheard, no agent for this account) is never cut short.
         const whole = "whole" in line && line.whole === true;
         const tight = a.tight && !whole;
@@ -251,13 +252,7 @@ export function AskLayer() {
                 {line.tone !== "done" && line.tone !== "failed" && line.tone !== "nobody" && a.given ? ` · with ${a.given}` : ""}
               </span>
               {line.retry && (
-                <button
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    resendAsk(editor, a.id);
-                  }}
-                >
+                <button {...tapHandlers(taps.current, () => resendAsk(editor, a.id))}>
                   {line.tone === "nobody" ? "Send again" : "Retry"}
                 </button>
               )}
@@ -269,11 +264,7 @@ export function AskLayer() {
                   data-fold={a.id}
                   aria-expanded={true}
                   title="Fold this thread to one line"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleFold(editor, a.id);
-                  }}
+                  {...tapHandlers(taps.current, () => toggleFold(editor, a.id))}
                 >
                   Fold
                 </button>
