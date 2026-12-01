@@ -387,7 +387,9 @@ export function MarkerArrows() {
   const strokes = useValue(
     "marker arrows",
     () => {
-      const arrows = editor.getCurrentPageShapes().filter((s) => s.type === "arrow");
+      const all = editor.getCurrentPageShapes().filter((s) => s.type === "arrow");
+      // An arrow out of view (folded away with its thread, item 220) draws no stroke either.
+      const arrows = all.filter((s) => !editor.isShapeHidden(s));
       let cache = markerCaches.get(editor);
       if (!cache) markerCaches.set(editor, (cache = strokeCache<MarkerStroke | null>()));
       const out = arrows.flatMap((s) => {
@@ -400,7 +402,7 @@ export function MarkerArrows() {
           return [];
         }
       });
-      cache.keep(new Set(arrows.map((a) => a.id as string)));
+      cache.keep(new Set(all.map((a) => a.id as string)));
       return out;
     },
     [editor],
@@ -408,7 +410,7 @@ export function MarkerArrows() {
   return (
     <svg className="marker-arrows" aria-hidden>
       {strokes.map((s) => (
-        <g key={s.id} fill={s.color}>
+        <g key={s.id} data-arrow={s.id} fill={s.color}>
           <path d={s.body} />
           <path d={s.head} />
         </g>

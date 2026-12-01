@@ -11,7 +11,7 @@ import { toggleMark } from "./scratchbook";
 import { isLeftOut, isPinned, leftOutLabel, pinnedLabel, toggleLeftOut, togglePinned } from "./leave-out";
 import { toggleSettled } from "./settled";
 import { unclipFromFrame } from "./frame-edge";
-import { foldChoice, foldLine, isFoldedNow, threadFinished, toggleFold } from "./fold";
+import { attachmentsOf, foldChoice, foldLine, isFoldedNow, threadBlocked, threadFinished, toggleFold } from "./fold";
 import { prototypeEnabled } from "./prototype-flags";
 import { TOUCH, keys } from "./keys";
 import { checkable, startCheck } from "./learning/check-ui";
@@ -98,9 +98,10 @@ export function AskLayer() {
         if (!ask || !b) return [];
         const answers = editor.getCurrentPageShapes().filter((r) => r.meta.replyTo === s.id);
         // A finished thread folded away is one line where its question was: nothing else is drawn.
-        const finished = threadFinished(s.meta, answers.map((r) => r.meta));
+        // Not finished while the person left something open on it (item 220).
+        const finished = threadFinished(s.meta, answers.map((r) => r.meta), threadBlocked(editor, s));
         if (isFoldedNow(editor, s))
-          return [{ id: s.id, ask, tight: false, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: foldWidth(b, answers.flatMap((r) => editor.getShapePageBounds(r) ?? [])), given: "", held: false, outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(textOf(s), answers.map((r) => ({ text: textOf(r), meta: r.meta })), !finished), unfolded: false }];
+          return [{ id: s.id, ask, tight: false, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: foldWidth(b, answers.flatMap((r) => editor.getShapePageBounds(r) ?? [])), given: "", held: false, outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(textOf(s), answers.map((r) => ({ text: textOf(r), meta: r.meta })), !threadFinished(s.meta, answers.map((r) => r.meta)), attachmentsOf(editor, s).comments), unfolded: false }];
         const focused = selected.has(s.id) || answers.some((r) => selected.has(r.id)) || ask.state === "working";
         const view = focused || anyLeftOut || anyPinned ? describeAsk(editor, s) : undefined;
         const pinnedIds = view?.pinned?.map((p) => p.id) ?? [];
@@ -192,6 +193,7 @@ export function AskLayer() {
               <span className="fold-q">{a.fold.question}</span>
               <span className="fold-a">{a.fold.undecided ? `· ${a.fold.undecided}` : a.fold.answer ? `✓ ${a.fold.answer}` : "✓ settled"}</span>
               {a.fold.more > 0 && <span className="fold-more" aria-label={`${a.fold.more} more folded`}>+{a.fold.more}</span>}
+              {(a.fold.comments ?? 0) > 0 && <span className="fold-more fold-comments" aria-label={`${a.fold.comments} ${a.fold.comments === 1 ? "comment" : "comments"} folded`}>· {a.fold.comments} {a.fold.comments === 1 ? "comment" : "comments"}</span>}
             </button>
           );
         const line = askStatusLine(a.ask, { listeners: hosted ? listeners : (listeners ?? []), hosted, now: Math.max(now, Date.now()), given: a.given, recent, held: a.held });

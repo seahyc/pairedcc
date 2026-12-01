@@ -153,6 +153,7 @@ const CHECKS = [
   { name: 'ask-nearest', file: 'verify-ask-nearest.ts', args: (d) => [d] },
   { name: 'overview-lifted', file: 'verify-overview-lifted.ts', args: (d) => [d] },
   { name: 'fold', file: 'verify-fold.mjs', args: (d) => [d] },
+  { name: 'fold-comments', file: 'verify-fold-comments.mjs', args: (d) => [d] },
   { name: 'focus', file: 'verify-focus.mjs', args: (d) => [d] },
   { name: 'thread-limit', file: 'verify-thread-limit.mjs', args: (d) => [d] },
 ].filter((c) => existsSync(join(dirname(fileURLToPath(import.meta.url)), c.file)));
