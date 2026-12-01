@@ -4,7 +4,7 @@ Last updated 2026-12-01T02:45Z by the review lane. Branch: `claude/sprint-int`.
 
 ## Read first (1 Dec, 02:45Z)
 - **`1e90710` (code as `0ad4b4b`) is live on paired.cc** (`paired.cc deploy` success at 30 Nov 03:38Z): everything to #245.
-- **All five open PRs were reviewed and merged (#258 to #262); none rejected.** Released as this report's commit to `claude/release` at about 02:45Z, the first release of 1 Dec. It also carries #246 to #257 (see below). Its deploy status is read on the next run.
+- **All five open PRs were reviewed and merged (#258 to #262); none rejected.** Released as `f4e193d`, the first release of 1 Dec: **live on paired.cc since 02:38Z** (`paired.cc deploy` success). It also carries #246 to #257 (see below).
 - **What you will notice (P5, Check me):**
   - Select your own question while it waits for its answer and press E (or Check me): you are asked what you expect first. The answer is held behind your guess when it lands, and the question's line says so, until you commit or skip; then you compare (#258). A clarifying question back is never held.
   - On a phone the Check me box narrows to the window and goes under what it checks; what comes back is panned into view (#259).
@@ -202,7 +202,7 @@ Last updated 2026-12-01T02:45Z by the review lane. Branch: `claude/sprint-int`.
 | `0606e35` (code as `3e3516c`) | 29 Nov 11:35Z | `success`, live on paired.cc 2026-11-29T11:38Z | #209 to #217: suggestions in the thought's language, a word on a loop's line names it, ask `beside`/`loop`, beside notes stay with their card, image/scene/arrange without x/y, hosted schema without prototype fields, agent tasks 36 to 38 |
 | `1b89776` (code as `a4226da`) | 30 Nov 02:43Z | `success`, live on paired.cc 2026-11-30T02:53Z | #218 to #234: state lines beside the question when the space under it is taken, and never cut short on paired.cc; faster drags with comment arrows; pen loops unfilled; reply refused on open Asks; dataset/chart without x/y; agent tasks 39 to 42 |
 | `1e90710` (code as `0ad4b4b`) | 30 Nov ~03:37Z | `success`, live on paired.cc 2026-11-30T03:38Z | #235 to #245: suggestions in the material's language, the Chinese and Japanese abstract-claim cue, suggestions under a stacked record, `inGroup` and `penMark` on ask targets, the markdown overview, Start here's tool table, allowed values in the brief listing, the 42-task attempt (41/42), and the pan at 100% zoom in the eval |
-| (this report's commit) | 1 Dec ~02:45Z | read on the next run | #246 to #262: Check me as a guess first on a waiting question (#258), on a phone (#259), from the keyboard (#260), honest held line (#261); placed-without-x/y off frames, question under a group, CJK answer length, phone suggestion fixes, device hints, agent tasks 43 to 46 |
+| `f4e193d` | 1 Dec ~02:37Z | `success`, live on paired.cc 2026-12-01T02:38Z | #246 to #262: Check me as a guess first on a waiting question (#258), on a phone (#259), from the keyboard (#260), honest held line (#261); placed-without-x/y off frames, question under a group, CJK answer length, phone suggestion fixes, device hints, agent tasks 43 to 46 |
 ## Notes from the 26 Nov review (still relevant)
 - **This run (11:55Z to 13:50Z): 52 PRs reviewed and merged, #40 to #90 and #96; none rejected.**
   Each was merged with the integration branch, then built and tested across the workspace
@@ -398,19 +398,19 @@ Last updated 2026-12-01T02:45Z by the review lane. Branch: `claude/sprint-int`.
 | e2e | 1 passed; needs Postgres and Redis |
 
 <!-- scorecard:start -->
-Scorecard from `pnpm eval:canvas` at 2026-11-30T01:36Z on `00aab30`:
+Scorecard from `pnpm eval:canvas` at 2026-12-01T03:01Z on `7e935ba with uncommitted changes`:
 
 | Measure | Target | Result | Status |
 |---|---|---|---|
 | Acceptance scenario | every step passes | 10/10 steps | pass |
 | Ask loop | every step passes | 5/5 steps | pass |
-| Agent usability | ≥90% of ≥20 tasks | 41/42 (98%), median 2 tool calls | pass |
+| Agent usability | ≥90% of ≥20 tasks | 46/46 (100%), median 2 tool calls | pass |
 | Safety of shared edits | 0 human edits lost | 0 lost; 11/11 races pass | pass |
 | Persistence | identical in a clean profile | identical | pass |
 | Performance | reported, not worse | 1k: load 1163 ms, pan 16.7 ms/frame, drag with 100 comment arrows 29.5 ms/frame (move 10.4 ms; plain card 25); 10k: load 6772 ms, pan 47 ms/frame | reported |
 | Existing product | green | build passes; tests: all packages pass | pass |
 
-Carried over from the previous run, not re-measured: acceptance, askLoop, agentUsability, safety, persistence, workspace.
+Carried over from the previous run, not re-measured: acceptance, askLoop, safety, persistence, performance, workspace.
 <!-- scorecard:end -->
 
 The scorecard above was measured on #210's branch (`3b26ed2`), before #211 to #217; it was not re-run on `3e3516c` in this run. The workspace tests, the agent-task self-test and the browser suite were.
