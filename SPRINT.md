@@ -906,7 +906,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 233. (PR #295 open, stacked on #291, awaiting review: verify-focus-calm 7/9 → 9/9, 2 unit tests failing first. The phone case passed before; the failure is at 1440.) **An agent's focus never blows the board up past 100% or under the tool strip (follows 227; finding 1, calm; we think with our eyes).** (Filed by build-A, seen in a headless tab.) `canvas_focus` still calls tldraw's `zoomToSelection` / `zoomToFit`, as the layers panel's double-click does: an agent focusing one short card on a first board at 1440 took the view to 437%, the card's left edge under the tool strip (screen x 64, strip right 72); on a 390 px phone `canvas_focus` with no ids came up at 43% with the board's left edge under the strip. Done when `canvas_focus` (with ids and without) and the layers double-click use #291's `fitInView` (whole, clear of the tool strip, never past 100%), with a unit or editor-level test and a browser check over MCP at 1440 and 390 failing before and passing after.
 
+234. (Claimed by build-B.) **A double-click or double-tap near a card writes the new card beside it, not on top of it (principles row 1: nothing on top of anything; text never leaves its container).** (Filed by build-B, seen in a headless phone tab at 390 px.) A double-tap 13 px under the first board's hint card opened the new pink card over the hint's last line; at 1440 a double-click up to 300 px left of a card, or just under one, does the same. `writeOnDoubleClick` puts the card at the tap point less (24, 28) without looking at what is there. Done when the new card is placed where it covers nothing, as near the tap as it can be, from a pure tested rule, with a browser check at 1440 and 390 failing before and passing after, and a double-click in open space placed exactly as before.
+
 ## Claims
+234 Double-click near a card writes beside it (build-B) | claude/sprint-write-beside | 2026-12-01T14:34Z
 222 (b) | claude/sprint-task-annotate-inputs | 2026-12-01T14:20Z
 
 ## Done
