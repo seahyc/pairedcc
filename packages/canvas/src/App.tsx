@@ -1151,16 +1151,30 @@ function Shell() {
     editor.zoomToFit();
     setMenuOpen(false);
   }
-  // While a card is being written, follow its growing bottom edge so the text stays on screen.
-  const editingBottom = useValue("editing bottom", () => {
+  // What the person is writing stays on screen (item 202): when a card starts being written, and
+  // as it grows, the view pans just enough to keep it clear of the window's edges and controls.
+  // Tracked in page space, so the person panning away while typing is not undone until the card
+  // grows again.
+  const editingBox = useValue("editing box", () => {
     const id = editor.getEditingShapeId();
-    return id ? (editor.getShapePageBounds(id)?.maxY ?? null) : null;
+    const b = id && editor.getShapePageBounds(id);
+    return b ? `${id}:${b.x}:${b.y}:${b.maxX}:${b.maxY}` : null;
   }, [editor]);
   useEffect(() => {
     const id = editor.getEditingShapeId(), box = id && editor.getShapePageBounds(id);
-    if (box && editor.pageToScreen({ x: box.x, y: box.maxY }).y > window.innerHeight - 60) keepInView(box);
+    if (!box) return;
+    const from = editor.pageToScreen({ x: box.x, y: box.y }), to = editor.pageToScreen({ x: box.maxX, y: box.maxY });
+    const edge = (selector: string, side: "bottom") =>
+      Math.max(0, ...[...document.querySelectorAll(selector)].map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height).map((r) => r[side]));
+    const room = { left: 0, top: edge(".topbar", "bottom"), right: window.innerWidth, bottom: window.innerHeight };
+    if (!writingOutOfView({ x: from.x, y: from.y, maxX: to.x, maxY: to.y }, room)) return;
+    // Just enough to bring it in, with a little margin, from where it is: never snapped to an edge,
+    // and never along an axis the card cannot fit on.
+    const { dx, dy } = writingPan({ x: from.x, y: from.y, maxX: to.x, maxY: to.y }, room);
+    const camera = editor.getCamera();
+    if (dx || dy) editor.setCamera({ x: camera.x - dx / camera.z, y: camera.y - dy / camera.z, z: camera.z }, { animation: { duration: 160 } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editingBottom]);
+  }, [editingBox]);
   // An answer that lands while the person is looking at its ask is brought wholly into view:
   // four options in a row are wider than the room made when the ask was sent. Never while they
   // are typing, dragging or asking about something else, and never if they have looked away.
@@ -1827,6 +1841,7 @@ function Shell() {
 import { GeoShapeGeoStyle, PageRecordType, createShapeId, react, type TLPageId } from "tldraw";
 import { TOUCH, keys } from "./keys";
 import { unfilledPen } from "./loops";
+import { writingOutOfView, writingPan } from "./write-in-view";
 const scratchShapes = [CardShapeUtil, DataTableShapeUtil, PromptShapeUtil, DatasetShapeUtil, ChartShapeUtil, BoardImageShapeUtil];
 const TEXT_WRAP = 460;
 // One set of editor options: the page limit, and double-click writes a card rather than plain text.

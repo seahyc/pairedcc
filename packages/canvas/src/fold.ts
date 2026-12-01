@@ -274,3 +274,43 @@ export function hiddenFromAgents(editor: Editor, shape: TLShape) {
   const parent = editor.getShape(shape.parentId as TLShapeId);
   return parent ? editor.isShapeHidden(parent) : false;
 }
+
+/** The folded line's height on the page (`.fold-line` in style.css). */
+export const FOLD_LINE_H = 40;
+/** Room kept between the folded line's end and a card standing in its row. */
+const FOLD_ROOM = 8;
+type Span = { x: number; y: number; w: number };
+type Edge = { x: number; y: number; maxX: number; maxY: number };
+
+/**
+ * Item 203: the folded line spans what it folds (the ask and its answers) within readable limits,
+ * but stops short of anything shown in its row (`others`: what stays on the board beside it), so a
+ * card the person keeps right of the question is never crossed by it. It is never narrower than
+ * the question card it stands for: that room was the question's own.
+ */
+export function foldWidth(ask: Span, answers: readonly { maxX: number }[], others: readonly Edge[] = []) {
+  const span = Math.max(ask.x + ask.w, ...answers.map((a) => a.maxX)) - ask.x;
+  const wide = Math.round(Math.min(560, Math.max(320, span)));
+  const rowBottom = ask.y + FOLD_LINE_H;
+  const stop = others
+    .filter((o) => o.x > ask.x && o.x < ask.x + wide && o.y < rowBottom && o.maxY > ask.y)
+    .reduce((nearest, o) => Math.min(nearest, o.x), Infinity);
+  if (stop === Infinity) return wide;
+  return Math.max(Math.round(ask.w), Math.min(wide, Math.floor(stop - ask.x - FOLD_ROOM)));
+}
+
+type Box = { x: number; y: number; w: number; h: number };
+/**
+ * Item 208: what an ask was given, outlined where the person can see it. An object folded away
+ * (`line`: its thread's folded line) is outlined by that line instead, once however many of the
+ * thread's cards were given; anything given twice is outlined once, in the order first given.
+ */
+export function outlinesShown(items: readonly { id: string; box: Box; line?: { id: string; box: Box } }[]): (Box & { id: string })[] {
+  const seen = new Set<string>();
+  return items.flatMap(({ id, box, line }) => {
+    const shown = line ?? { id, box };
+    if (seen.has(shown.id)) return [];
+    seen.add(shown.id);
+    return [{ id: shown.id, x: shown.box.x, y: shown.box.y, w: shown.box.w, h: shown.box.h }];
+  });
+}
