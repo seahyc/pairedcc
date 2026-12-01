@@ -35,6 +35,7 @@ mkdirSync(out, { recursive: true });
 // comment: leave an open comment on the board first. log: the check logs and exits 0 unless it crashes.
 const CHECKS = [
   { name: 'contain', file: 'verify-contain.mjs', args: (d) => [d] },
+  { name: 'grow-push', file: 'verify-grow-push.ts', args: (d) => [d] },
   { name: 'cjk-answer-cap', file: 'verify-cjk-answer-cap.ts', args: (d) => [d] },
   { name: 'keys', file: 'verify-keys.mjs', args: (d) => [d] },
   { name: 'calm', file: 'verify-calm.mjs', args: (d) => [d], agent: true },
@@ -114,6 +115,7 @@ const CHECKS = [
   { name: 'touch', file: 'verify-touch.mjs', args: (d) => [d] },
   { name: 'hint-device', file: 'verify-hint-device.mjs', args: (d) => [d] },
   { name: 'write-in-view', file: 'verify-write-in-view.mjs', args: (d) => [d] },
+  { name: 'comment-in-view', file: 'verify-comment-in-view.mjs', args: (d) => [d] },
   { name: 'answer-gone', file: 'verify-answer-gone.mjs', args: (d) => [d] },
   { name: 'duplicate-beside', file: 'verify-duplicate-beside.mjs', args: (d) => [d] },
   { name: 'person-copy', file: 'verify-person-copy.mjs', args: (d) => [d] },

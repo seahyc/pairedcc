@@ -72,9 +72,11 @@ import {
 } from "./operations";
 import { agentLink, agentListeners, connectAgentAccess } from "./agent-client";
 import { convergeForPerson, createComment, createFor } from "./agent-operations";
+import { visibleBoard } from "./comment-spot";
 import { prototypeEnabled, canvasReturnTo } from "./prototype-flags";
 import { toggleLeftOut, togglePinned } from "./leave-out";
 import { followConnectors } from "./connector-follow";
+import { pushOnGrow } from "./grow-push";
 import { FeedbackPanel, SaveState, AgentChip } from "./feedback-panel";
 import { textEditStamps } from "./feedback";
 import { boardHistory, boardSync, startBoardSync } from "./board-sync-browser";
@@ -891,10 +893,7 @@ function Shell() {
   }
   /** The part of the board the person can see, in page space, clear of the chrome. */
   function visiblePage() {
-    const left = document.querySelector(".editor-chrome.left-closed") ? 80 : 310;
-    const right = window.innerWidth - (document.querySelector(".editor-chrome.right-closed") ? 24 : 260), top = 104, bottom = window.innerHeight - 90;
-    const from = editor.screenToPage({ x: left, y: top }), to = editor.screenToPage({ x: Math.max(left + 1, right), y: Math.max(top + 1, bottom) });
-    return { x: from.x, y: from.y, w: to.x - from.x, h: to.y - from.y };
+    return visibleBoard(editor);
   }
   /** N then Enter: a pink card in view, clear of everything, under what was last selected. */
   function writeFromKeyboard() {
@@ -988,7 +987,7 @@ function Shell() {
     try {
       const targets = editor.getSelectedShapes().filter((s) => s.type !== "arrow");
       let id: string;
-      if (targets.length) id = createComment(editor, { targetIds: targets.map((s) => s.id) });
+      if (targets.length) id = createComment(editor, { targetIds: targets.map((s) => s.id), view: visiblePage() });
       else {
         const at = pointer.current;
         const overCanvas = at && !document.elementFromPoint(at.x, at.y)?.closest("aside,header,nav,.bottom-left,.zoom-controls,.modal-backdrop");
@@ -2069,6 +2068,8 @@ function App() {
       );
     });
     followConnectors(editor);
+    // A card the person writes in pushes down what it grows into (item 229).
+    pushOnGrow(editor, () => replaying);
     // Double-click the empty board to write a thought: a pink card, already in typing mode.
     const writeOnDoubleClick = (info: { type: string; name?: string; phase?: string; target?: string }) => {
       if (info.type !== "click" || info.name !== "double_click" || info.phase !== "up" || info.target !== "canvas") return;
