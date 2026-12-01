@@ -126,6 +126,15 @@ export function holdingPrompt(prompts: readonly Promptish[], askId: string, opts
   return prompts.find((p) => p.type === "prompt" && p.status === "open" && p.meta.check === askId && p.meta.predict === true)?.id;
 }
 
+/**
+ * A Check me prompt the person has open (explain-first on an answer or a settled thought, or
+ * guess-first on their own waiting question): their private attempt, not given as an ask's context
+ * until they commit or skip it (item 204). A committed guess is theirs to share, so it is given.
+ */
+export function isOpenCheckPrompt(shape: { type: string; meta: Record<string, unknown>; props?: unknown }) {
+  return shape.type === "prompt" && typeof shape.meta.check === "string" && (shape.props as { status?: unknown } | undefined)?.status === "open";
+}
+
 type KeyLike = { key: string; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean; isComposing?: boolean };
 
 /** ⌘/Ctrl+↵ in a Check me box commits it, as it sends a card on the board (item 200). */

@@ -13,7 +13,7 @@ import { isLeftOut, isPinned, keepForAgent, pinnedFor } from "./leave-out";
 import { followers } from "./follow";
 import { hiddenFromAgents } from "./fold";
 import { reviewDate } from "./learning/recall";
-import { holdingPrompt } from "./learning/check";
+import { holdingPrompt, isOpenCheckPrompt } from "./learning/check";
 import { unclipFromFrame } from "./frame-edge";
 import { clusterAround, relation } from "./arrangement";
 import { arrangementLine, checkArrangement } from "./regroup";
@@ -360,13 +360,14 @@ export function pinnedOnPage(editor: Editor, pageId: TLPageId, given: Iterable<s
 /**
  * The rest of the group the ask's card sits in (objects chained within CLUSTER_GAP at its own
  * level), each with where it sits relative to the card, minus what the ask already gives.
- * Answers to this ask, the first board's seeded cards, hidden and left-out objects are not part of it.
+ * Answers to this ask, the first board's seeded cards, the person's open Check me prompts (item 204),
+ * hidden and left-out objects are not part of it.
  */
 function groupOf(editor: Editor, host: TLShape, skip: ReadonlySet<string>, keep: Keep) {
   const placed = editor
     .getSortedChildIdsForParent(host.parentId)
     .flatMap((id) => editor.getShape(id) ?? [])
-    .filter((s) => s.id === host.id || (s.type !== "arrow" && s.type !== "frame" && !s.meta.seed && s.meta.replyTo !== host.id && !hiddenFromAgents(editor, s)))
+    .filter((s) => s.id === host.id || (s.type !== "arrow" && s.type !== "frame" && !s.meta.seed && s.meta.replyTo !== host.id && !isOpenCheckPrompt(s) && !hiddenFromAgents(editor, s)))
     .flatMap((s) => {
       const b = editor.getShapePageBounds(s);
       return b ? [{ id: s.id as string, x: b.x, y: b.y, w: b.w, h: b.h, ...loopField(editor, s) }] : [];
@@ -453,6 +454,11 @@ export function describeAsk(editor: Editor, shape: TLShape) {
   // Pinned for every ask on this page, unless this ask already gives it.
   const alreadyGiven = [...skip, ...group.members.map((m) => m.id), ...(frame ? [frame.id] : []), ...frameObjects.map((s) => s.id), ...givenTargets.flatMap((t) => t.inside?.map((i) => i.id) ?? [])];
   const pins = page ? pinnedOnPage(editor, page.id, alreadyGiven) : { pinned: [], more: 0 };
+  // The person is guessing what the answer will be before seeing it (item 204): an answer is held
+  // behind their guess until they commit or skip.
+  const guessing = page
+    ? Boolean(holdingPrompt([...editor.getPageShapeIds(page.id)].flatMap((id) => editor.getShape(id) ?? []).map((s) => ({ id: s.id, type: s.type, status: (s.props as { status?: unknown }).status, meta: s.meta })), shape.id))
+    : false;
   // What a pen mark given here is drawn over says so, wherever it is given (item 177 a).
   return withPenMarks({
     id: shape.id,
@@ -464,6 +470,7 @@ export function describeAsk(editor: Editor, shape: TLShape) {
     ...(ask.agent ? { agent: ask.agent } : {}),
     ...(ask.note ? { note: ask.note } : {}),
     ...(ask.error ? { error: ask.error } : {}),
+    ...(guessing ? { guessing: true as const } : {}),
     pageId: page?.id,
     pageName: page?.name,
     // A target in the card's own group (inside the loop, when the group is a loop) says so (item 175 (d)).

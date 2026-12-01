@@ -2327,13 +2327,17 @@ kbd {
   outline: none;
 }
 .fold-q {
-  max-width: 62%;
-  flex: 0 1 auto;
+  /* Item 203: on a line cut short by a card beside it, the question keeps at least 16em while 6em is
+     left for the answer; a long line keeps the question to 62% as before. */
+  max-width: max(62%, min(100% - 6em, 16em));
+  flex: 0 0 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .fold-a {
+  /* Item 203: a line cut short by a card beside it gives up the answer's words before the question's
+     (the question never shrinks below its words or its cap). */
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
