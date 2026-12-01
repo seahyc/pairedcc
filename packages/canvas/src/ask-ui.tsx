@@ -11,6 +11,7 @@ import { toggleMark } from "./scratchbook";
 import { isLeftOut, isPinned, leftOutLabel, pinnedLabel, toggleLeftOut, togglePinned } from "./leave-out";
 import { toggleSettled } from "./settled";
 import { unclipFromFrame } from "./frame-edge";
+import { tapHandlers, type TapStore } from "./tap";
 import { attachmentsOf, FOLD_LINE_H, foldChoice, foldLine, foldVisibility, foldWidth, isFoldedNow, outlinesShown, threadAsk, threadBlocked, threadFinished, toggleFold } from "./fold";
 import { prototypeEnabled } from "./prototype-flags";
 import { TOUCH, keys } from "./keys";
@@ -98,6 +99,8 @@ type Group = { x: number; y: number; w: number; h: number; count: number };
 /** Page-space layer: each ask's state under it, and an outline around what the agent was given. */
 export function AskLayer() {
   const editor = useEditor();
+  // A touch over the board never becomes a click: its buttons recognise a tap themselves (item 209).
+  const taps = useRef<TapStore>({ current: null, last: null });
   const listeners = useValue("ask listeners", () => agentListeners.get(), []);
   const hosted = useValue("ask link mode", () => agentLink.get().mode === "hosted", []);
   const recent = useValue("ask recent agent", () => chatAgentActivity(agentActivity.get()), []);
@@ -219,11 +222,7 @@ export function AskLayer() {
               aria-expanded={false}
               title="Unfold this thread"
               style={{ transform: `translate(${a.x}px, ${a.y}px)`, width: a.w }}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.stopPropagation();
-                toggleFold(editor, a.id);
-              }}
+              {...tapHandlers(taps.current, () => toggleFold(editor, a.id))}
             >
               <span className="fold-q">{a.fold.question}</span>
               <span className="fold-a">{a.fold.undecided ? `· ${a.fold.undecided}` : a.fold.answer ? `✓ ${a.fold.answer}` : "✓ settled"}</span>
@@ -253,13 +252,7 @@ export function AskLayer() {
                 {line.tone !== "done" && line.tone !== "failed" && line.tone !== "nobody" && a.given ? ` · with ${a.given}` : ""}
               </span>
               {line.retry && (
-                <button
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    resendAsk(editor, a.id);
-                  }}
-                >
+                <button {...tapHandlers(taps.current, () => resendAsk(editor, a.id))}>
                   {line.tone === "nobody" ? "Send again" : "Retry"}
                 </button>
               )}
@@ -271,11 +264,7 @@ export function AskLayer() {
                   data-fold={a.id}
                   aria-expanded={true}
                   title="Fold this thread to one line"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleFold(editor, a.id);
-                  }}
+                  {...tapHandlers(taps.current, () => toggleFold(editor, a.id))}
                 >
                   Fold
                 </button>
