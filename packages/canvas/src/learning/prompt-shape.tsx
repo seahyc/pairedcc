@@ -17,7 +17,7 @@ import {
 import { revision } from "../operations";
 import { authorOf } from "../scratchbook";
 import { nextRecall, recallOf, snoozeRecall } from "./recall";
-import { revealPan } from "./check";
+import { checkCommitKey, checkReturn, revealPan } from "./check";
 import { commitResponse, hiddenBy, hideRefusal, learnInput, modeCopy, skipPrompt, type PromptProps, type PromptStatus } from "./model";
 
 // PROTOTYPE learning prompt card. Objects with meta.revealAfter = <prompt id> stay
@@ -69,9 +69,31 @@ function bringIntoView(editor: Editor, ids: readonly TLShapeId[]) {
   editor.setCamera({ x: camera.x - dx, y: camera.y - dy, z: camera.z }, { animation: { duration: 160 } });
 }
 
-function answer(editor: Editor, shape: PromptShape, next: PromptProps) {
+/**
+ * The canvas starts editing a selected card when Enter is released. When Enter committed or
+ * skipped a check, that release belongs to the check, not to the answer it has just selected.
+ */
+function swallowEnterUp() {
+  const up = (event: KeyboardEvent) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    done();
+  };
+  const done = () => {
+    window.removeEventListener("keyup", up, { capture: true });
+    clearTimeout(timer);
+  };
+  const timer = setTimeout(done, 2000);
+  window.addEventListener("keyup", up, { capture: true });
+}
+
+function answer(editor: Editor, shape: PromptShape, next: PromptProps, byEnter = false) {
   // What this check put away, to bring into view once it is shown again.
-  const revealed = typeof shape.meta.check === "string" ? waitingOn(editor, shape.id).map((s) => s.id) : [];
+  const checked = typeof shape.meta.check === "string" ? shape.meta.check : undefined;
+  const revealed = checked ? waitingOn(editor, shape.id).map((s) => s.id) : [];
+  const checkedCard = checked ? editor.getShape(checked as TLShapeId) : undefined;
+  const ownSettled = Boolean(checkedCard && authorOf(checkedCard) === "Human" && checkedCard.meta.settled === true);
   editor.markHistoryStoppingPoint(next.status === "skipped" ? "skip prompt" : "commit prompt");
   editor.run(() => {
     editor.updateShape<PromptShape>({ id: shape.id, type: "prompt", props: next, meta: { ...shape.meta, answeredBy: "Human" } });
@@ -87,6 +109,16 @@ function answer(editor: Editor, shape: PromptShape, next: PromptProps) {
     editor.store.update(card.id, (record) => ({ ...record, meta }));
   });
   bringIntoView(editor, revealed);
+  if (!checked) return;
+  // The board has the keyboard again, with what came back selected, so P, X, S or C act on it
+  // straight away (item 200). editor.focus() alone does nothing while the editor still counts as
+  // focused, and the box that had the cursor is about to go.
+  const back = checkReturn({ revealed, checked, ownSettled }).filter((id) => editor.getShape(id as TLShapeId)) as TLShapeId[];
+  if (byEnter) swallowEnterUp();
+  if (back.length) editor.select(...back);
+  else editor.selectNone();
+  editor.focus();
+  editor.getContainer().focus();
 }
 
 const checkCopy = { label: "Check me · explain it first", field: "From memory, in your own words", commit: "Show me the answer", committed: "You said" };
@@ -137,6 +169,13 @@ function PromptView({ shape }: { shape: PromptShape }) {
   const copy = guess ? guessCopy : check ? checkCopy : modeCopy[shape.props.mode];
   const { status } = shape.props;
   const stop = (e: React.PointerEvent | React.KeyboardEvent) => editor.markEventAsHandled(e);
+  const commit = (byEnter: boolean) => {
+    try {
+      answer(editor, shape, commitResponse(shape.props, draft), byEnter);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save");
+    }
+  };
   return (
     <HTMLContainer className={`learn-prompt is-${status}${check ? " is-check" : ""}`} data-prompt={shape.id} style={{ width: shape.props.w, height: shape.props.h }}>
       <div className="learn-kind">✦ {copy.label}{check ? "" : " · learning prototype"}</div>
@@ -153,6 +192,12 @@ function PromptView({ shape }: { shape: PromptShape }) {
             }}
             onKeyDown={(e) => {
               stop(e);
+              // ⌘/Ctrl+↵ commits, as it sends a card; an empty box still says to write or skip.
+              if (checkCommitKey({ ...e, isComposing: e.nativeEvent.isComposing })) {
+                e.preventDefault();
+                commit(true);
+                return;
+              }
               // Changed your mind before writing anything: Ctrl/⌘+Z takes the check back in one step.
               if (check && !draft && (e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
                 e.preventDefault();
@@ -165,17 +210,13 @@ function PromptView({ shape }: { shape: PromptShape }) {
           <div className="learn-actions">
             <button
               className="learn-commit"
-              onClick={() => {
-                try {
-                  answer(editor, shape, commitResponse(shape.props, draft));
-                } catch (e) {
-                  setError(e instanceof Error ? e.message : "Could not save");
-                }
-              }}
+              // A click from Enter on the focused button has no pointer detail.
+              onClick={(e) => commit(e.detail === 0)}
+              title="⌘/Ctrl+↵"
             >
               {guess && !answered ? "Commit my guess" : copy.commit}
             </button>
-            <button className="learn-skip" onClick={() => answer(editor, shape, skipPrompt(shape.props))}>
+            <button className="learn-skip" onClick={(e) => answer(editor, shape, skipPrompt(shape.props), e.detail === 0)}>
               Skip, show me
             </button>
           </div>
