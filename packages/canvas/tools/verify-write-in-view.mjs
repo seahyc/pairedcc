@@ -152,6 +152,21 @@ try {
   const after = await camera(D.p);
   check('desktop: a card started in open space does not move the view', seen(e) && JSON.stringify(before) === JSON.stringify(after), `${JSON.stringify(before)} → ${JSON.stringify(after)}`);
   await finish(D.p);
+  // 6. Editing a long card that runs above the window, from its visible end: the view stays put,
+  // since the card cannot be shown whole.
+  const long = await D.p.evaluate(() => {
+    const text = Array.from({ length: 40 }, (_, i) => `point ${i + 1} of a long list of thoughts`).join('\n');
+    const r = window.paired.create({ kind: 'note', x: 300, y: -900, width: 320, text });
+    return typeof r === 'string' ? r : r.id;
+  });
+  await D.p.waitForTimeout(600);
+  const camBefore = await camera(D.p);
+  const longBox = await D.p.evaluate((id) => { const ed = window.__pairedEditor; const b = ed.getShapePageBounds(id); const a = ed.pageToScreen({ x: b.x, y: b.y }), z = ed.pageToScreen({ x: b.maxX, y: b.maxY }); return [a.x, a.y, z.x, z.y].map(Math.round); }, long);
+  await D.p.evaluate((id) => { const ed = window.__pairedEditor; ed.select(id); ed.setEditingShape(id); }, long);
+  await D.p.waitForTimeout(600);
+  const camAfter = await camera(D.p);
+  check('desktop: editing a long card that runs above the window does not move the view', longBox[1] < 0 && JSON.stringify(camBefore) === JSON.stringify(camAfter), `card ${JSON.stringify(longBox)}; ${JSON.stringify(camBefore)} → ${JSON.stringify(camAfter)}`);
+  await finish(D.p);
   check('desktop: no page errors', D.errs.length === 0, D.errs.join(' | '));
   await D.ctx.close();
 

@@ -1168,8 +1168,9 @@ function Shell() {
       Math.max(0, ...[...document.querySelectorAll(selector)].map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height).map((r) => r[side]));
     const room = { left: 0, top: edge(".topbar", "bottom"), right: window.innerWidth, bottom: window.innerHeight };
     if (!writingOutOfView({ x: from.x, y: from.y, maxX: to.x, maxY: to.y }, room)) return;
-    // Just enough to bring it in, with a little margin, from where it is: never snapped to an edge.
-    const { dx, dy } = panToShow({ x: from.x, y: from.y, w: to.x - from.x, h: to.y - from.y }, { x: room.left, y: room.top, w: room.right - room.left, h: room.bottom - WRITING_BOTTOM_ROOM - room.top }, 16);
+    // Just enough to bring it in, with a little margin, from where it is: never snapped to an edge,
+    // and never along an axis the card cannot fit on.
+    const { dx, dy } = writingPan({ x: from.x, y: from.y, maxX: to.x, maxY: to.y }, room);
     const camera = editor.getCamera();
     if (dx || dy) editor.setCamera({ x: camera.x - dx / camera.z, y: camera.y - dy / camera.z, z: camera.z }, { animation: { duration: 160 } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1840,8 +1841,7 @@ function Shell() {
 import { GeoShapeGeoStyle, PageRecordType, createShapeId, react, type TLPageId } from "tldraw";
 import { TOUCH, keys } from "./keys";
 import { unfilledPen } from "./loops";
-import { WRITING_BOTTOM_ROOM, writingOutOfView } from "./write-in-view";
-import { panToShow } from "./suggest";
+import { writingOutOfView, writingPan } from "./write-in-view";
 const scratchShapes = [CardShapeUtil, DataTableShapeUtil, PromptShapeUtil, DatasetShapeUtil, ChartShapeUtil, BoardImageShapeUtil];
 const TEXT_WRAP = 460;
 // One set of editor options: the page limit, and double-click writes a card rather than plain text.
