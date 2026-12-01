@@ -102,6 +102,7 @@ const CHECKS = [
   { name: 'annotate-inputs', file: 'verify-annotate-inputs.mjs', args: (d) => [d] },
   { name: 'note-neighbour', file: 'verify-note-neighbour.mjs', args: (d) => [d] },
   { name: 'phone-margin', file: 'verify-phone-margin.mjs', args: (d) => [d] },
+  { name: 'shortcuts-fit', file: 'verify-shortcuts-fit.ts', args: (d) => [d] },
   { name: 'narrow-panels', file: 'verify-narrow-panels.ts', args: (d) => [d] },
   { name: 'overview-hints', file: 'verify-overview-hints.ts', args: (d) => [d] },
   { name: 'phone-readable', file: 'verify-phone-readable.ts', args: (d) => [d] },
