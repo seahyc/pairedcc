@@ -28,6 +28,11 @@ export const annotationInput = z.object({
   x: z.number().finite().optional(),
   y: z.number().finite().optional(),
   side: z.enum(["under", "beside"]).optional().describe("Without x/y: under the object (default) or beside it, to its right without sliding past the next card; either way the nearest clear spot, never covering anything."),
+  inputs: z
+    .array(shapeId)
+    .max(50)
+    .optional()
+    .describe("Objects the note was derived from (e.g. the chart whose values it states). Their current versions are recorded; the note shows as stale when one changes."),
   author: z.string().max(100).default("Human"),
 });
 export const connectionInput = z.object({
