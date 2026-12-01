@@ -74,6 +74,15 @@ const inView = (id) => p.evaluate((id) => {
   return b.x >= v.x && b.y >= v.y && b.maxX <= v.maxX && b.maxY <= v.maxY;
 }, id);
 
+const stateLine = (id) => p.evaluate((id) => {
+  const e = window.__pairedEditor, b = e.getShapePageBounds(id);
+  // The state line under (or beside) this question: the one nearest its bottom-left corner on screen.
+  const corner = e.pageToViewport({ x: b.x, y: b.maxY });
+  const lines = [...document.querySelectorAll('.ask-status')].map((el) => ({ el, r: el.getBoundingClientRect() }));
+  lines.sort((a, c) => Math.hypot(a.r.left - corner.x, a.r.top - corner.y) - Math.hypot(c.r.left - corner.x, c.r.top - corner.y));
+  return lines[0]?.el.textContent.trim() ?? '';
+}, id);
+
 // The first board: nothing of this is shown until it applies.
 const first = await p.evaluate(() => ({ text: document.body.innerText.includes('Check me'), prompts: window.__pairedEditor.getCurrentPageShapes().filter((s) => s.type === 'prompt').length }));
 check('the first board shows no Check me and no prompt', !first.text && first.prompts === 0, JSON.stringify(first));
@@ -117,6 +126,11 @@ if (!promptId) {
 check('the answer is put away while the prompt is open', await hidden(answerId));
 check('the prompt covers nothing on the board', (await overlapsAny(promptId)).length === 0, JSON.stringify(await overlapsAny(promptId)));
 check('the prompt is in view', await inView(promptId));
+// The person put the answer away to explain it; there is no guess, and the question never says so (item 201).
+const line = await stateLine(cardId);
+check('the question still says it was answered, and speaks of no guess', /answered/.test(line) && !/guess/.test(line), line);
+const heard = await p.evaluate(() => document.querySelector('[data-ask-announcer]')?.textContent ?? '');
+check('a screen reader hears of no guess either', !/guess/.test(heard), heard);
 const focused = await p.evaluate(() => document.activeElement?.closest('[data-prompt]')?.getAttribute('data-prompt') ?? null);
 check('the cursor is in the prompt, ready to write', focused === promptId, String(focused));
 const question = await p.evaluate((id) => window.__pairedEditor.getShape(id).props.question, promptId);

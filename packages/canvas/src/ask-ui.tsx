@@ -15,7 +15,7 @@ import { foldChoice, foldLine, isFoldedNow, threadFinished, toggleFold } from ".
 import { prototypeEnabled } from "./prototype-flags";
 import { TOUCH, keys } from "./keys";
 import { checkable, startCheck } from "./learning/check-ui";
-import { learningVisibility } from "./learning/prompt-shape";
+import { heldByGuess } from "./learning/check";
 
 /** A key cap, left out on a touch screen where it names a key nobody has. */
 const Kbd = ({ children }: { children: string }) => (TOUCH ? null : <kbd>{children}</kbd>);
@@ -132,7 +132,7 @@ export function AskLayer() {
         // A line that is never cut short goes beside the question rather than over that card, when
         // that is on screen (only then is the view read, so panning does not recompute every ask).
         const full = tight ? statusSpot(b, near, statusWidth(b.w), editor.getViewportPageBounds()) : undefined;
-        return [{ id: s.id, ask, tight, full, question: textOf(s), answers: optionsInLatestRound(answers.map((r) => ({ answeredAt: typeof r.meta.answeredAt === "number" ? r.meta.answeredAt : undefined, at: typeof r.meta.createdAt === "number" ? r.meta.createdAt : undefined }))), x: b.x, y: b.maxY, w: b.w, given: givenWith(base, pins, kept), held: answers.some((r) => learningVisibility(r, editor) === "hidden"), outlines, group, finished, fold: undefined as ReturnType<typeof foldLine> | undefined, unfolded: foldChoice(s.meta) === "open" && answers.length > 0 }];
+        return [{ id: s.id, ask, tight, full, question: textOf(s), answers: optionsInLatestRound(answers.map((r) => ({ answeredAt: typeof r.meta.answeredAt === "number" ? r.meta.answeredAt : undefined, at: typeof r.meta.createdAt === "number" ? r.meta.createdAt : undefined }))), x: b.x, y: b.maxY, w: b.w, given: givenWith(base, pins, kept), held: heldByGuess(answers, (id) => { const p = editor.getShape(id as TLShapeId); return p && { type: p.type, status: "status" in p.props ? p.props.status : undefined, meta: p.meta }; }), outlines, group, finished, fold: undefined as ReturnType<typeof foldLine> | undefined, unfolded: foldChoice(s.meta) === "open" && answers.length > 0 }];
       });
     },
     [editor],
