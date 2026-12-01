@@ -11,7 +11,8 @@ import { toggleMark } from "./scratchbook";
 import { isLeftOut, isPinned, leftOutLabel, pinnedLabel, toggleLeftOut, togglePinned } from "./leave-out";
 import { toggleSettled } from "./settled";
 import { unclipFromFrame } from "./frame-edge";
-import { foldChoice, foldLine, isFoldedNow, threadFinished, toggleFold } from "./fold";
+import { tapHandlers, type TapStore } from "./tap";
+import { attachmentsOf, FOLD_LINE_H, foldChoice, foldLine, foldVisibility, foldWidth, isFoldedNow, outlinesShown, threadAsk, threadBlocked, threadFinished, toggleFold } from "./fold";
 import { prototypeEnabled } from "./prototype-flags";
 import { TOUCH, keys } from "./keys";
 import { checkable, startCheck } from "./learning/check-ui";
@@ -70,16 +71,36 @@ export function resendAsk(editor: Editor, id: string) {
   sendAsk(editor, id);
 }
 
-/** The folded line spans what it folds (the ask and its answers), within readable limits. */
-function foldWidth(ask: { x: number; w: number }, answers: { maxX: number }[]) {
-  const span = Math.max(ask.x + ask.w, ...answers.map((a) => a.maxX)) - ask.x;
-  return Math.round(Math.min(560, Math.max(320, span)));
+/**
+ * What stays shown beside a folded line, for it to stop short of (item 203). `pageBoxes` gathers
+ * every object's box once per page (cached bounds, no other work); each folded thread then looks
+ * only at those in its own row, leaves out its thread and the frames it sits in, and keeps what is
+ * shown: an object not hidden, or another folded thread's line where its question was.
+ */
+type Neighbour = { shape: TLShape; x: number; y: number; maxX: number; maxY: number };
+function pageBoxes(editor: Editor): Neighbour[] {
+  return editor.getCurrentPageShapes().flatMap((shape) => {
+    if (shape.type === "arrow") return [];
+    const b = editor.getShapePageBounds(shape);
+    return b ? [{ shape, x: b.x, y: b.y, maxX: b.maxX, maxY: b.maxY }] : [];
+  });
+}
+function foldNeighbours(editor: Editor, all: readonly Neighbour[], ask: TLShape, at: { x: number; y: number }, answers: readonly TLShape[]) {
+  const own = new Set<string>([ask.id, ...answers.map((a) => a.id), ...editor.getShapeAncestors(ask).map((a) => a.id)]);
+  return all.flatMap((n) => {
+    // Only what could stand in the line's row (foldWidth never draws it wider than 560).
+    if (n.x <= at.x || n.x >= at.x + 560 || n.y >= at.y + FOLD_LINE_H || n.maxY <= at.y || own.has(n.shape.id)) return [];
+    if (!editor.isShapeHidden(n.shape)) return [n];
+    return n.shape.meta.ask && isFoldedNow(editor, n.shape) ? [{ ...n, maxY: n.y + FOLD_LINE_H }] : [];
+  });
 }
 type Outline = { id: string; x: number; y: number; w: number; h: number };
 type Group = { x: number; y: number; w: number; h: number; count: number };
 /** Page-space layer: each ask's state under it, and an outline around what the agent was given. */
 export function AskLayer() {
   const editor = useEditor();
+  // A touch over the board never becomes a click: its buttons recognise a tap themselves (item 209).
+  const taps = useRef<TapStore>({ current: null, last: null });
   const listeners = useValue("ask listeners", () => agentListeners.get(), []);
   const hosted = useValue("ask link mode", () => agentLink.get().mode === "hosted", []);
   const recent = useValue("ask recent agent", () => chatAgentActivity(agentActivity.get()), []);
@@ -91,6 +112,27 @@ export function AskLayer() {
       const anyLeftOut = editor.getCurrentPageShapes().some((s) => isLeftOut(s.meta));
       // Likewise pins: an ask gives what is pinned now, so its outline and label follow the pins.
       const anyPinned = editor.getCurrentPageShapes().some((s) => isPinned(s.meta));
+      // What a folded line must stop short of: collected on the first folded thread, once per page.
+      let neighbours: Neighbour[] | undefined;
+      // Each folded thread's line on the page, measured once: drawn there, and outlined there in
+      // place of its folded-away cards when another ask was given them (item 208).
+      const lines = new Map<string, { x: number; y: number; w: number; h: number } | undefined>();
+      const lineOf = (ask: TLShape) => {
+        if (!lines.has(ask.id)) {
+          const b = editor.getShapePageBounds(ask);
+          const answers = editor.getCurrentPageShapes().filter((r) => r.meta.replyTo === ask.id);
+          lines.set(ask.id, b && isFoldedNow(editor, ask) ? { x: b.x, y: b.y, w: foldWidth(b, answers.flatMap((r) => editor.getShapePageBounds(r) ?? []), foldNeighbours(editor, (neighbours ??= pageBoxes(editor)), ask, b, answers)), h: FOLD_LINE_H } : undefined);
+        }
+        return lines.get(ask.id);
+      };
+      /** An object as the person sees it: its own box, or its thread's folded line when folded away. */
+      const seen = (id: string) => {
+        const shape = editor.getShape(id as TLShapeId), box = shape && editor.getShapePageBounds(shape);
+        if (!shape || !box) return [];
+        const ask = foldVisibility(shape, editor) === "hidden" ? threadAsk(editor, shape) : undefined;
+        const line = ask && lineOf(ask);
+        return [{ id, box: { x: box.x, y: box.y, w: box.w, h: box.h }, line: line && { id: ask.id, box: line } }];
+      };
       return editor.getCurrentPageShapes().flatMap((s) => {
         // Most objects are not asks: skip them before parsing or measuring.
         if (!s.meta.ask) return [];
@@ -98,26 +140,23 @@ export function AskLayer() {
         if (!ask || !b) return [];
         const answers = editor.getCurrentPageShapes().filter((r) => r.meta.replyTo === s.id);
         // A finished thread folded away is one line where its question was: nothing else is drawn.
-        const finished = threadFinished(s.meta, answers.map((r) => r.meta));
+        // Not finished while the person left something open on it (item 220).
+        const finished = threadFinished(s.meta, answers.map((r) => r.meta), threadBlocked(editor, s));
         if (isFoldedNow(editor, s))
-          return [{ id: s.id, ask, tight: false, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: foldWidth(b, answers.flatMap((r) => editor.getShapePageBounds(r) ?? [])), given: "", held: false, outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(textOf(s), answers.map((r) => ({ text: textOf(r), meta: r.meta })), !finished), unfolded: false }];
+          return [{ id: s.id, ask, tight: false, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: lineOf(s)?.w ?? b.w, given: "", held: false, outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(textOf(s), answers.map((r) => ({ text: textOf(r), meta: r.meta })), !threadFinished(s.meta, answers.map((r) => r.meta)), attachmentsOf(editor, s).comments), unfolded: false }];
         const focused = selected.has(s.id) || answers.some((r) => selected.has(r.id)) || ask.state === "working";
         const view = focused || anyLeftOut || anyPinned ? describeAsk(editor, s) : undefined;
         const pinnedIds = view?.pinned?.map((p) => p.id) ?? [];
-        const outlines = focused
-          ? [...ask.contextIds, ...pinnedIds].flatMap((id) => {
-              const box = editor.getShapePageBounds(id as TLShapeId);
-              return box ? [{ id, x: box.x, y: box.y, w: box.w, h: box.h }] : [];
-            })
-          : [];
+        const outlines: Outline[] = focused ? outlinesShown([...ask.contextIds, ...pinnedIds].flatMap(seen)) : [];
         // While the ask is in view of the person (selected or being answered), the group its card
         // sits in is drawn as one soft outline: the agent is given it, so the person sees it.
         const groupIds = focused ? (view?.cluster ?? []).map((m) => m.id) : [];
-        const groupBoxes = groupIds.length ? [s.id, ...groupIds].flatMap((id) => editor.getShapePageBounds(id as TLShapeId) ?? []) : [];
+        // A member folded away is where the person sees it: on its thread's folded line (item 208).
+        const groupBoxes = groupIds.length ? outlinesShown([s.id, ...groupIds].flatMap(seen)) : [];
         const group = groupBoxes.length
           ? (() => {
               const x = Math.min(...groupBoxes.map((g) => g.x)), y = Math.min(...groupBoxes.map((g) => g.y));
-              return { x, y, w: Math.max(...groupBoxes.map((g) => g.maxX)) - x, h: Math.max(...groupBoxes.map((g) => g.maxY)) - y, count: groupIds.length + (view?.clusterMore ?? 0) };
+              return { x, y, w: Math.max(...groupBoxes.map((g) => g.x + g.w)) - x, h: Math.max(...groupBoxes.map((g) => g.y + g.h)) - y, count: groupIds.length + (view?.clusterMore ?? 0) };
             })()
           : undefined;
         // What the person kept back from this ask, as an agent reading it now would be given it.
@@ -183,15 +222,12 @@ export function AskLayer() {
               aria-expanded={false}
               title="Unfold this thread"
               style={{ transform: `translate(${a.x}px, ${a.y}px)`, width: a.w }}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.stopPropagation();
-                toggleFold(editor, a.id);
-              }}
+              {...tapHandlers(taps.current, () => toggleFold(editor, a.id))}
             >
               <span className="fold-q">{a.fold.question}</span>
               <span className="fold-a">{a.fold.undecided ? `· ${a.fold.undecided}` : a.fold.answer ? `✓ ${a.fold.answer}` : "✓ settled"}</span>
               {a.fold.more > 0 && <span className="fold-more" aria-label={`${a.fold.more} more folded`}>+{a.fold.more}</span>}
+              {(a.fold.comments ?? 0) > 0 && <span className="fold-more fold-comments" aria-label={`${a.fold.comments} ${a.fold.comments === 1 ? "comment" : "comments"} folded`}>· {a.fold.comments} {a.fold.comments === 1 ? "comment" : "comments"}</span>}
             </button>
           );
         const line = askStatusLine(a.ask, { listeners: hosted ? listeners : (listeners ?? []), hosted, now: Math.max(now, Date.now()), given: a.given, recent, held: a.held });
@@ -216,13 +252,7 @@ export function AskLayer() {
                 {line.tone !== "done" && line.tone !== "failed" && line.tone !== "nobody" && a.given ? ` · with ${a.given}` : ""}
               </span>
               {line.retry && (
-                <button
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    resendAsk(editor, a.id);
-                  }}
-                >
+                <button {...tapHandlers(taps.current, () => resendAsk(editor, a.id))}>
                   {line.tone === "nobody" ? "Send again" : "Retry"}
                 </button>
               )}
@@ -234,11 +264,7 @@ export function AskLayer() {
                   data-fold={a.id}
                   aria-expanded={true}
                   title="Fold this thread to one line"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleFold(editor, a.id);
-                  }}
+                  {...tapHandlers(taps.current, () => toggleFold(editor, a.id))}
                 >
                   Fold
                 </button>

@@ -80,6 +80,7 @@ import { textEditStamps } from "./feedback";
 import { boardHistory, boardSync, startBoardSync } from "./board-sync-browser";
 import { HistoryDialog, SavedBoardsDialog } from "./history-dialog";
 import { bringContentIntoView, showReadable } from "./reframe";
+import { panelToClose } from "./narrow-panels";
 import { calmSeed, seed } from "./seed";
 import { CALM_PAGE_ID, chosenPageName } from "./calm-ids";
 import { checkable, startCheck } from "./learning/check-ui";
@@ -115,7 +116,7 @@ import { CoverLayer, RecallLine } from "./learning/recall-ui";
 import { BoardOverview } from "./overview-ui";
 import { foldVisibility, foldedForAgent, hiddenFromAgents } from "./fold";
 import { endFocus, focusAtom, focusRect, focusable, startFocus } from "./focus";
-import { firstTabStop, keepThreadsTogether, keyboardCardSpot, selectionAnnouncement, stopAnnouncement } from "./keyboard-nav";
+import { firstTabStop, keepThreadsTogether, keyboardCardSpot, KEY_CARD_BELOW, selectionAnnouncement, stopAnnouncement } from "./keyboard-nav";
 import { useDialogFocus, useMenuKeys } from "./focus-keys";
 import { localMcpConfig } from "./mcp-config";
 import "tldraw/tldraw.css";
@@ -619,6 +620,19 @@ function Shell() {
     // The ask a notice is about when it was answered (or failed) on another page: Show goes there.
     [noticeShow, setNoticeShow] = useState<string | null>(null),
     [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  // A panel shown over the board on a narrow screen closes with Escape, like a sheet (item 216).
+  useEffect(() => {
+    const esc = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || editor.getEditingShapeId()) return;
+      const which = panelToClose(window.innerWidth, { right: panel !== null, left: leftOpen });
+      if (!which) return;
+      event.preventDefault();
+      if (which === "right") setPanel(null);
+      else setLeftOpen(false);
+    };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [editor, panel, leftOpen]);
   const setNoticeText = (text: string) => {
     setNoticeShown(text);
     setNoticeAt((n) => n + 1);
@@ -647,13 +661,6 @@ function Shell() {
           // The canvas's own shortcut has usually undone already; a second undo here would take two steps.
           if (!event.defaultPrevented) event.shiftKey ? editor.redo() : editor.undo();
           event.preventDefault();
-        } else if (key === "d") {
-          event.preventDefault();
-          editor.markHistoryStoppingPoint("duplicate");
-          editor.duplicateShapes(editor.getSelectedShapeIds(), {
-            x: 24,
-            y: 24,
-          });
         } else if (key === "a") {
           event.preventDefault();
           editor.selectAll();
@@ -721,6 +728,14 @@ function Shell() {
         // The canvas starts editing a selected card when Enter is released; this Enter is ours.
         swallowEnterUp = true;
         if (!event.repeat) askAboutSelection();
+        return;
+      }
+      // ⌘D copies the selection beside it (item 218). Taken here, before the canvas's own
+      // shortcut, which also duplicated: one press made two copies, the second over the first.
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && key === "d") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (!event.repeat) duplicateBeside(editor);
         return;
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -890,12 +905,18 @@ function Shell() {
     };
     const others = editor.getCurrentPageShapes().filter((s) => s.type !== "arrow" && !s.parentId.startsWith("shape:")).flatMap((s) => boxOf(s.id) ?? []);
     const near = lastSelected.current && editor.getShape(lastSelected.current) ? boxOf(lastSelected.current) : undefined;
-    const spot = keyboardCardSpot(view, others, { w: 300, h: 72 }, near && near.y + near.h < view.y + view.h ? near : undefined);
+    // Room under the card for a second line of words and the ask's state line, which go under it in a
+    // window too narrow for the line to go beside (item 212).
+    const spot = keyboardCardSpot(view, others, { w: 300, h: 72 }, near && near.y + near.h < view.y + view.h ? near : undefined, KEY_CARD_BELOW);
     const id = createShapeId();
     editor.markHistoryStoppingPoint("write a thought");
-    editor.createShape({ id, type: "card", x: spot.x, y: spot.y, props: { tone: "human" } });
+    // Narrowed to fit a narrow window (item 212); the card grows taller to fit its words.
+    editor.createShape({ id, type: "card", x: spot.x, y: spot.y, props: { tone: "human", ...(spot.w ? { w: spot.w } : {}) } });
     editor.setCurrentTool("select");
     editor.select(id);
+    // With no clear room in view, the spot is just outside it: bring it in (item 212).
+    const made = editor.getShapePageBounds(id);
+    if (made) keepInView(made);
     startEditingShapeWithRichText(editor, id, { selectAll: true });
   }
   /**
@@ -1152,16 +1173,30 @@ function Shell() {
     showReadable(editor, { fromStart: true });
     setMenuOpen(false);
   }
-  // While a card is being written, follow its growing bottom edge so the text stays on screen.
-  const editingBottom = useValue("editing bottom", () => {
+  // What the person is writing stays on screen (item 202): when a card starts being written, and
+  // as it grows, the view pans just enough to keep it clear of the window's edges and controls.
+  // Tracked in page space, so the person panning away while typing is not undone until the card
+  // grows again.
+  const editingBox = useValue("editing box", () => {
     const id = editor.getEditingShapeId();
-    return id ? (editor.getShapePageBounds(id)?.maxY ?? null) : null;
+    const b = id && editor.getShapePageBounds(id);
+    return b ? `${id}:${b.x}:${b.y}:${b.maxX}:${b.maxY}` : null;
   }, [editor]);
   useEffect(() => {
     const id = editor.getEditingShapeId(), box = id && editor.getShapePageBounds(id);
-    if (box && editor.pageToScreen({ x: box.x, y: box.maxY }).y > window.innerHeight - 60) keepInView(box);
+    if (!box) return;
+    const from = editor.pageToScreen({ x: box.x, y: box.y }), to = editor.pageToScreen({ x: box.maxX, y: box.maxY });
+    const edge = (selector: string, side: "bottom") =>
+      Math.max(0, ...[...document.querySelectorAll(selector)].map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height).map((r) => r[side]));
+    const room = { left: 0, top: edge(".topbar", "bottom"), right: window.innerWidth, bottom: window.innerHeight };
+    if (!writingOutOfView({ x: from.x, y: from.y, maxX: to.x, maxY: to.y }, room)) return;
+    // Just enough to bring it in, with a little margin, from where it is: never snapped to an edge,
+    // and never along an axis the card cannot fit on.
+    const { dx, dy } = writingPan({ x: from.x, y: from.y, maxX: to.x, maxY: to.y }, room);
+    const camera = editor.getCamera();
+    if (dx || dy) editor.setCamera({ x: camera.x - dx / camera.z, y: camera.y - dy / camera.z, z: camera.z }, { animation: { duration: 160 } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editingBottom]);
+  }, [editingBox]);
   // An answer that lands while the person is looking at its ask is brought wholly into view:
   // four options in a row are wider than the room made when the ask was sent. Never while they
   // are typing, dragging or asking about something else, and never if they have looked away.
@@ -1414,7 +1449,8 @@ function Shell() {
           </IconButton>
         </div>
         {rightTab === "feedback" ? (
-          <FeedbackPanel onNotice={setNotice} />
+          // Over the board on a narrow screen, the queue gets out of the way of what it went to.
+          <FeedbackPanel onNotice={setNotice} onJump={() => { if (panelToClose(window.innerWidth, { right: true, left: false })) setPanel(null); }} />
         ) : shape && bounds ? (
           <>
             <div className="inspector-section">
@@ -1551,9 +1587,7 @@ function Shell() {
               <div className="object-actions">
                 <IconButton
                   label="Duplicate selection"
-                  onClick={() =>
-                    editor.duplicateShapes(editor.getSelectedShapeIds())
-                  }
+                  onClick={() => duplicateBeside(editor)}
                 >
                   <Copy size={16} />
                 </IconButton>
@@ -1828,6 +1862,9 @@ function Shell() {
 import { GeoShapeGeoStyle, PageRecordType, createShapeId, react, type TLPageId } from "tldraw";
 import { TOUCH, keys } from "./keys";
 import { unfilledPen } from "./loops";
+import { writingOutOfView, writingPan } from "./write-in-view";
+import { duplicateBeside } from "./duplicate-beside";
+import { installPersonCopies } from "./person-copy";
 const scratchShapes = [CardShapeUtil, DataTableShapeUtil, PromptShapeUtil, DatasetShapeUtil, ChartShapeUtil, BoardImageShapeUtil];
 const TEXT_WRAP = 460;
 // One set of editor options: the page limit, and double-click writes a card rather than plain text.
@@ -1947,6 +1984,8 @@ function App() {
     );
     // Timestamps: when each object was made and when its text last changed.
     // A pen stroke the person draws is never filled, so a loop never hides what it circles (item 169).
+    // A copy the person makes is a fresh card, not a second answered thread (item 217).
+    const stopPersonCopies = installPersonCopies(editor);
     editor.sideEffects.registerBeforeCreateHandler("shape", (shape, source) =>
       source === "user" ? unfilledPen({ ...shape, meta: { ...shape.meta, createdAt: Date.now() } }, editor.getCurrentToolId()) : shape,
     );
@@ -2103,6 +2142,7 @@ function App() {
       editor.off("event", writeOnDoubleClick);
       delete window.paired;
       delete window.__pairedEditor;
+      stopPersonCopies();
       stopImageMove();
       clearTimeout(imageMoveTimer);
     };

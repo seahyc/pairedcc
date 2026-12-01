@@ -92,6 +92,14 @@ describe("AGENT_API.md starts with what most tasks need (item 135)", () => {
     // was only deep in Asks.
     expect(start).toMatch(/`group`[^.]*first words[^.]*not[^.]*about/);
   });
+  it("says a `held` answer is the person guessing first, answered once (item 199)", () => {
+    // A fresh agent found the guess-first case only deep in Asks, and was unsure it was meant to
+    // answer while the person's Check me prompt was open.
+    expect(start).toMatch(/`held`[^.]*guess[^.]*once/);
+  });
+  it("the Asks field table lists `guessing` (item 204)", () => {
+    expect(agentApi).toMatch(/\| `guessing` \|[^\n]*held[^\n]*commit/);
+  });
   it("links only to sections that exist", () => {
     const links = [...start.matchAll(/\]\(#([a-z0-9-]+)\)/g)].map((m) => m[1]);
     expect(links.length).toBeGreaterThan(0);
