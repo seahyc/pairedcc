@@ -1,4 +1,4 @@
-// Browser check for item 234: an import opens where its start can be read. Menu → Import a file
+// Browser check for item 237: an import opens where its start can be read. Menu → Import a file
 // framed the import's first view with zoomToBounds: a five-paragraph Markdown file came up at 58% on
 // a 390 px phone, its words about 9 px tall, below the 0.7 floor every other framing keeps (#275).
 // On a phone (390 x 844, touch) and at 1440 x 900, the person's Markdown import and an agent's

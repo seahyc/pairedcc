@@ -186,7 +186,7 @@ export function placeImport(editor: Editor, plan: ImportPlan, origin: { from: st
 }
 
 /**
- * Bring an import's first view into view where it can be read (item 234): whole when it reads at
+ * Bring an import's first view into view where it can be read (item 237): whole when it reads at
  * 0.7 or more, else its heading and first records at 0.7, clear of the tool strip, never past 100%.
  */
 export function showImported(editor: Editor, box: { x: number; y: number; w: number; h: number }) {
