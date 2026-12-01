@@ -16,6 +16,12 @@ export type OverviewItem = Placed & {
   heading?: boolean;
   /** An ask (the person's question card): a group is not named after a question about it. */
   ask?: boolean;
+  /**
+   * The board's own words, never edited: the first board's heading, subtitle and hint card, or the
+   * tour's (`untouchedHint`). Not the person's thought: never counted, and names a group only when
+   * nothing else in it has words (item 214).
+   */
+  hint?: boolean;
   /** Counted when it holds text: open unless settled. */
   thought: boolean;
   settled: boolean;
@@ -48,6 +54,12 @@ export function liftedFrame(within: unknown, frameIds: ReadonlySet<string>, pare
   return undefined;
 }
 
+/**
+ * A first-board or tour object the person never edited (`meta.seed`, no `updatedAt`): the board's
+ * own words, not a thought of theirs. Once edited it is theirs (`writtenByPerson` in asks.ts).
+ */
+export const untouchedHint = (meta: Record<string, unknown>) => meta.seed === true && typeof meta.updatedAt !== "number";
+
 /** How many groups the overview draws; the rest are counted, never silently dropped. */
 export const OVERVIEW_LIMIT = 40;
 const clip = (text: string, max = 48) => {
@@ -64,8 +76,10 @@ export function groupLabel(members: OverviewItem[], nameId?: string) {
   if (frame) return clip(frame.frame || "Frame");
   const name = nameId === undefined ? undefined : members.find((m) => m.id === nameId && m.text.trim());
   if (name) return clip(name.text);
-  const ordered = [...members].sort((a, b) => a.y - b.y || a.x - b.x);
+  const sorted = [...members].sort((a, b) => a.y - b.y || a.x - b.x);
   const said = (m: OverviewItem) => Boolean(m.text.trim());
+  // The board's own hints name a group only when nothing else in it has words.
+  const ordered = sorted.some((m) => !m.hint && said(m)) ? sorted.filter((m) => !m.hint) : sorted;
   const named = ordered.find((m) => !m.ask && m.heading && said(m)) ?? ordered.find((m) => !m.ask && said(m)) ?? ordered.find(said);
   return named ? clip(named.text) : members.length === 1 ? "Untitled" : `${members.length} things`;
 }
@@ -94,7 +108,7 @@ export function boardGroups(items: OverviewItem[], limit = OVERVIEW_LIMIT): { gr
         open += m.inside.open;
         settled += m.inside.settled;
       }
-      if (!m.thought) continue;
+      if (!m.thought || m.hint) continue;
       if (m.settled) settled++;
       else open++;
     }
