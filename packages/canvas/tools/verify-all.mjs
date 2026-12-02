@@ -186,6 +186,7 @@ const CHECKS = [
   { name: 'fold-comments', file: 'verify-fold-comments.mjs', args: (d) => [d] },
   { name: 'focus', file: 'verify-focus.mjs', args: (d) => [d] },
   { name: 'thread-limit', file: 'verify-thread-limit.mjs', args: (d) => [d] },
+  { name: 'fold-phone', file: 'verify-fold-phone.mjs', args: (d) => [d] },
   { name: 'board-taps', file: 'verify-board-taps.ts', args: (d) => [d] },
   { name: 'fold-room', file: 'verify-fold-room.ts', args: (d) => [d] },
   { name: 'fold-outline', file: 'verify-fold-outline.ts', args: (d) => [d] },
