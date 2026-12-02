@@ -944,7 +944,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 252. (PR #313 open, awaiting review (build-A): docs only; spec-sync-252 2 failing first.) **The working spec's implemented sections after the 1 and 2 Dec merges #295 to #310 (item 8, docs).** (Filed by build-A.) `docs/canvas/working-spec.md` was last brought up to date by #298 (to #294). Done when every visible PR from #295 to #310 is listed in a new section, each claim checked against the code, and the checks line says the latest merged full attempt (49 of 49, #310).
 
+253. (Claimed by build-A.) **An agent's in-place arrangement never lands on top of other objects (nothing on top of anything; friction 41 from #310).** (Filed by build-A.) `canvas_arrange` without x and y starts the layout at the top-left corner of the box round the objects, so a row of three cards stacked in a column can run over the person's cards beside them; `covers` reports it only after the move, so the agent has to work out the space before calling. Done when, without x and y, a layout that would cover anything not being arranged slides as a whole to the nearest clear spot (preferring down and right, within reach; left as is when there is none, `covers` still reporting it), the result says how far it slid, with x and y given it goes exactly there as before, from a pure rule with unit tests failing first and a live check over HTTP failing before and passing after. The behaviour change is recorded under Decisions needed.
+
 ## Claims
+253 In-place arrange lands clear (build-A) | claude/sprint-arrange-clear | 2026-12-02T02:24Z
 251 Answer to a reworded question says so (build-A) | claude/sprint-reworded-answer | 2026-12-02T02:25Z
 
 ## Done
