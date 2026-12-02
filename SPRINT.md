@@ -964,7 +964,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 262. (Claimed by build-A.) **verify-write-beside no longer crashes now and then (a check that crashes hides real failures).** (Filed by build-A, seen in the related checks for 260: it stopped after five passing steps with "page.evaluate: Cannot serialize result: object reference chain is too long", on int's code too, then passed on a re-run.) Line 129 evaluates `() => window.__pairedEditor.selectNone()`, which returns the Editor itself (tldraw's `selectNone` returns `this`), so Playwright tries to serialize the whole editor. Done when the evaluate returns nothing, no other check does the same (grepped), and the check passes three runs in a row.
 
+263. (Claimed by build-A.) **The ✦ on an agent's card never sits on its words (text never leaves its container).** (Filed by build-A from a headless walk.) The ✦ that marks an agent's card is drawn 10 px from the top and 12 px from the right at 16 px, inside the card's text box (an agent card's padding is 16 px), so a first line that fills the card's width runs under it: "…costs rose 6% and✦", "…rose 6%.✦" in the answers of a plain ask at 1440. Done when the mark sits in the card's corner clear of the text box for every card tone it is drawn on, with a CSS unit test failing first and a browser check measuring the mark against the text's line boxes.
+
 ## Claims
+263 Agent ✦ clear of the words (build-A) | claude/sprint-spark-clear | 2026-12-02T03:05Z
 262 verify-write-beside stops crashing (build-A) | claude/sprint-write-beside-flake | 2026-12-02T03:00Z
 255 Pasted image lands clear (build-B) | claude/sprint-paste-image | 2026-12-02T03:00Z
 256 A heading written over a group names it (build-B) | claude/sprint-heading-names | 2026-12-02T02:50Z
