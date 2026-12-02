@@ -80,6 +80,7 @@ const CHECKS = [
   { name: 'menu-keys', file: 'verify-menu-keys.mjs', args: (d) => [d] },
   { name: 'import-follow', file: 'verify-import-follow.mjs', args: (d) => [d, ORIGIN] },
   { name: 'stale-edges', file: 'verify-stale-edges.mjs', args: (d) => [d] },
+  { name: 'stale-phone', file: 'verify-stale-phone.mjs', args: (d) => [d] },
   // Listed ahead of their merge; a check whose file is not in tools/ yet is passed over.
   { name: 'keyboard', file: 'verify-keyboard.mjs', args: (d) => [d] },
   { name: 'keyboard-narrow', file: 'verify-keyboard-narrow.mjs', args: (d) => [d] },
