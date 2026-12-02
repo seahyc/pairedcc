@@ -125,6 +125,7 @@ const CHECKS = [
   { name: 'write-in-view', file: 'verify-write-in-view.mjs', args: (d) => [d] },
   { name: 'n-types', file: 'verify-n-types.mjs', args: (d) => [d] },
   { name: 'paste-clear', file: 'verify-paste-clear.mjs', args: (d) => [d] },
+  { name: 'paste-image-clear', file: 'verify-paste-image-clear.mjs', args: (d) => [d] },
   { name: 'write-beside', file: 'verify-write-beside.mjs', args: (d) => [d] },
   { name: 'comment-in-view', file: 'verify-comment-in-view.mjs', args: (d) => [d] },
   { name: 'answer-gone', file: 'verify-answer-gone.mjs', args: (d) => [d] },

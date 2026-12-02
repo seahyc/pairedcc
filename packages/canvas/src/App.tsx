@@ -73,7 +73,8 @@ import {
 import { agentLink, agentListeners, connectAgentAccess } from "./agent-client";
 import { convergeForPerson, createComment, createFor, HUMAN_CARD_W } from "./agent-operations";
 import { visibleBoard } from "./comment-spot";
-import { pasteSpot } from "./paste-spot";
+import { pasteFit, pasteShift, pasteSpot } from "./paste-spot";
+import { panToShow } from "./duplicate-spot";
 import { createBlockers } from "./create-spot";
 import { writeBlockers, writeSpot } from "./write-spot";
 import { prototypeEnabled, canvasReturnTo } from "./prototype-flags";
@@ -1941,7 +1942,7 @@ function Shell() {
     </div>
   );
 }
-import { GeoShapeGeoStyle, PageRecordType, createShapeId, defaultHandleExternalTextContent, react, type TLPageId } from "tldraw";
+import { GeoShapeGeoStyle, PageRecordType, createShapeId, defaultHandleExternalTextContent, react, type TLExternalContent, type TLPageId, type TLShapePartial } from "tldraw";
 import { TOUCH, keys } from "./keys";
 import { unfilledPen } from "./loops";
 import { writingOutOfView, writingPan } from "./write-in-view";
@@ -2130,6 +2131,60 @@ function App() {
       }
       await done;
     });
+    // A pasted image goes where it covers nothing too (item 255), as pasted text does: tldraw puts
+    // it in the middle of the view, over whatever is there. Content that comes with a point (a drop,
+    // which the importer places, or Menu → Add image) is left as it is. The move joins the paste's
+    // own undo step.
+    // tldraw keeps its default handler (with its toasts for refused files) in a field its types do
+    // not list; wrapping it keeps those. tldraw is pinned, and verify-paste-image-clear fails if it goes.
+    const defaultFiles = (editor as unknown as { externalContentHandlers: Partial<Record<"files", (info: TLExternalContent<unknown> & { type: "files" }) => Promise<void> | void>> }).externalContentHandlers.files;
+    if (defaultFiles)
+      editor.registerExternalContentHandler("files", async (content) => {
+        const before = new Set(editor.getCurrentPageShapeIds());
+        await defaultFiles(content);
+        if (content.point) return;
+        const fresh = editor.getCurrentPageShapes().filter((s) => !before.has(s.id) && s.type !== "arrow" && s.parentId === editor.getCurrentPageId());
+        const boxesOf = () =>
+          fresh.flatMap((s) => {
+            const b = editor.getShapePageBounds(s.id);
+            return b ? [{ x: b.x, y: b.y, w: b.w, h: b.h }] : [];
+          });
+        let boxes = boxesOf();
+        if (!boxes.length || boxes.length !== fresh.length) return;
+        // Larger than the visible board (a phone, at its readable zoom): it lands scaled to fit.
+        const view = visibleBoard(editor);
+        const bx = Math.min(...boxes.map((b) => b.x)), by = Math.min(...boxes.map((b) => b.y));
+        const fit = pasteFit({ x: bx, y: by, w: Math.max(...boxes.map((b) => b.x + b.w)) - bx, h: Math.max(...boxes.map((b) => b.y + b.h)) - by }, view, 24);
+        if (fit < 1) {
+          editor.updateShapes(
+            fresh.map((s) => {
+              const props = s.props as { w?: unknown; h?: unknown };
+              const sized = typeof props.w === "number" && typeof props.h === "number" ? { props: { w: props.w * fit, h: props.h * fit } } : {};
+              return { id: s.id, type: s.type, x: bx + (s.x - bx) * fit, y: by + (s.y - by) * fit, ...sized } as TLShapePartial;
+            }),
+          );
+          boxes = boxesOf();
+        }
+        const others = editor.getCurrentPageShapes().flatMap((s) => {
+          const o = before.has(s.id) && !editor.isShapeHidden(s) ? editor.getShapePageBounds(s) : undefined;
+          return o ? [{ type: s.type, bounds: { x: o.x, y: o.y, w: o.w, h: o.h } }] : [];
+        });
+        const middle = { x: boxes[0].x + boxes[0].w / 2, y: boxes[0].y + boxes[0].h / 2 };
+        const { dx, dy } = pasteShift(boxes, view, createBlockers(others, fresh[0].type, middle));
+        if (!dx && !dy) return;
+        editor.updateShapes(fresh.flatMap((s) => {
+          const now = editor.getShape(s.id);
+          return now ? [{ id: now.id, type: now.type, x: now.x + dx, y: now.y + dy }] : [];
+        }));
+        // With no clear room in view the spot is just outside it: bring it in, as N then Enter does.
+        const x = Math.min(...boxes.map((b) => b.x)) + dx, y = Math.min(...boxes.map((b) => b.y)) + dy;
+        const block = { x, y, w: Math.max(...boxes.map((b) => b.x + b.w)) + dx - x, h: Math.max(...boxes.map((b) => b.y + b.h)) + dy - y };
+        const pan = panToShow(visibleBoard(editor), block, 24);
+        if (pan) {
+          const c = editor.getCamera();
+          editor.setCamera({ x: c.x - pan.x, y: c.y - pan.y, z: c.z }, { animation: { duration: 180 } });
+        }
+      });
     // What the person moves takes its comments, notes and replies along (same step, same undo).
     // Undo, redo and a cancelled drag (bail) restore followers from history themselves, so
     // following pauses while they run.
