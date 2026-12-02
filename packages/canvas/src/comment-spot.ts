@@ -5,6 +5,9 @@ export type Rect = { x: number; y: number; w: number; h: number };
 /** The gap between targets and a comment placed under them, room for its arrow. */
 export const UNDER_GAP = 40;
 
+/** How far the view may pan to show the card under its targets when the spot beside them is taken (item 273). */
+export const SLID_PAN = 120;
+
 const inside = (a: Rect, v: Rect) => a.x >= v.x && a.y >= v.y && a.x + a.w <= v.x + v.w && a.y + a.h <= v.y + v.h;
 
 /** How far the view must pan to show a box (its nearer edges when the box is larger than the view). */
@@ -17,8 +20,14 @@ const panTo = (a: Rect, v: Rect) =>
  * tie; the view then pans to it). On a phone the visible board is narrower than the card, so
  * neither fits and under wins, keeping what is asked about on screen. Both spots come already
  * clear of everything. Without a view (agents, tests) it is always right.
+ *
+ * `targets` (their top and bottom): when the right spot had to slide down below the targets' middle
+ * to be clear, it no longer sits beside them but under whatever stands right of them (a comment on
+ * option A of a row lands under option B and reads as about B), so under the targets wins when that
+ * is in view or a short pan away (at most SLID_PAN; the view then pans to show it) (item 273).
  */
-export function commentSpot(right: Rect, under: Rect, view?: Rect): Rect {
+export function commentSpot(right: Rect, under: Rect, view?: Rect, targets?: { y: number; maxY: number }): Rect {
+  if (view && targets && right.y > (targets.y + targets.maxY) / 2 && panTo(under, view) <= SLID_PAN) return under;
   if (!view || inside(right, view)) return right;
   if (inside(under, view)) return under;
   return panTo(under, view) < panTo(right, view) ? under : right;
