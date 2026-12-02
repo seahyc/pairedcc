@@ -85,6 +85,7 @@ const CHECKS = [
   { name: 'keyboard', file: 'verify-keyboard.mjs', args: (d) => [d] },
   { name: 'keyboard-narrow', file: 'verify-keyboard-narrow.mjs', args: (d) => [d] },
   { name: 'key-card-strip', file: 'verify-key-card-strip.mjs', args: (d) => [d] },
+  { name: 'dblclick-caret', file: 'verify-dblclick-caret.mjs', args: (d) => [d] },
   { name: 'heard', file: 'verify-heard.mjs', args: (d) => [d] },
   { name: 'pin-context', file: 'verify-pin-context.mjs', args: (d) => [d] },
   { name: 'ask-image', file: 'verify-ask-image.mjs', args: (d) => [d] },
