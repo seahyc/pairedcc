@@ -77,11 +77,12 @@ import { writeBlockers, writeSpot } from "./write-spot";
 import { prototypeEnabled, canvasReturnTo } from "./prototype-flags";
 import { toggleLeftOut, togglePinned } from "./leave-out";
 import { followConnectors } from "./connector-follow";
+import { pushOnGrow } from "./grow-push";
 import { FeedbackPanel, SaveState, AgentChip } from "./feedback-panel";
 import { textEditStamps } from "./feedback";
 import { boardHistory, boardSync, startBoardSync } from "./board-sync-browser";
 import { HistoryDialog, SavedBoardsDialog } from "./history-dialog";
-import { bringContentIntoView, showReadable } from "./reframe";
+import { bringContentIntoView, fitInView, showOpenedBoard, showReadable } from "./reframe";
 import { panelToClose } from "./narrow-panels";
 import { calmSeed, seed } from "./seed";
 import { CALM_PAGE_ID, chosenPageName } from "./calm-ids";
@@ -527,9 +528,7 @@ function LayerList({ pageId, collapsed, setCollapsed }: { pageId: string; collap
                   else editor.select(s.id);
                   editor.focus();
                 }}
-                onDoubleClick={() =>
-                  editor.zoomToSelection({ animation: { duration: 180 } })
-                }
+                onDoubleClick={() => fitInView(editor, "selection")}
                 aria-label={`Select ${layerName(s)}`}
                 disabled={editor.isShapeHidden(s)}
               >
@@ -671,12 +670,12 @@ function Shell() {
       }
       if (event.shiftKey && key === "1") {
         event.preventDefault();
-        editor.zoomToFit({ animation: { duration: 180 } });
+        fitInView(editor, "page");
         return;
       }
       if (event.shiftKey && key === "2") {
         event.preventDefault();
-        editor.zoomToSelection({ animation: { duration: 180 } });
+        fitInView(editor, "selection");
         return;
       }
       if (key === "delete" || key === "backspace") {
@@ -882,14 +881,14 @@ function Shell() {
     startEditingShapeWithRichText(editor, fresh.id, { selectAll: true });
   }, [editor, currentTool]);
   /** Pan just enough that a page-space box clears the chrome and the window edges. */
-  function keepInView(box: { x: number; y: number; maxX: number; maxY: number }) {
+  function keepInView(box: { x: number; y: number; maxX: number; maxY: number }, opts: { animate?: boolean } = {}) {
     const from = editor.pageToScreen({ x: box.x, y: box.y }), to = editor.pageToScreen({ x: box.maxX, y: box.maxY });
     const left = document.querySelector(".editor-chrome.left-closed") ? 80 : 310;
     const right = window.innerWidth - (document.querySelector(".editor-chrome.right-closed") ? 24 : 260), top = 104, bottom = window.innerHeight - 90;
     const dx = to.x > right ? Math.max(right - to.x, left - from.x) : from.x < left ? left - from.x : 0;
     const dy = to.y > bottom ? Math.max(bottom - to.y, top - from.y) : from.y < top ? top - from.y : 0;
     const camera = editor.getCamera();
-    if (dx || dy) editor.setCamera({ x: camera.x + dx / camera.z, y: camera.y + dy / camera.z, z: camera.z }, { animation: { duration: 160 } });
+    if (dx || dy) editor.setCamera({ x: camera.x + dx / camera.z, y: camera.y + dy / camera.z, z: camera.z }, opts.animate === false ? {} : { animation: { duration: 160 } });
   }
   /** The part of the board the person can see, in page space, clear of the chrome. */
   function visiblePage() {
@@ -913,9 +912,12 @@ function Shell() {
     editor.createShape({ id, type: "card", x: spot.x, y: spot.y, props: { tone: "human", ...(spot.w ? { w: spot.w } : {}) } });
     editor.setCurrentTool("select");
     editor.select(id);
-    // With no clear room in view, the spot is just outside it: bring it in (item 212).
+    // With no clear room in view, the spot is just outside it: bring it in (item 212), at once, so
+    // the card is already in view when writing starts. Animated, the pan was still under way when
+    // the write-in-view effect (item 202) measured the card, and that effect's own pan, which
+    // leaves the tool strip out, replaced it: on a phone the card ended under the strip (item 239).
     const made = editor.getShapePageBounds(id);
-    if (made) keepInView(made);
+    if (made) keepInView(made, { animate: false });
     startEditingShapeWithRichText(editor, id, { selectAll: true });
   }
   /**
@@ -1142,7 +1144,8 @@ function Shell() {
       if (!result.ok) throw Error();
       editor.store.loadStoreSnapshot(result.value.getStoreSnapshot());
       editor.clearHistory();
-      editor.zoomToFit();
+      // Where it can be read, from what was last touched (item 225), on this window's size.
+      showOpenedBoard(editor);
       setNotice("Canvas imported");
     } catch {
       setNotice("That file is not a valid Paired canvas");
@@ -1231,7 +1234,8 @@ function Shell() {
       const replies = editor.getCurrentPageShapes().filter((s) => s.meta.replyTo === id);
       const latest = replies.filter((s) => round !== undefined && s.meta.answeredAt === round);
       const answers = (latest.length ? latest : replies).flatMap((s) => editor.getShapePageBounds(s) ?? []);
-      keepInView(landingBox(ask, answers, visiblePage().h));
+      const room = visiblePage();
+      keepInView(landingBox(ask, answers, room.h, room.w));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [answeredAsks]);
@@ -1778,7 +1782,7 @@ function Shell() {
         <span className="bottom-divider" />
         <IconButton
           label="Fit all objects"
-          onClick={() => editor.zoomToFit({ animation: { duration: 180 } })}
+          onClick={() => fitInView(editor, "page")}
         >
           <Maximize size={15} />
         </IconButton>
@@ -2070,6 +2074,8 @@ function App() {
       );
     });
     followConnectors(editor);
+    // A card the person writes in pushes down what it grows into (item 229).
+    pushOnGrow(editor, () => replaying);
     // Double-click the empty board to write a thought: a pink card, already in typing mode.
     const writeOnDoubleClick = (info: { type: string; name?: string; phase?: string; target?: string }) => {
       if (info.type !== "click" || info.name !== "double_click" || info.phase !== "up" || info.target !== "canvas") return;

@@ -349,7 +349,7 @@ The response is `{ "id": "transport request ID", "ok": true, "result": ... }`. F
 | `import` | `content`, optional `format`, `name`, `as`, `focus`; lays a table or document out as source material |
 | `remove` | `id`, `expectedRevision`; locked objects cannot be removed |
 | `select` | `ids` |
-| `focus` | Optional `ids`; fits the selected objects or current page |
+| `focus` | Optional `ids`; shows the selected objects or the whole current page whole, clear of the tool strip, never zoomed in past 100% (as the person's Shift 2 and Shift 1) |
 | `page` | `name`; creates a new page and switches the tab to it, so the person's view goes there too |
 | `screenshot` | Optional `ids`; renders PNG data: the objects asked for at their own size, or the whole page, scaled down so the longest side is at most about 1,600 px |
 | `scene` | `nodes` with unique keys, optional frame parentKey; optional connections between keys; optional `place: true` to put the whole scene in a clear spot in view (the result's `placed` says where). Each node is `{ key, parentKey?, shape }`, where `shape` is what `create` (or `image`, with `kind: "image"`) takes, `x` and `y` required; a frame's title is its `name`, and a child's `x`/`y` are measured from its frame's top-left corner. Example: `{ "name": "Next", "place": true, "nodes": [{ "key": "f", "shape": { "kind": "frame", "x": 0, "y": 0, "width": 560, "height": 220, "name": "Next" } }, { "key": "p", "parentKey": "f", "shape": { "kind": "note", "x": 30, "y": 60, "text": "Pilot" } }] }` |

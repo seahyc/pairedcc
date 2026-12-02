@@ -117,6 +117,15 @@ export function reframeCamera(page: Box, objects: readonly (Box & { at?: number 
   return fitCamera(shown, screen, strip);
 }
 
+/**
+ * The camera for one box that should be read (item 237, an import's first view): the whole box when
+ * it reads at `READABLE_ZOOM` or more (never past 100%), else its top-left corner at that zoom, clear
+ * of the tool strip. The rule `reframeCamera` keeps for an object too big to read whole.
+ */
+export function readableCamera(box: Box, screen: { w: number; h: number }, strip?: Strip) {
+  return reframeCamera(box, [box], screen, strip);
+}
+
 /** The page's visible top-level objects as boxes, each with when it was last touched. */
 function framingObjects(editor: Editor) {
   return framingCandidates(editor.getCurrentPageShapes(), editor.getCurrentPageId(), (s) => editor.isShapeHidden(s)).flatMap((s) => {
@@ -130,7 +139,7 @@ function framingObjects(editor: Editor) {
 }
 
 /**
- * Frame a board just opened (the tour) where it can be read, whatever was in view
+ * Frame a board just opened (the tour, a board file) where it can be read, whatever was in view
  * (item 225): the whole page when it reads at 0.7 or more, else a readable part of it. `fromStart`
  * starts from the top-left object in reading order (the tour's first frame) rather than the one
  * last touched.
@@ -141,6 +150,30 @@ export function showReadable(editor: Editor, opts: { fromStart?: boolean } = {})
   const objects = framingObjects(editor).map((o) => (opts.fromStart ? { x: o.x, y: o.y, w: o.w, h: o.h } : o));
   editor.setCamera(reframeCamera(bounds, objects, editor.getViewportScreenBounds(), toolStrip(editor)), { immediate: true });
   return true;
+}
+
+/**
+ * Fit everything (the zoom bar's button, Shift 1) or the selection (Shift 2) by the canvas's own
+ * rule (item 227): whole, clear of the tool strip, with a margin, zoomed out as far as needed but
+ * never past 100% (tldraw's own fits took a first board to 296%).
+ */
+export function fitInView(editor: Editor, which: "page" | "selection") {
+  const bounds = which === "page" ? editor.getCurrentPageBounds() : editor.getSelectionPageBounds();
+  if (!bounds) return false;
+  editor.setCamera(fitCamera(bounds, editor.getViewportScreenBounds(), toolStrip(editor)), { animation: { duration: 180 } });
+  return true;
+}
+
+/**
+ * Frame a board file just opened (Menu → Open board file, item 225) where it can be read, from what
+ * was last touched. Loading a snapshot replaces tldraw's instance record, the window's size
+ * included: until tldraw measures the canvas again a moment later, it believes the window is the
+ * one the file was saved in, and a camera set on that size shows a phone the wrong part of the
+ * board. So the canvas is measured first.
+ */
+export function showOpenedBoard(editor: Editor) {
+  editor.updateViewportScreenBounds(editor.getContainer());
+  return showReadable(editor);
 }
 
 export function bringContentIntoView(editor: Editor) {

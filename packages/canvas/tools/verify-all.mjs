@@ -35,6 +35,7 @@ mkdirSync(out, { recursive: true });
 // comment: leave an open comment on the board first. log: the check logs and exits 0 unless it crashes.
 const CHECKS = [
   { name: 'contain', file: 'verify-contain.mjs', args: (d) => [d] },
+  { name: 'grow-push', file: 'verify-grow-push.ts', args: (d) => [d] },
   { name: 'cjk-answer-cap', file: 'verify-cjk-answer-cap.ts', args: (d) => [d] },
   { name: 'keys', file: 'verify-keys.mjs', args: (d) => [d] },
   { name: 'calm', file: 'verify-calm.mjs', args: (d) => [d], agent: true },
@@ -82,6 +83,7 @@ const CHECKS = [
   // Listed ahead of their merge; a check whose file is not in tools/ yet is passed over.
   { name: 'keyboard', file: 'verify-keyboard.mjs', args: (d) => [d] },
   { name: 'keyboard-narrow', file: 'verify-keyboard-narrow.mjs', args: (d) => [d] },
+  { name: 'key-card-strip', file: 'verify-key-card-strip.mjs', args: (d) => [d] },
   { name: 'heard', file: 'verify-heard.mjs', args: (d) => [d] },
   { name: 'pin-context', file: 'verify-pin-context.mjs', args: (d) => [d] },
   { name: 'ask-image', file: 'verify-ask-image.mjs', args: (d) => [d] },
@@ -102,13 +104,18 @@ const CHECKS = [
   { name: 'annotate-inputs', file: 'verify-annotate-inputs.mjs', args: (d) => [d] },
   { name: 'note-neighbour', file: 'verify-note-neighbour.mjs', args: (d) => [d] },
   { name: 'phone-margin', file: 'verify-phone-margin.mjs', args: (d) => [d] },
+  { name: 'fit-calm', file: 'verify-fit-calm.ts', args: (d) => [d] },
+  { name: 'focus-calm', file: 'verify-focus-calm.ts', args: (d) => [d] },
   { name: 'shortcuts-fit', file: 'verify-shortcuts-fit.ts', args: (d) => [d] },
   { name: 'narrow-panels', file: 'verify-narrow-panels.ts', args: (d) => [d] },
   { name: 'overview-hints', file: 'verify-overview-hints.ts', args: (d) => [d] },
   { name: 'tour-readable', file: 'verify-tour-readable.ts', args: (d) => [d] },
+  { name: 'open-file-readable', file: 'verify-open-file-readable.ts', args: (d) => [d] },
+  { name: 'import-readable', file: 'verify-import-readable.ts', args: (d) => [d] },
   { name: 'phone-readable', file: 'verify-phone-readable.ts', args: (d) => [d] },
   // These start their own dev servers on other ports.
   { name: 'answer-view', file: 'verify-answer-view.mjs', args: (d) => [d] },
+  { name: 'answer-phone-view', file: 'verify-answer-phone-view.mjs', args: (d) => [d] },
   { name: 'reply-in-view', file: 'verify-reply-in-view.mjs', args: (d) => [d] },
   { name: 'touch', file: 'verify-touch.mjs', args: (d) => [d] },
   { name: 'hint-device', file: 'verify-hint-device.mjs', args: (d) => [d] },

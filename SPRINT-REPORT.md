@@ -1,8 +1,25 @@
 # Canvas sprint report, 27 Nov to 3 Dec 2026
 
-Last updated 2026-12-01T02:45Z by the review lane. Branch: `claude/sprint-int`.
+Last updated 2026-12-01T14:40Z by the review lane. Branch: `claude/sprint-int`.
 
-## Read first (1 Dec, 02:45Z)
+## Read first (1 Dec, 14:40Z)
+- **`f4e193d` is live on paired.cc** (`paired.cc deploy` success at 02:38Z): everything to #262.
+- **All fifteen open PRs were reviewed and merged (#273, #276 to #289); none rejected.** Released as this report's commit (code as `7e5f412`) to `claude/release`, the second release of 1 Dec. Its deploy status is read on the next run. It also carries #263 to #272, #274 and #275, merged after the last review run by another session and covered by the checks below.
+- **What you will notice:**
+  - On a phone: a board opens where its words can be read (#275), and so does the tour (#286); the feedback queue, properties and layers actually open, over the board, and Escape closes them (#279); the shortcuts sheet fits (#281); taps work on folded lines, Retry, Fold and Check me's buttons (#274, #276); N then Enter never writes a card on top of the first board (#273).
+  - ⌘D copies once, beside what it copies, not on top (#284). A copy you make of an answered question is a fresh card, not a second "answered" thread (#280).
+  - A folded thread takes its comments and arrows with it, and does not fold while you left a comment or question open on it (#283).
+  - An ask whose answer you undid or deleted says "answer is gone" with Retry, never "answered" (#288). An agent's reply to your comment, and a comment or question on the last card in a row, open where you can see them (#287, #289).
+  - The whole board (O) counts only what you wrote, not the first board's hints, and names a thread by your question (#277, #278).
+- **Review work I did:** most PRs conflicted after each squash (`verify-all.mjs` lists, README, the import lines in `App.tsx` and `ask-ui.tsx`, and three stacked PRs: #276 on #274, #278 on #277, #286 on #275). I merged the integration branch into each PR branch, keeping both sides, and for the stacked ones rebuilt the branch as its own increment on top; each pushed diff matched the PR's own change. #284's ⌘D goes through `duplicateShapes`, so #280's fresh-copy rule still applies to it.
+- **Checks on `7e5f412`:** full workspace green with Postgres 16 and Redis (server 160, canvas 1287, sdk 12, mcp 4, e2e 1); headless browser suite 137/137 (sync-server and legacy image modes skipped as listed); scorecard: acceptance 10/10, ask loop 5/5, safety 11/11, persistence identical, agent usability 46/46.
+- **Decisions for you** (details under Decisions needed in `SPRINT.md`):
+  - Should your ⌘Z skip the agent's work? Today one undo history is shared, so ⌘Z right after an answer removes the answer (#288 now says so instead of claiming "answered").
+  - A copy you make of an agent's option stays lavender (the agent's words), answering nothing (#280).
+  - A reopened board shows the last thing you touched at a readable zoom rather than the whole board below 70% (#275).
+- **Still open:** item 227 (Fit never past 100%) and 229 (a growing card pushes the one below) were done on branches at the pause; 227 is claimed for a PR now, 229 has no PR yet. 229 changes layout behaviour and needs your choice (push neighbours or overlap).
+
+## Earlier (1 Dec, 02:45Z)
 - **`1e90710` (code as `0ad4b4b`) is live on paired.cc** (`paired.cc deploy` success at 30 Nov 03:38Z): everything to #245.
 - **All five open PRs were reviewed and merged (#258 to #262); none rejected.** Released as `f4e193d`, the first release of 1 Dec: **live on paired.cc since 02:38Z** (`paired.cc deploy` success). It also carries #246 to #257 (see below).
 - **What you will notice (P5, Check me):**
@@ -203,6 +220,7 @@ Last updated 2026-12-01T02:45Z by the review lane. Branch: `claude/sprint-int`.
 | `1b89776` (code as `a4226da`) | 30 Nov 02:43Z | `success`, live on paired.cc 2026-11-30T02:53Z | #218 to #234: state lines beside the question when the space under it is taken, and never cut short on paired.cc; faster drags with comment arrows; pen loops unfilled; reply refused on open Asks; dataset/chart without x/y; agent tasks 39 to 42 |
 | `1e90710` (code as `0ad4b4b`) | 30 Nov ~03:37Z | `success`, live on paired.cc 2026-11-30T03:38Z | #235 to #245: suggestions in the material's language, the Chinese and Japanese abstract-claim cue, suggestions under a stacked record, `inGroup` and `penMark` on ask targets, the markdown overview, Start here's tool table, allowed values in the brief listing, the 42-task attempt (41/42), and the pan at 100% zoom in the eval |
 | `f4e193d` | 1 Dec ~02:37Z | `success`, live on paired.cc 2026-12-01T02:38Z | #246 to #262: Check me as a guess first on a waiting question (#258), on a phone (#259), from the keyboard (#260), honest held line (#261); placed-without-x/y off frames, question under a group, CJK answer length, phone suggestion fixes, device hints, agent tasks 43 to 46 |
+| (this report's commit; code as `7e5f412`) | 1 Dec ~14:40Z | read on the next run | #263 to #289: phone fixes (readable reopen and tour, panels, shortcuts, taps, N then Enter), ⌘D beside and fresh copies, folded threads take their comments, answer-gone line, replies and comments in view, O counts only what was written, agent tasks 47 to 49 |
 ## Notes from the 26 Nov review (still relevant)
 - **This run (11:55Z to 13:50Z): 52 PRs reviewed and merged, #40 to #90 and #96; none rejected.**
   Each was merged with the integration branch, then built and tested across the workspace
@@ -416,6 +434,12 @@ Carried over from the previous run, not re-measured: acceptance, askLoop, safety
 The scorecard above was measured on #210's branch (`3b26ed2`), before #211 to #217; it was not re-run on `3e3516c` in this run. The workspace tests, the agent-task self-test and the browser suite were.
 
 ## Merged
+- [#295](https://github.com/seahyc/pairedcc/pull/295) An agent's canvas_focus and a layer double-click frame by the canvas's own rule, never past 100% (stacked on #291; rebuilt as its own increment; manifest regenerates identically).
+- [#294](https://github.com/seahyc/pairedcc/pull/294) An answer too wide to show beside its question on a phone brings the answer into view.
+- [#293](https://github.com/seahyc/pairedcc/pull/293) Menu → Open board file opens where it can be read, measured on this window.
+- [#292](https://github.com/seahyc/pairedcc/pull/292) On a phone a comment goes under what it is about, not off screen (smaller pan when neither spot fits).
+- [#291](https://github.com/seahyc/pairedcc/pull/291) Fit everything and Fit selection never zoom past 100%.
+- [#290](https://github.com/seahyc/pairedcc/pull/290) A card that grows while the person writes in it pushes the card below down, in the same undo step. **Fixed in review:** the push was never reset between edits, so writing in the same card again after an undo pulled the card below up onto it; reset on each new edit, with a browser check for that case (21/23 before the fix, 23/23 after).
 - [#273](https://github.com/seahyc/pairedcc/pull/273) N then Enter in a narrow window writes the card on nothing, narrowed to fit.
 - [#276](https://github.com/seahyc/pairedcc/pull/276) Check me's Commit and Skip answer a tap (stacked on #274; conflict resolved on the branch).
 - [#277](https://github.com/seahyc/pairedcc/pull/277) The whole board (O) counts and names only what was written, not the first board's hints.
