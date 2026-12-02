@@ -11,7 +11,7 @@ const THREAD_STATE = [
   // An ask and its life: sent, waiting, answered, failed; the card asks when written.
   "ask", "askWhenWritten",
   // What it answers or comments on, and when that was answered or resolved.
-  "replyTo", "targetId", "targetIds", "option", "answeredAt", "resolvedBy", "resolvedAt", "status",
+  "replyTo", "targetId", "targetIds", "option", "answeredAt", "answered", "resolvedBy", "resolvedAt", "status",
   // The person's marks on the original: pick, cross out, settled, and its spaced return.
   "mark", "markStatus", "markedAt", "settled", "settledAt", "recall", "fold",
   // Chosen for the next ask's context (at most a few; a copy would take a second place).
