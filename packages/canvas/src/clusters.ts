@@ -6,18 +6,25 @@
 export type Point = { x: number; y: number };
 /**
  * `loop`: the page outline of a closed pen loop the person drew (see `closedOutline`). `names`: a
- * short card of the person's that names the loop whose line it is written on (item 157, `canName`).
+ * short card of the person's that can name a group: the loop whose line it is written on (item 157,
+ * `canName`), or the pile it is written just above (item 256, `headings`).
  */
 export type Placed = { id: string; x: number; y: number; w: number; h: number; loop?: readonly Point[]; names?: boolean };
 /**
  * `ids` lists at most `maxIds` members; `count` is how many the cluster holds. `loop` is the id
  * of the pen loop that made the group, when a loop did (the loop is one of its members). `name` is the
- * id of the card written on that loop's line, which names the group (item 157; also a member).
+ * id of the card that names the group (also a member): written on that loop's line (item 157), or,
+ * for a pile, written just above it as its heading (item 256).
  */
 export type Cluster = { ids: string[]; count: number; bounds: { x: number; y: number; w: number; h: number }; loop?: string; name?: string };
 
 /** How many objects a loop must hold to make a group: a loop round one is a mark (circling it), as before. */
 export const LOOP_HOLDS = 2;
+/**
+ * How far above a pile (edge to edge) a heading may be written and still name it (item 256): twice
+ * the gap that chains a pile, as people leave room under a title.
+ */
+export const HEAD_REACH = 120;
 /** How many outline points a loop keeps: enough to follow a hand loop, few enough to stay quick. */
 const LOOP_POINTS = 64;
 
@@ -116,10 +123,61 @@ function loopMembership(items: readonly Placed[]) {
   return { groupOf, loops: new Set(loops), nameOf };
 }
 
+/** The edge-to-edge distance between two boxes (0 when they touch or overlap). */
+function separation(a: Placed, b: Placed) {
+  const dx = Math.max(0, b.x - (a.x + a.w), a.x - (b.x + b.w)), dy = Math.max(0, b.y - (a.y + a.h), a.y - (b.y + b.h));
+  return Math.hypot(dx, dy);
+}
+
+/**
+ * Item 256: the cards that may be headings, each with what lies nearest under it. A heading is a
+ * card that can name (`names`), in no loop, whose nearest neighbours (edge to edge, within
+ * HEAD_REACH) all lie under it, sharing some of its width, and are in no loop; and nothing that is
+ * not under it lies within the chaining gap or as near as those (so a short card inside a column,
+ * or one written between two piles close to both, stays an ordinary member). Decided by geometry
+ * alone, before any chaining. Uses a grid so a 10k board stays quick.
+ */
+function headings(items: readonly Placed[], looped: (i: number) => boolean, gap: number) {
+  const found = new Map<number, number[]>();
+  const candidates = items.flatMap((it, i) => (it.names && !looped(i) ? [i] : []));
+  if (!candidates.length) return found;
+  const reach = Math.max(HEAD_REACH, gap), cell = reach;
+  const grid = new Map<string, number[]>();
+  const cells = (x0: number, y0: number, x1: number, y1: number, each: (key: string) => void) => {
+    for (let cx = Math.floor(x0 / cell); cx <= Math.floor(x1 / cell); cx++) for (let cy = Math.floor(y0 / cell); cy <= Math.floor(y1 / cell); cy++) each(`${cx},${cy}`);
+  };
+  items.forEach((it, i) => cells(it.x, it.y, it.x + it.w, it.y + it.h, (key) => {
+    const list = grid.get(key);
+    if (list) list.push(i);
+    else grid.set(key, [i]);
+  }));
+  for (const h of candidates) {
+    const it = items[h];
+    const near = new Map<number, number>();
+    cells(it.x - reach, it.y - reach, it.x + it.w + reach, it.y + it.h + reach, (key) => {
+      for (const j of grid.get(key) ?? []) if (j !== h && !near.has(j)) near.set(j, separation(it, items[j]));
+    });
+    let best = Infinity;
+    for (const d of near.values()) best = Math.min(best, d);
+    if (best > HEAD_REACH) continue;
+    // Under it: its top at or below the heading's bottom.
+    const under = (j: number) => items[j].y >= it.y + it.h - 4;
+    const sharesWidth = (j: number) => items[j].x < it.x + it.w && it.x < items[j].x + items[j].w;
+    const nearest = [...near].filter(([, d]) => d <= best + 0.5).map(([j]) => j);
+    if (!nearest.every((j) => under(j) && sharesWidth(j) && !looped(j))) continue;
+    const clear = [...near].every(([j, d]) => under(j) || d > Math.max(best, gap));
+    if (clear) found.set(h, nearest);
+  }
+  return found;
+}
+
 export function clusters(items: readonly Placed[], gap = 60, max = 50, maxIds = 50): Cluster[] {
   // What a loop holds is grouped by the loop and never chained to what lies outside it.
   const { groupOf, loops, nameOf } = loopMembership(items);
   const looped = (i: number) => groupOf.has(i) || loops.has(i);
+  // A heading is kept out of the chaining, so it can never join two piles; it then joins the pile
+  // under it, or, when that is no group, chains as any card does.
+  const heads = headings(items, looped, gap);
   // Union-find, iterative with path compression and union by size: a long chain of
   // neighbours (a row of thousands) must not grow the call stack.
   const parent = items.map((_, i) => i), size = items.map(() => 1);
@@ -141,7 +199,8 @@ export function clusters(items: readonly Placed[], gap = 60, max = 50, maxIds = 
     size[ra] += size[rb];
   };
   // Sweep by left edge: only objects starting within reach of this one's right edge can touch it.
-  const order = items.map((_, i) => i).filter((i) => !looped(i)).sort((a, b) => items[a].x - items[b].x);
+  const near = (a: Placed, b: Placed) => b.x <= a.x + a.w + gap && a.x <= b.x + b.w + gap && Math.max(0, b.y - (a.y + a.h), a.y - (b.y + b.h)) <= gap;
+  const order = items.map((_, i) => i).filter((i) => !looped(i) && !heads.has(i)).sort((a, b) => items[a].x - items[b].x);
   for (let k = 0; k < order.length; k++) {
     const a = items[order[k]];
     for (let m = k + 1; m < order.length; m++) {
@@ -151,6 +210,33 @@ export function clusters(items: readonly Placed[], gap = 60, max = 50, maxIds = 
       if (dy <= gap) join(order[k], order[m]);
     }
   }
+  // Headings, highest first (then leftmost): each names the pile under it when that pile holds at
+  // least two objects, is not yet named, lies under the heading's middle, and its nearest
+  // neighbours are all in it. Otherwise it chains as an ordinary card.
+  const headName = new Map<number, number>();
+  const pileSize = new Map<number, number>();
+  const pileSpan = new Map<number, { x0: number; x1: number }>();
+  for (const i of order) {
+    const r = root(i), span = pileSpan.get(r);
+    pileSize.set(r, (pileSize.get(r) ?? 0) + 1);
+    pileSpan.set(r, { x0: Math.min(span?.x0 ?? Infinity, items[i].x), x1: Math.max(span?.x1 ?? -Infinity, items[i].x + items[i].w) });
+  }
+  const free = order.slice();
+  for (const h of [...heads.keys()].sort((a, b) => items[a].y - items[b].y || items[a].x - items[b].x)) {
+    const rs = new Set(heads.get(h)!.map(root));
+    const r = rs.size === 1 ? [...rs][0] : undefined;
+    const span = r === undefined ? undefined : pileSpan.get(r);
+    const mid = items[h].x + items[h].w / 2;
+    if (r !== undefined && span && ![...headName.keys()].some((k) => root(k) === r) && (pileSize.get(r) ?? 0) >= 2 && mid >= span.x0 && mid <= span.x1) {
+      headName.set(r, h);
+      join(r, h);
+      continue;
+    }
+    for (const j of free) if (near(items[h], items[j])) join(h, j);
+    free.push(h);
+  }
+  const headOf = new Map<number, number>();
+  for (const [r, h] of headName) headOf.set(root(r), h);
   const groups = new Map<number, number[]>();
   items.forEach((_, i) => {
     // A loop's group is keyed by the loop (union-find roots are item indexes, so the loop's index
@@ -168,10 +254,11 @@ export function clusters(items: readonly Placed[], gap = 60, max = 50, maxIds = 
   return [...groups.entries()]
     .filter(([, g]) => g.length > 1)
     .map(([key, g]) => {
+      const named = key < items.length ? headOf.get(key) : undefined;
       const x = Math.min(...g.map((i) => items[i].x)), y = Math.min(...g.map((i) => items[i].y));
       const right = Math.max(...g.map((i) => items[i].x + items[i].w)), bottom = Math.max(...g.map((i) => items[i].y + items[i].h));
       // A pile of thousands must not turn the overview into a full-board dump.
-      return { ids: g.slice(0, maxIds).map((i) => items[i].id), count: g.length, bounds: { x: Math.round(x), y: Math.round(y), w: Math.round(right - x), h: Math.round(bottom - y) }, ...(key >= items.length ? loopFields(key - items.length) : {}) };
+      return { ids: g.slice(0, maxIds).map((i) => items[i].id), count: g.length, bounds: { x: Math.round(x), y: Math.round(y), w: Math.round(right - x), h: Math.round(bottom - y) }, ...(key >= items.length ? loopFields(key - items.length) : named !== undefined ? { name: items[named].id } : {}) };
     })
     .sort((p, q) => q.count - p.count || p.bounds.x - q.bounds.x)
     .slice(0, max);
