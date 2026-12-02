@@ -76,7 +76,7 @@ import { visibleBoard } from "./comment-spot";
 import { pasteFit, pasteShift, pasteSpot } from "./paste-spot";
 import { panToShow } from "./duplicate-spot";
 import { createBlockers } from "./create-spot";
-import { writeBlockers, writeSpot } from "./write-spot";
+import { foldLineBoxes, shownBoxes, writeAnchor, writeBlockers, writeSpot } from "./write-spot";
 import { editCaret } from "./edit-caret";
 import { prototypeEnabled, canvasReturnTo } from "./prototype-flags";
 import { toggleLeftOut, togglePinned } from "./leave-out";
@@ -121,7 +121,7 @@ import { followPause, followers } from "./follow";
 import { toggleSettled } from "./settled";
 import { CoverLayer, RecallLine } from "./learning/recall-ui";
 import { BoardOverview } from "./overview-ui";
-import { foldVisibility, foldedForAgent, hiddenFromAgents } from "./fold";
+import { foldVisibility, foldedForAgent, hiddenFromAgents, threadAsk } from "./fold";
 import { endFocus, focusAtom, focusRect, focusable, startFocus } from "./focus";
 import { firstTabStop, keepThreadsTogether, keyboardAnchor, keyboardCardSpot, KEY_CARD_BELOW, selectionAnnouncement, startsCardByTyping, stopAnnouncement, typedWhileOpening } from "./keyboard-nav";
 import { useDialogFocus, useMenuKeys } from "./focus-keys";
@@ -968,8 +968,14 @@ function Shell() {
       const b = editor.getShapePageBounds(id);
       return b ? { x: b.x, y: b.y, w: b.w, h: b.h } : undefined;
     };
-    const others = editor.getCurrentPageShapes().filter((s) => s.type !== "arrow" && !s.parentId.startsWith("shape:")).flatMap((s) => boxOf(s.id) ?? []);
-    const near = lastSelected.current && editor.getShape(lastSelected.current) ? boxOf(lastSelected.current) : undefined;
+    // What a fold hid is neither in the way nor followed; its folded line is both (item 268).
+    const lines = foldLineBoxes(editor);
+    const shown = editor.getCurrentPageShapes().filter((s) => s.type !== "arrow" && !s.parentId.startsWith("shape:"));
+    const others = shownBoxes(shown.flatMap((s) => { const box = boxOf(s.id); return box ? [{ box, hidden: editor.isShapeHidden(s) }] : []; }), [...lines.values()]);
+    const last = lastSelected.current ? editor.getShape(lastSelected.current) : undefined;
+    const lastBox = last && boxOf(last.id);
+    const lastAsk = last && editor.isShapeHidden(last) ? threadAsk(editor, last) : undefined;
+    const near = writeAnchor(last && lastBox ? { box: lastBox, hidden: editor.isShapeHidden(last), line: lastAsk ? lines.get(lastAsk.id) : undefined } : undefined);
     // Room under the card for a second line of words and the ask's state line, which go under it in a
     // window too narrow for the line to go beside (item 212).
     const spot = keyboardCardSpot(view, others, { w: 300, h: 72 }, keyboardAnchor(near, view), KEY_CARD_BELOW);
