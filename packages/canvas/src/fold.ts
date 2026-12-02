@@ -441,3 +441,21 @@ export function outlinesShown(items: readonly { id: string; box: Box; line?: { i
     return [{ id: shown.id, x: shown.box.x, y: shown.box.y, w: shown.box.w, h: shown.box.h }];
   });
 }
+
+/** Page units kept between a folded line brought into view and the edge of what the person can see. */
+const FOLD_LANDING_AIR = 16;
+
+/**
+ * Item 259: how far to move the board (page units, positive moves it down) so a thread's folded
+ * line is in view after it folds, or 0. Only when some of the thread was in view (`members`, its
+ * cards as they were drawn before it folded): the person was looking at it, as after picking an
+ * option on a phone, where the view had followed the stacked options down past the question.
+ * A thread folding out of sight elsewhere never moves the view.
+ */
+export function foldLandingShift(line: Box, members: readonly Box[], view: Box) {
+  const meets = (b: Box) => b.x < view.x + view.w && b.x + b.w > view.x && b.y < view.y + view.h && b.y + b.h > view.y;
+  if (!members.some(meets)) return 0;
+  if (line.y < view.y) return view.y - line.y + FOLD_LANDING_AIR;
+  if (line.y + line.h > view.y + view.h) return view.y + view.h - (line.y + line.h) - FOLD_LANDING_AIR;
+  return 0;
+}

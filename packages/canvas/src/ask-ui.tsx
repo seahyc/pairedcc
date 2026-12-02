@@ -13,7 +13,7 @@ import { isLeftOut, isPinned, leftOutLabel, pinnedLabel, toggleLeftOut, togglePi
 import { toggleSettled } from "./settled";
 import { unclipFromFrame } from "./frame-edge";
 import { tapHandlers, type TapStore } from "./tap";
-import { attachmentsOf, FOLD_LINE_H, foldChoice, foldLine, foldVisibility, foldWidth, isFoldedNow, outlinesShown, threadAsk, threadBlocked, threadFinished, toggleFold } from "./fold";
+import { attachmentsOf, FOLD_LINE_H, foldChoice, foldLandingShift, foldLine, foldVisibility, foldWidth, isFoldedNow, outlinesShown, threadAsk, threadBlocked, threadFinished, toggleFold } from "./fold";
 import { prototypeEnabled } from "./prototype-flags";
 import { TOUCH, keys } from "./keys";
 import { checkable, startCheck } from "./learning/check-ui";
@@ -181,6 +181,28 @@ export function AskLayer() {
   // every second, so they are not live themselves. Asks already there when this page opened
   // (or when the person changes page) are the baseline, not news.
   const pageId = useValue("ask page", () => editor.getCurrentPageId(), [editor]);
+  // A thread that folds while the person was looking at it (they picked an option and moved on,
+  // so nothing is selected) is brought into view when its line folded to where the question was,
+  // out of sight: on a phone the view had followed the stacked options down (item 259). A thread
+  // folding elsewhere, or while the person has something else selected, never moves the view.
+  const folds = useRef<{ page: string; ids: Set<string> } | null>(null);
+  useEffect(() => {
+    const ids = new Set(asks.filter((a) => a.fold).map((a) => a.id));
+    const before = folds.current;
+    folds.current = { page: pageId, ids };
+    if (!before || before.page !== pageId || editor.getSelectedShapeIds().length) return;
+    for (const a of asks) {
+      if (!a.fold || before.ids.has(a.id)) continue;
+      const members = [a.id, ...editor.getCurrentPageShapes().filter((r) => r.meta.replyTo === a.id).map((r) => r.id)]
+        .flatMap((id) => editor.getShapePageBounds(id as TLShapeId) ?? [])
+        .map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h }));
+      const shift = foldLandingShift({ x: a.x, y: a.y, w: a.w, h: FOLD_LINE_H }, members, visibleBoard(editor));
+      if (!shift) continue;
+      const camera = editor.getCamera();
+      editor.setCamera({ ...camera, y: camera.y + shift }, { animation: { duration: 160 } });
+      return;
+    }
+  }, [asks, pageId, editor]);
   const heard = useRef<{ page: string; states: Map<string, string> } | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const active = asks.some((a) => a.ask.state === "waiting" || a.ask.state === "working");
