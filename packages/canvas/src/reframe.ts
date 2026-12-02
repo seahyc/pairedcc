@@ -26,21 +26,30 @@ export const MARK_ROOM = 22;
 /** Screen pixels kept between the board and each edge of the canvas, or the tool strip. */
 export const EDGE_MARGIN = 16;
 
-/** The tool strip's right and bottom edges, in screen pixels from the canvas's top-left corner. */
-export type Strip = { right: number; bottom: number };
+/**
+ * The tool strip's right and bottom edges, in screen pixels from the canvas's top-left corner, and
+ * `floor`: where the undo and zoom bars along the canvas's bottom begin (item 271), when shown.
+ */
+export type Strip = { right: number; bottom: number; floor?: number };
+
+/** The controls along the canvas's bottom edge: undo and redo, and the zoom bar. */
+const BOTTOM_BARS = ".bottom-left, .zoom-controls";
 
 export function toolStrip(editor: Editor): Strip | undefined {
   if (typeof document === "undefined") return undefined;
   const strip = document.querySelector(".tool-strip")?.getBoundingClientRect();
   if (!strip || strip.width === 0) return undefined;
   const canvas = editor.getContainer().getBoundingClientRect();
-  return { right: Math.max(0, strip.right - canvas.left), bottom: Math.max(0, strip.bottom - canvas.top) };
+  const bars = [...document.querySelectorAll(BOTTOM_BARS)].map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0 && r.top > canvas.top + canvas.height / 2);
+  const floor = bars.length ? Math.min(...bars.map((r) => r.top)) - canvas.top : undefined;
+  return { right: Math.max(0, strip.right - canvas.left), bottom: Math.max(0, strip.bottom - canvas.top), ...(floor === undefined ? {} : { floor }) };
 }
 
-/** The room left for the board: right of the strip, or below it. */
+/** The room left for the board: right of the strip, or below it, and above the bottom bars. */
 type Room = { left: number; top: number; w: number; h: number };
 const rooms = (screen: { w: number; h: number }, strip?: Strip): Room[] => {
-  const room = (left: number, top: number) => ({ left, top, w: screen.w - left - EDGE_MARGIN, h: screen.h - top - EDGE_MARGIN });
+  const bottom = Math.min(screen.h, strip?.floor ?? screen.h);
+  const room = (left: number, top: number) => ({ left, top, w: screen.w - left - EDGE_MARGIN, h: bottom - top - EDGE_MARGIN });
   const right = room((strip?.right ?? 0) + EDGE_MARGIN, EDGE_MARGIN);
   return strip ? [right, room(EDGE_MARGIN, strip.bottom + EDGE_MARGIN)] : [right];
 };
