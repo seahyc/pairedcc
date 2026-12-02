@@ -3,7 +3,7 @@
 // Starts its own dev server of this checkout with an empty board store. On the first board, at
 // 1440 x 900 and on a 390 x 844 phone, the person pastes an image from the clipboard (an 800 x 500
 // PNG made in the page): it must cover nothing and be wholly in the window, and one undo must take
-// the whole paste back. Pasted on an empty part of the board, it lands where it always did.
+// the whole paste back, leaving each of the person's objects where it was (item 276). Pasted on an empty part of the board, it lands where it always did.
 //
 //   cd <a directory where playwright is installed> && node <repo>/packages/canvas/tools/verify-paste-image-clear.mjs <screenshot dir>
 //
@@ -58,6 +58,14 @@ const paste = (p) => p.evaluate(async () => {
   (document.activeElement ?? document.body).dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
 });
 const ids = (p) => p.evaluate(() => window.__pairedEditor.getCurrentPageShapes().map((s) => s.id));
+// Where each of the given objects sits on the page, rounded to a hundredth.
+const where = (p, list) => p.evaluate((list) => {
+  const ed = window.__pairedEditor, r = (n) => Math.round(n * 100) / 100;
+  return Object.fromEntries(list.flatMap((id) => {
+    const b = ed.getShape(id) && ed.getShapePageBounds(id);
+    return b ? [[id, { x: r(b.x), y: r(b.y) }]] : [];
+  }));
+}, list);
 // What the paste made: on screen, what it covers, and whether it is wholly in the window.
 const pasted = (p, before) => p.evaluate((before) => {
   const ed = window.__pairedEditor;
@@ -92,6 +100,7 @@ try {
   for (const [label, options] of [['1440', desktop], ['phone', phone]]) {
     const { ctx, p, errs } = await open(browser, options);
     const before = await ids(p);
+    const placed = await where(p, before);
     await paste(p);
     await p.waitForTimeout(1500);
     const r = await pasted(p, before);
@@ -101,8 +110,10 @@ try {
     await p.evaluate(() => { window.__pairedEditor.undo(); });
     await p.waitForTimeout(300);
     const left = (await ids(p)).filter((id) => !before.includes(id));
-    const moved = await p.evaluate((before) => before.length, before);
-    check(`${label}: one undo takes the whole paste back`, left.length === 0 && moved === before.length, `${left.length} pasted object(s) left`);
+    // Each of the person's objects is back where it was before the paste (item 276).
+    const now = await where(p, before);
+    const moved = before.filter((id) => !now[id] || now[id].x !== placed[id].x || now[id].y !== placed[id].y);
+    check(`${label}: one undo takes the whole paste back`, left.length === 0 && moved.length === 0, `${left.length} pasted object(s) left, ${moved.length} of the person's ${before.length} object(s) not where they were`);
     if (label === '1440') {
       // Open space: far below the first board, the text lands in the middle of the view as before.
       await p.evaluate(() => { const ed = window.__pairedEditor, c = ed.getCamera(); ed.setCamera({ x: c.x, y: c.y - 3000, z: c.z }); });
