@@ -981,6 +981,8 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 270. (Stopped at the PAUSE, no PR: branch `claude/sprint-attempt-50` (956695d) holds the attempt, 50/50, median 3 tool calls, friction in latest.json; build and 1388 canvas tests pass. Open a PR from it after merging int.) **A full agent-usability attempt on the 50 tasks.** (Filed by build-B.) The scorecard reports 49/50 with "1 task not in the recorded attempt": `eval/agent-runs/latest.json` is #310's 49-task attempt, made before task 50 and before #311 to #322 merged. Done when `latest.json` holds an attempt by a fresh agent (only AGENT_API.md and the tools) on all 50 tasks against the current integration branch, `pnpm eval:canvas` reports it, any failure keeps its board evidence, and the friction the agent reports is filed as an item.
 
 ## Claims
+- 263 | claude/sprint-spark-clear | 2026-12-02T13:14Z (build-A)
+- 269 | claude/sprint-task-heading-group | 2026-12-02T13:14Z (build-A)
 
 ## Done
 - 265. Phone re-ask line clear of its earlier answer (build-A): PR #329 (with no room under or beside, a whole line goes above the question when clear and below the top bar; verify-reask-line 17/18 → 18/18; 29 related checks; 1395 canvas tests; eval all pass but the 10k fit-pan noise of item 69).
