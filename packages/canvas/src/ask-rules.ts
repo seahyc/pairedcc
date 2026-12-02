@@ -655,3 +655,23 @@ export function withPenMarks<
     ...(ask.pinned ? { pinned: ask.pinned.map(mark) } : {}),
   };
 }
+
+const sameWords = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/**
+ * The question an answer was given to, when the person has reworded it since (item 251). Rewording
+ * an answered question sends it again; the earlier answer stays (the agent's cards are the
+ * person's to keep or delete) and must not read as an answer to the new words. `answered` is the
+ * answer card's `meta.answered`; answers made before it was recorded are never flagged.
+ */
+export function answeredEarlier(answered: unknown, questionNow: string | undefined): string | undefined {
+  if (typeof answered !== "string" || questionNow === undefined) return undefined;
+  const then = sameWords(answered), now = sameWords(questionNow);
+  return then && now && then !== now ? answered.trim() : undefined;
+}
+
+/** What the stale flag on such an answer says, in one readable line. */
+export function rewordedReason(earlier: string) {
+  const words = sameWords(earlier);
+  return `answered the earlier question “${words.length > 120 ? `${words.slice(0, 119).trimEnd()}…` : words}”`;
+}

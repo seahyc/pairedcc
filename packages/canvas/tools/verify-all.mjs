@@ -174,6 +174,7 @@ const CHECKS = [
   { name: 'recall', file: 'verify-recall.mjs', args: (d) => [d] },
   { name: 'friction-249', file: 'verify-friction-249.mjs', args: (d) => [d] },
   { name: 'recall-readable', file: 'verify-recall-readable.mjs', args: (d) => [d] },
+  { name: 'reworded-answer', file: 'verify-reworded-answer.mjs', args: (d) => [d] },
   { name: 'overview', file: 'verify-overview.mjs', args: (d) => [d] },
   { name: 'group-names', file: 'verify-group-names.ts', args: (d) => [d] },
   { name: 'answer-queue', file: 'verify-answer-queue.ts', args: () => [] },
