@@ -5,7 +5,7 @@ import { agentActivity, agentListeners, agentLink, announceAsk, chatAgentActivit
 import { visibleBoard } from "./comment-spot";
 import { askDirect, askOf, createAsk, describeAsk, retryAsk, shouldSend, writtenByPerson } from "./asks";
 import { textLines } from "./text-lines";
-import { announceState, askAnnouncement, askStatusLine, isQuestion, liveText, optionsInLatestRound, retryLabel, BAR_MARGIN, placeBar, statusRoom, statusSpot, statusWidth, STATUS_ROOM, ownAnswersInWay, fullLineSpot } from "./ask-rules";
+import { announceState, askAnnouncement, askStatusLine, isQuestion, liveText, optionsInLatestRound, retryLabel, BAR_MARGIN, placeBar, statusRoom, statusSpot, statusWidth, STATUS_ROOM, ownAnswersInWay, fullLineSpot, statusView } from "./ask-rules";
 import { sourceOf } from "./import-meta";
 import { bringCited, citedBy, selectedRecords, sideBySide } from "./import-board";
 import { richTextPlain, shapeName } from "./operations";
@@ -175,7 +175,7 @@ export function AskLayer() {
         const tight = statusRoom(b, near, statusWidth(b.w)) < STATUS_ROOM;
         // A line that is never cut short goes beside the question rather than over that card, when
         // that is on screen (only then is the view read, so panning does not recompute every ask).
-        const full = fullLineSpot(b, near, statusWidth(b.w), editor.getViewportPageBounds());
+        const full = fullLineSpot(b, near, statusWidth(b.w), statusView(editor.getViewportPageBounds(), editor.getZoomLevel()));
         return [{ id: s.id, ask, tight, full, question: textOf(s), answers: optionsInLatestRound(answers.map((r) => ({ answeredAt: typeof r.meta.answeredAt === "number" ? r.meta.answeredAt : undefined, at: typeof r.meta.createdAt === "number" ? r.meta.createdAt : undefined }))), x: b.x, y: b.maxY, w: b.w, given: givenWith(base, pins, kept), held: heldByGuess(answers, (id) => { const p = editor.getShape(id as TLShapeId); return p && { type: p.type, status: "status" in p.props ? p.props.status : undefined, meta: p.meta }; }), outlines, group, finished, fold: undefined as ReturnType<typeof foldLine> | undefined, unfolded: foldChoice(s.meta) === "open" && answers.length > 0, gone: ask.state === "answered" && answers.length === 0 }];
       });
     },
@@ -262,7 +262,9 @@ export function AskLayer() {
         const whole = "whole" in line && line.whole === true;
         const tight = a.tight && !whole;
         const beside = whole && a.full?.side === "beside";
-        const spot = beside && a.full ? { x: a.full.x, y: a.full.y - 6 } : { x: a.x, y: a.y };
+        // On a phone, with no room beside, a whole line goes above the question: its bottom at the spot (item 265).
+        const above = whole && a.full?.side === "above";
+        const spot = (beside || above) && a.full ? { x: a.full.x, y: a.full.y - 6 } : { x: a.x, y: a.y };
         return (
           <div key={a.id}>
             {a.group && (
@@ -271,7 +273,7 @@ export function AskLayer() {
             {a.outlines.map((o) => (
               <div key={o.id} className="ask-given" style={{ transform: `translate(${o.x - 6}px, ${o.y - 6}px)`, width: o.w + 12, height: o.h + 12 }} />
             ))}
-            <div className={`ask-status ${line.tone}${tight ? " ask-status--tight" : ""}`} data-ask-state={a.ask.state} data-ask-tone={line.tone} data-ask-side={beside ? "beside" : "under"} style={{ transform: `translate(${spot.x}px, ${spot.y + 6}px)`, maxWidth: statusWidth(a.w) }}>
+            <div className={`ask-status ${line.tone}${tight ? " ask-status--tight" : ""}`} data-ask-state={a.ask.state} data-ask-tone={line.tone} data-ask-side={beside ? "beside" : above ? "above" : "under"} style={{ transform: `translate(${spot.x}px, ${spot.y + 6}px)${above ? " translateY(-100%)" : ""}`, maxWidth: statusWidth(a.w) }}>
               {(line.tone === "working" || line.tone === "waiting") && <span className="ask-pulse" />}
               <span className="ask-status-text" title={tight ? `${line.text}${line.tone !== "done" && line.tone !== "failed" && line.tone !== "nobody" && a.given ? ` · with ${a.given}` : ""}` : undefined}>
                 {line.tone === "working" || line.tone === "done" ? "✦ " : ""}
