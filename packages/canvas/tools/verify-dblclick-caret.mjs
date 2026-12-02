@@ -109,6 +109,21 @@ try {
     await leave();
     const entered = await textOf(ids.human);
     check(`${name}: Enter on a selected card adds at the end`, entered === `${before} too`, JSON.stringify({ before, entered }));
+    // Item 275: Enter puts the caret at the end even while the mouse rests on the card's words.
+    if (!touch) {
+      const at = await centre(ids.human);
+      await p.mouse.move(at.x, at.y);
+      await p.evaluate((id) => window.paired.select([id]), ids.human);
+      await p.waitForTimeout(150);
+      const resting = await textOf(ids.human);
+      await p.keyboard.press('Enter');
+      await p.waitForTimeout(500);
+      await p.keyboard.type(' again', { delay: 10 });
+      await p.screenshot({ path: `${out}/dblclick-caret-${name}-enter-pointer-resting.png` });
+      await leave();
+      const appended = await textOf(ids.human);
+      check(`${name}: Enter with the pointer resting on the card still adds at the end`, appended === `${resting} again`, JSON.stringify({ resting, appended }));
+    }
     // A double-click on empty board still writes a new card from nothing.
     const empty = await p.evaluate(() => {
       const ed = window.__pairedEditor, v = ed.getViewportPageBounds(), pt = ed.pageToScreen({ x: v.x + 120, y: v.y + v.h - 160 });
