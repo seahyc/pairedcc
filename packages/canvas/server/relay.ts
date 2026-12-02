@@ -135,7 +135,7 @@ export function canvasRelay(): Plugin {
                 id,
                 ok: false,
                 error:
-                  "Canvas disconnected before acknowledging. Outcome is unknown; read before retrying.",
+                  "Canvas disconnected before acknowledging. Outcome is unknown. The change may or may not have been made: check with canvas_read (the ids it touches, or text) before going on; canvas_runs lists it only if the tab did not reload, as reloading clears runs. Do not report it done or retry it until you have checked; redo only what is missing.",
               });
             }
         });
@@ -216,7 +216,7 @@ export function canvasRelay(): Plugin {
                     id,
                     ok: false,
                     error:
-                      "Canvas did not acknowledge within 15 seconds. Outcome is unknown; read before issuing a new request.",
+                      "Canvas did not acknowledge within 15 seconds. Outcome is unknown. The change may or may not have been made: check with canvas_read (the ids it touches, or text) before going on; canvas_runs lists it only if the tab did not reload, as reloading clears runs. Do not report it done or retry it until you have checked; redo only what is missing.",
                   });
                 }, 15000);
                 pending.set(id, { client: session.client, resolve, timer });
