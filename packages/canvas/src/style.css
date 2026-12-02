@@ -1826,7 +1826,7 @@ kbd {
 .bar.on .bar-key { font-weight: 700; color: #3a2fd0; }
 .chart-empty { margin: auto; color: #7a766c; }
 .stale-flag { position: absolute; top: 0; left: 0; padding: 1px 7px; border-radius: 999px; background: #fff1e0; border: 1px dashed #b4540a; color: #8a3f06; font: 600 11px 'JetBrains Mono', monospace; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: auto; cursor: help; }
-.stale-flag.open, .stale-flag:focus-visible { width: max-content; max-width: 420px; white-space: normal; overflow: visible; border-radius: 10px; z-index: 2; }
+.stale-flag.open, .stale-flag:focus-visible { width: max-content; max-width: var(--open-max, 420px); white-space: normal; overflow: visible; border-radius: 10px; z-index: 2; }
 /* Focused from the keyboard, it grows upward from where its one line sat, clear of the object's text. */
 .stale-flag:not(.open):not(.grow-down):focus-visible { translate: var(--focus-x, 0) calc(-100% + 20px); }
 /* Near the top it grows down instead, from no higher than the top of the view (flag-layout.ts). */
@@ -2203,17 +2203,19 @@ kbd {
 }
 
 /* P5: spaced return. One quiet line at the bottom edge, never a modal. */
+/* Item 243: the whole sentence shows (what to recall, when it was checked, the question); it wraps
+   rather than being cut with an ellipsis, and on a phone its buttons go on a row of their own. */
 .recall-line {
   position: absolute;
   left: 132px;
   bottom: 24px;
-  max-width: min(620px, calc(100vw - 560px));
+  max-width: min(900px, calc(100vw - 540px));
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 6px 8px 6px 12px;
   border: 1px solid #e9c3d3;
-  border-radius: 999px;
+  border-radius: 18px;
   background: #fff8fb;
   font: 400 12.5px/1.3 Inter, system-ui, sans-serif;
   color: #5d5a68;
@@ -2222,9 +2224,7 @@ kbd {
 }
 .recall-text {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .recall-line button {
   flex: none;
@@ -2246,6 +2246,13 @@ kbd {
     right: 16px;
     bottom: 76px;
     max-width: none;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px 10px;
+    padding: 8px 8px 8px 12px;
+  }
+  .recall-text {
+    flex: 1 0 100%;
   }
 }
 

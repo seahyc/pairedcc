@@ -24,6 +24,17 @@ export const KEY_CARD_MIN_W = 160;
 export const KEY_CARD_BELOW = 96;
 
 /**
+ * Which card N then Enter writes under: the one last selected, while any of it is in `view`
+ * (item 242). Writing continues down the column even when that card's bottom has slipped below
+ * the view, as the first thought on a phone's full first board does; requiring it wholly in view
+ * sent the next card to the nearest clear spot from the view's middle, beside the board, and the
+ * pan to it took the board off screen. A card wholly off screen is not followed.
+ */
+export function keyboardAnchor(near: Box | undefined, view: Box): Box | undefined {
+  return near && !clear(near, view, 0) ? near : undefined;
+}
+
+/**
  * Where N then Enter puts a new card: wholly in `view`, clear of every other object by a
  * gap, as close as possible to just under `near` (the object last selected) or else to the
  * middle of the view. In a view narrower than the card (a phone, beside the tool strip) the

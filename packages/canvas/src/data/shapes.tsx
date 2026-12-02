@@ -333,11 +333,13 @@ export function DataLayer() {
             // Focused, it shifts by these to stay inside the view (style.css applies them).
             ["--focus-x" as string]: `${i.focusX}px`,
             ["--focus-y" as string]: `${i.focusY}px`,
+            // Opened or focused, never wider than the view (a phone is narrower than 420 px: item 246).
+            ["--open-max" as string]: `${i.openMaxW}px`,
             transform: !i.open
               ? `translate(${i.x + i.w}px, ${i.flagY}px) translateX(-100%)`
               : i.openBelow
-                ? `translate(${i.x}px, ${i.y + i.h + 8}px)`
-                : `translate(${i.x}px, ${i.y - (8 + SELECTION_BAR_ROOM) / i.zoom}px) translateY(-100%)`,
+                ? `translate(${i.openX}px, ${i.y + i.h + 8}px)`
+                : `translate(${i.openX}px, ${i.y - (8 + SELECTION_BAR_ROOM) / i.zoom}px) translateY(-100%)`,
           }}
         >
           stale · {i.reason}

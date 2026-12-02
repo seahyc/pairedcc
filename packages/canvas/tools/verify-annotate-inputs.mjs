@@ -43,6 +43,10 @@ const c0 = await readOne(chart.id);
 const top = [...(c0.widget?.bars ?? [])].sort((a, b) => b.value - a.value)[0];
 const note = await command('annotate', { targetId: chart.id, text: `${top?.key ?? 'One region'} leads`, inputs: [chart.id] });
 const n0 = await readOne(note.id);
+// Item 241 (c): the result says what was recorded, so checking needs no read.
+check('the annotate result echoes the recorded inputs, with their versions', Array.isArray(note.inputs) && note.inputs.length === 1 && note.inputs[0].id === chart.id && note.inputs[0].version === c0.widget?.version, JSON.stringify(note.inputs ?? null));
+const made = await command('create', { kind: 'note', x: 1400, y: 0, text: `${top?.key ?? 'One region'} again`, inputs: [chart.id] });
+check('so does the create result', Array.isArray(made.inputs) && made.inputs[0]?.id === chart.id && made.inputs[0]?.version === c0.widget?.version, JSON.stringify(made.inputs ?? null));
 check('the note records the chart as its input', Array.isArray(n0.meta?.inputs) && n0.meta.inputs.some((i) => i.id === chart.id), JSON.stringify(n0.meta?.inputs ?? null));
 check('the note is not stale while the chart is unchanged', !n0.stale, JSON.stringify(n0.stale ?? null));
 await command('chart_state', { id: chart.id, expectedRevision: c0.revision, state: { aggregate: 'count' } });
@@ -51,6 +55,7 @@ check('after the chart changes, the note reads as stale and names the chart', Ar
 const plain = await command('annotate', { targetId: chart.id, text: 'Why is the north low?' });
 const p1 = await readOne(plain.id);
 check('a note without inputs records none and is never stale', !p1.meta?.inputs && !p1.stale);
+check('and its result has no inputs field', plain.inputs === undefined, JSON.stringify(plain.inputs ?? null));
 
 await p.waitForTimeout(500);
 await p.screenshot({ path: `${out}/annotate-inputs.png` });

@@ -6,7 +6,7 @@ const card = (x: number, y: number, w = 300, h = 100) => ({ x, y, w, h });
 
 describe("where a stale flag's reason opens", () => {
   it("opens below an object with room under it, and grows up when focused", () => {
-    expect(flagLayout(card(100, 200), view, 1)).toEqual({ inView: true, flagY: 188, openBelow: true, growDown: false, focusX: 24, focusY: 0 });
+    expect(flagLayout(card(100, 200), view, 1)).toEqual({ inView: true, flagY: 188, openBelow: true, growDown: false, focusX: 24, focusY: 0, openX: 100, openMaxW: 420 });
   });
   it("opens above an object near the bottom of the view", () => {
     expect(flagLayout(card(100, 800 - 100 - FLAG_ROOM + 10), view, 1).openBelow).toBe(false);
@@ -106,5 +106,41 @@ describe("(c) a focused flag straddling the top edge", () => {
   it("stays where it is when it already starts inside the view", () => {
     expect(flagLayout(card(100, 30), view, 1, false, long)).toMatchObject({ growDown: true, focusY: 0 });
     expect(flagLayout(card(100, 300), view, 1, false, long)).toMatchObject({ growDown: false, focusY: 0 });
+  });
+});
+
+// Item 246: on a phone the view is narrower than the opened reason's 420 px cap, so a focused or
+// selected reason ran off the window (left -34 at 390 px), and a selected one opened from the
+// object's left edge whatever was to its right.
+describe("a stale flag's reason on a view narrower than its cap (item 246)", () => {
+  const phone = { x: 0, y: 0, w: 390, h: 600 };
+  const long = "stale · \u201cQuarterly revenue estimate for the northern sales region, before returns\u201d changed";
+  it("is never wider than the view, less its margins", () => {
+    const l = flagLayout(card(20, 200, 340, 80), phone, 1, true, long);
+    expect(l.openMaxW).toBe(382);
+    expect(flagSize(long, true, l.openMaxW).w).toBeLessThanOrEqual(382);
+  });
+  it("keeps the 420 px cap where the view is wide enough", () => {
+    expect(flagLayout(card(100, 200), view, 1, true, long).openMaxW).toBe(420);
+  });
+  it("measures the cap in screen pixels: zoomed in, fewer board units fit", () => {
+    // 390 screen px at 200% are 195 board units; 4 px margins are 2 units each.
+    expect(flagLayout(card(10, 100, 150, 50), { x: 0, y: 0, w: 195, h: 300 }, 2, true, long).openMaxW).toBe(191);
+  });
+  it("opens a selected reason inside the view, moved left when it would run off the right edge", () => {
+    const l = flagLayout(card(200, 200, 170, 80), phone, 1, true, long);
+    const w = flagSize(long, true, l.openMaxW).w;
+    expect(l.openX).toBeGreaterThanOrEqual(4);
+    expect(l.openX + w).toBeLessThanOrEqual(386);
+  });
+  it("opens it at the object's left edge when that fits, as before", () => {
+    expect(flagLayout(card(100, 200), view, 1, true, long).openX).toBe(100);
+  });
+  it("when focused, shifts it to stay inside the view", () => {
+    const l = flagLayout(card(20, 200, 340, 80), phone, 1, false, long);
+    const w = flagSize(long, true, l.openMaxW).w;
+    const left = 20 + 340 - w + l.focusX;
+    expect(left).toBeGreaterThanOrEqual(4);
+    expect(left + w).toBeLessThanOrEqual(386);
   });
 });
