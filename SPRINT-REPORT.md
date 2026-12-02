@@ -1,9 +1,9 @@
 # Canvas sprint report, 27 Nov to 3 Dec 2026
 
-Last updated 2026-12-02T15:30Z by the review lane. Branch: `claude/sprint-int`.
+Last updated 2026-12-02T14:40Z by the review lane. Branch: `claude/sprint-int`.
 
-## Read first (2 Dec, 15:30Z)
-- **Not yet released:** `ee5955d` (everything to #310) is still what paired.cc runs (deploy `success` 02:38Z). #311 to #334 go out once the headless browser suite, running now, passes on the merged branch.
+## Read first (2 Dec, 14:40Z)
+- **Released at about 14:40Z, the second release of 2 Dec** (this report's commit on `claude/release`): #311 to #334. Its `paired.cc deploy` status is read on the next run. Until then paired.cc runs `ee5955d` (everything to #310, deploy `success` 02:38Z).
 - **All twelve open PRs reviewed and merged (#323 to #334); none rejected.** The 03:11Z run's merges (#311 to #322) were never released (the sprint paused before the headless suite finished), so this release carries #311 to #334.
 - **What you will notice:**
   - A pasted image (a screenshot from the clipboard) lands clear of your cards, scaled to fit a phone's window, and one undo takes it back (#323).
@@ -14,7 +14,7 @@ Last updated 2026-12-02T15:30Z by the review lane. Branch: `claude/sprint-int`.
   - The ✦ on an agent's card sits in the corner and never over its first words (#330). A board reframed on opening stays above the undo and zoom bars (#333).
 - **For agents:** `canvas_overview` says which prototypes the tab runs (`prototypes`); feedback markdown with `allPages: false` names only the open page; Start here says to find a card by its words with `canvas_read` + `text` (#334). AGENT_API says to annotate a heading to put a note on its pile; agent task 51 tests it (#331). A fresh agent's full attempt: 50/50, median 3 tool calls, no re-runs (#332).
 - **Review work I did:** #326, #328, #331, #333 and #334 conflicted with earlier merges (the browser-check list, one `App.tsx` import line, the AGENT_API Headings paragraph); I merged the integration branch into each, kept both sides and checked each pushed diff was only that PR's change. Two small fixes of my own on PR branches: #327 and #334 each slid a new function between an existing function and its doc comment; moved back. The merged branch's code matches the tree I tested, apart from the order of two lines in the browser-check list.
-- **Checks:** full workspace green on the merged branch with Postgres 16 and Redis (server 149 passed + 11 skipped, canvas 1451, sdk 12, mcp 4, e2e 1). Headless browser suite running. I did not re-run the scorecard; #332 re-ran the agent row (50/50) and no PR changes what the other rows measure.
+- **Checks:** full workspace green on the merged branch with Postgres 16 and Redis (server 149 passed + 11 skipped, canvas 1451, sdk 12, mcp 4, e2e 1). Headless browser suite 162/162 on the tree with #323 to #333 (sync-server and the legacy image modes skipped, as listed); #334 adds one check, verify-friction-272, run separately: 7/7. I did not re-run the scorecard; #332 re-ran the agent row (50/50) and no PR changes what the other rows measure.
 - **Decisions for you** (details under Decisions needed in `SPRINT.md`): (1) a heading names a pile only when it is clearly just above it (nearest things all under it, within 120 px, nothing beside it as near), so some headings you mean will not count; looser would mis-name piles. (2) A pasted image too wide for a phone's view lands scaled down (the file keeps full resolution) instead of the view zooming out. Still open from earlier: should rewriting an agent's card make it yours?
 - **Housekeeping:** two lanes both filed a 273; build-B's (selection bar never covers words) is now 274. P4's backlog line still said "#156 open"; it merged on 27 Nov and is marked done.
 - **Backlog:** filed 275 (Enter on a selected card should put the caret at the end even when the mouse rests on it, from reading #326), 276 (a half-empty undo check in #323's browser check) and 277 (spec and AGENT_API sync for #323 to #334).
@@ -273,6 +273,7 @@ Last updated 2026-12-02T15:30Z by the review lane. Branch: `claude/sprint-int`.
 | `f4e193d` | 1 Dec ~02:37Z | `success`, live on paired.cc 2026-12-01T02:38Z | #246 to #262: Check me as a guess first on a waiting question (#258), on a phone (#259), from the keyboard (#260), honest held line (#261); placed-without-x/y off frames, question under a group, CJK answer length, phone suggestion fixes, device hints, agent tasks 43 to 46 |
 | `8177fac` (code as `7e5f412`) | 1 Dec ~14:40Z | `success`, live on paired.cc 2026-12-01T14:53Z | #263 to #289: phone fixes (readable reopen and tour, panels, shortcuts, taps, N then Enter), ⌘D beside and fresh copies, folded threads take their comments, answer-gone line, replies and comments in view, O counts only what was written, agent tasks 47 to 49 |
 | `ee5955d` (code as `576b155`) | 2 Dec ~02:38Z | `success`, live on paired.cc 2026-12-02T02:38Z | #296 to #310: new cards, comments and pasted text land beside what is there; N then typing writes; N then Enter continues the column on a phone; readable framing for imports, O and the queue on a phone; stale flag and recall line fit; held answer keeps the view; annotate echoes inputs; agent task 50 and the 49-task attempt |
+| this report's commit (code as `d226f47`) | 2 Dec ~14:40Z | read on the next run | #311 to #334: pasted images land clear, headings name piles, double-click keeps your words, phone fold and re-ask lines fit, N then Enter after a fold, ✦ off the words, reframe above the bottom bars; agent friction fixes, task 51, 50/50 attempt |
 ## Notes from the 26 Nov review (still relevant)
 - **This run (11:55Z to 13:50Z): 52 PRs reviewed and merged, #40 to #90 and #96; none rejected.**
   Each was merged with the integration branch, then built and tested across the workspace
