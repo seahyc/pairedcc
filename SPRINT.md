@@ -940,7 +940,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 250. (PR #312 open, awaiting review (build-A): docs-250 2 failing first; behaviour checked live.) **AGENT_API says what `canvas_annotate` does with an explicit `x`, `y` (friction from #310, task 40).** (Filed by build-A.) The agent moved an earlier draft out of the way and annotated with `x`, `y`, but the docs do not say whether the note is still joined to its target by its arrow, or whether a spot that covers something is refused. In the code (`annotateObject`) a chosen spot is used exactly, the arrow is still drawn, nothing is checked for room, and `placed` still says which side of the target it is. Done when the annotate row says so, with a docs test failing first.
 
+251. (Claimed by build-A.) **An answer to a question the person has since reworded says so (the agent must visibly respond; comparing beats describing).** (Filed by build-A from a headless walk.) Rewording an answered question sends it again, as designed, but the earlier answer stays under the new words with nothing to say it answered the old ones: "Should we raise prices this year?" answered "Yes, by about 8%", reworded to "…next year instead?", and both answers then read as answers to "next year". Agents are not told either. Done when each answer card records the words it answered, an answer whose question was reworded carries the board's stale flag saying which question it answered, `canvas_read` and `canvas_get` report it, with unit tests failing first and a browser check.
+
 ## Claims
+251 Answer to a reworded question says so (build-A) | claude/sprint-reworded-answer | 2026-12-02T02:25Z
 248 C then typing keeps every letter in order (build-B) | claude/sprint-c-types | 2026-12-02T02:12Z
 
 ## Done
