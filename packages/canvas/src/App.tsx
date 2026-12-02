@@ -716,7 +716,7 @@ function Shell() {
         return;
       }
       const typingOnBoard = target instanceof HTMLElement && Boolean(target.closest(".tl-container [contenteditable=true]"));
-      // A card started by typing (item 245) is still opening: keep the keys typed meanwhile for it,
+      // A card started by typing (item 247) is still opening: keep the keys typed meanwhile for it,
       // and hand them over in order once its text editor exists.
       // Its text can take keys before its editor is ready, so they are kept here until then.
       if (opening && editor.getEditingShapeId() === opening.id) {
@@ -774,7 +774,7 @@ function Shell() {
         return;
       }
       // N then typing: the first letter starts the card where N then Enter would, and is its
-      // first letter (item 245). Without this each letter fired its shortcut (H the hand, C a comment).
+      // first letter (item 247). Without this each letter fired its shortcut (H the hand, C a comment).
       if (onBoard && startsCardByTyping(event, editor.getCurrentToolId())) {
         event.preventDefault();
         event.stopImmediatePropagation();

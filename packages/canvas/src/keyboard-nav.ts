@@ -162,7 +162,7 @@ const printable = (k: KeyPress) =>
   !k.metaKey && !k.ctrlKey && !k.altKey && !k.isComposing && [...k.key].length === 1 && k.key.trim() !== "";
 
 /**
- * Pressing N and typing writes the thought (item 245). With the Write tool armed and no card
+ * Pressing N and typing writes the thought (item 247). With the Write tool armed and no card
  * being written, a printable key starts a card where N then Enter would and becomes its first
  * letter, rather than firing the shortcut that letter has. Esc, Enter, Tab, space, arrows and
  * keys with ⌘, Ctrl or Alt keep what they do; so does a key inside an input method's composition.

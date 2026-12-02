@@ -1,4 +1,4 @@
-// Browser check (item 245): pressing N and typing writes the thought.
+// Browser check (item 247): pressing N and typing writes the thought.
 //
 // Starts its own dev server of this checkout with an empty board store. On a fresh first board
 // at 1440 x 900 the person presses N (as the first board says) and types a question straight
