@@ -8,6 +8,7 @@ import { sourceOf, type SourceMeta } from "./import-meta";
 import { tableLayout } from "./table-shape";
 import { fieldSlots, planSideBySide, type RecordBox } from "./import-compare";
 import { citationsOf, planCited, sectionKey, type SectionBox } from "./import-cite";
+import { readableCamera, toolStrip } from "./reframe";
 
 // Putting an import on the board. Everything made here is an ordinary object: it moves,
 // can be edited, picked, crossed out, commented on and asked about. One import is one undo step.
@@ -184,6 +185,14 @@ export function placeImport(editor: Editor, plan: ImportPlan, origin: { from: st
   });
 }
 
+/**
+ * Bring an import's first view into view where it can be read (item 237): whole when it reads at
+ * 0.7 or more, else its heading and first records at 0.7, clear of the tool strip, never past 100%.
+ */
+export function showImported(editor: Editor, box: { x: number; y: number; w: number; h: number }) {
+  editor.setCamera(readableCamera(box, editor.getViewportScreenBounds(), toolStrip(editor)), { animation: { duration: 220 } });
+}
+
 /** Bring a box into view, never closer than actual size, clear of the bars around the board. */
 export function showBox(editor: Editor, box: Box) {
   editor.zoomToBounds({ x: box.x - 50, y: box.y - 100, w: box.w + 100, h: box.h + 170 }, { targetZoom: 1, inset: 30, animation: { duration: 220 } });
@@ -287,7 +296,7 @@ export function importContent(editor: Editor, value: { content: string; format?:
 export function importForAgent(editor: Editor, value: unknown, actor: string) {
   const input = importInput.parse(value);
   const { plan, result } = importContent(editor, { content: input.content, format: input.format, as: input.as, from: input.name ?? `from ${actor}`, by: actor });
-  if (input.focus) showBox(editor, result.focus);
+  if (input.focus) showImported(editor, result.focus);
   return {
     importId: result.importId,
     kind: result.kind,
