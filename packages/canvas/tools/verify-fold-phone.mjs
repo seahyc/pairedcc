@@ -92,9 +92,10 @@ try {
       if (b.maxY > v.maxY - 100) ed.setCamera({ ...c, y: c.y - (b.maxY - v.maxY + 100) });
     }, id);
     const foldBox = () => p.evaluate(() => {
-      const r = document.querySelector('.fold-a')?.closest('button')?.getBoundingClientRect();
+      const a = document.querySelector('.fold-a'), r = a?.closest('button')?.getBoundingClientRect();
       const bar = document.querySelector('.topbar, header')?.getBoundingClientRect();
-      return r && { box: [r.left, r.top, r.right, r.bottom].map(Math.round), barBottom: Math.round(bar?.bottom ?? 0), win: [innerWidth, innerHeight] };
+      const words = a?.getBoundingClientRect();
+      return r && { box: [r.left, r.top, r.right, r.bottom].map(Math.round), barBottom: Math.round(bar?.bottom ?? 0), win: [innerWidth, innerHeight], answerRight: Math.round(words.right), answerCut: a.scrollWidth > a.clientWidth, ellipsis: getComputedStyle(a).textOverflow };
     });
     const first = await askAndAnswer('Which city for the offsite?');
     await readDownTo(first.answers[2].id);
@@ -108,6 +109,9 @@ try {
     const f = await foldBox();
     const onScreen = f && f.box[1] >= Math.max(f.barBottom, 0) && f.box[3] <= f.win[1] && f.box[2] > 0 && f.box[0] < f.win[0];
     check(`${name}: after a pick, the folded line is on screen below the top bar`, Boolean(onScreen), JSON.stringify(f));
+    // Item 267: the line ends inside the window, and the picked answer's words inside the line.
+    check(`${name}: the folded line ends inside the window, its words inside it`, Boolean(f) && f.box[2] <= f.win[0] && f.answerRight <= f.box[2] && (!f.answerCut || f.ellipsis === 'ellipsis'), JSON.stringify(f && { box: f.box, win: f.win, answerRight: f.answerRight, answerCut: f.answerCut }));
+    if (name === '1440') check(`${name}: a desktop line keeps its width`, Boolean(f) && f.box[2] - f.box[0] === 560, JSON.stringify(f && f.box));
     await p.screenshot({ path: `${out}/${name}-1-folded-after-pick.png` });
 
     // The same, but the person has selected one of their own cards elsewhere when the thread folds:

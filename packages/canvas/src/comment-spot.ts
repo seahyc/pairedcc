@@ -39,6 +39,16 @@ export function underStart(targets: { x: number; maxX: number; maxY: number }, w
   return { x, y: targets.maxY + UNDER_GAP };
 }
 
+/**
+ * The visible board's width in page units (as `visibleBoard`), from the zoom and the window alone:
+ * reading only the zoom, a value computed from it does not change while the view is panned (item 267).
+ */
+export function visibleBoardWidth(editor: Editor) {
+  const left = document.querySelector(".editor-chrome.left-closed") ? 80 : 310;
+  const right = window.innerWidth - (document.querySelector(".editor-chrome.right-closed") ? 24 : 260);
+  return Math.max(1, right - left) / editor.getZoomLevel();
+}
+
 /** The part of the board the person can see, in page space, clear of the side panels, top bar and zoom bar. */
 export function visibleBoard(editor: Editor): Rect {
   const left = document.querySelector(".editor-chrome.left-closed") ? 80 : 310;

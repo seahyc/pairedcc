@@ -5,6 +5,8 @@
 
 export type Prototype = "data" | "learning" | "converge" | "context" | "regroup";
 
+const PROTOTYPES: Prototype[] = ["data", "learning", "converge", "context", "regroup"];
+
 export const PROTOTYPE_OPS: Record<string, Prototype> = {
   dataset: "data",
   chart: "data",
@@ -18,6 +20,11 @@ const TOOL: Record<string, string> = { dataset: "canvas_dataset", chart: "canvas
 
 export function prototypeEnabled(name: Prototype, search = typeof location === "undefined" ? "" : location.search) {
   return new URLSearchParams(search).getAll("prototype").includes(name);
+}
+
+/** The prototypes this tab runs, in a fixed order: what canvas_overview reports as `prototypes`. */
+export function prototypesOn(search = typeof location === "undefined" ? "" : location.search): Prototype[] {
+  return PROTOTYPES.filter((name) => prototypeEnabled(name, search));
 }
 
 /** Why this tab refuses an operation, or null when it may run. */
