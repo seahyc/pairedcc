@@ -47,7 +47,7 @@ import { createChart, createDataset, dataFields, describeData, recordInputs, set
 import { rewriteRefusal } from "./authorship";
 import { notePlace, noteWidth } from "./note-place";
 import { createBlockers, createPlace, homeFrame } from "./create-spot";
-import { commentSpot, underStart } from "./comment-spot";
+import { commentSpot, underStart, underWidth } from "./comment-spot";
 import { windowControls } from "./window-controls";
 import { coveredBy, placedFor, placedWhy, placedWords, shotScale } from "./placed";
 import { agentStyle, collectMarks, collectFeedback, collectLooseNotes, authorOf, humanStyle, HUMAN, resolveMark } from "./scratchbook";
@@ -565,6 +565,7 @@ export function freeSpot(editor: Editor, box: Rect, ignore: Set<string> = new Se
 export function createComment(editor: Editor, value: { targetIds?: string[]; x?: number; y?: number; text?: string; at?: { x: number; y: number }; view?: Rect }, extra: Record<string, unknown> = {}) {
   const targets = (value.targetIds ?? []).map((id) => find(editor, id));
   let x = value.at?.x ?? value.x ?? 0, y = value.at?.y ?? value.y ?? 0;
+  let width: number | undefined;
   // `at` is a place already chosen clear of the board (a suggestion the person clicked).
   if (targets.length && !value.at) {
     const boxes = targets.flatMap((t) => editor.getShapePageBounds(t) ?? []);
@@ -583,11 +584,15 @@ export function createComment(editor: Editor, value: { targetIds?: string[]; x?:
     let spot = rightSpot;
     if (value.view) {
       const all = [...boxes, ...around];
-      const start = underStart({ x: Math.min(...all.map((b) => b.x)), maxX: right, maxY: Math.max(...all.map((b) => b.maxY)) }, HUMAN_CARD_W, value.view);
-      spot = commentSpot(rightSpot, freeSpot(editor, { ...start, w: HUMAN_CARD_W, h: 72 }, ignore), value.view, { y: top, maxY: Math.max(...boxes.map((b) => b.maxY)) });
+      const left = Math.min(...all.map((b) => b.x));
+      // On a narrow view, as wide as the room under the targets, so it stays under them (item 282).
+      const w = underWidth(left, HUMAN_CARD_W, value.view);
+      const start = underStart({ x: left, maxX: right, maxY: Math.max(...all.map((b) => b.maxY)) }, w, value.view);
+      spot = commentSpot(rightSpot, freeSpot(editor, { ...start, w, h: 72 }, ignore), value.view, { y: top, maxY: Math.max(...boxes.map((b) => b.maxY)) });
     }
     x = spot.x;
     y = spot.y;
+    if (spot.w !== HUMAN_CARD_W) width = spot.w;
   }
   const meta = {
     name: "Feedback",
@@ -602,7 +607,7 @@ export function createComment(editor: Editor, value: { targetIds?: string[]; x?:
     // A comment about objects sits on the page, above any frame it overlaps, so the frame never
     // clips it; it still follows its target when that or its frame moves (follow.ts). A comment
     // pinned to a spot inside a frame stays in that frame, where the person put it.
-    id = createCard(editor, { x, y, text: value.text ?? "" }, HUMAN, meta, targets.length ? editor.getCurrentPageId() : undefined);
+    id = createCard(editor, { x, y, text: value.text ?? "", ...(width ? { width } : {}) }, HUMAN, meta, targets.length ? editor.getCurrentPageId() : undefined);
     for (const target of targets) connect(editor, { fromId: id, toId: target.id, relation: "feedback" }, HUMAN);
     return id;
   });

@@ -130,6 +130,7 @@ const CHECKS = [
   { name: 'paste-image-clear', file: 'verify-paste-image-clear.mjs', args: (d) => [d] },
   { name: 'write-beside', file: 'verify-write-beside.mjs', args: (d) => [d] },
   { name: 'comment-in-view', file: 'verify-comment-in-view.mjs', args: (d) => [d] },
+  { name: 'comment-phone-width', file: 'verify-comment-phone-width.mjs', args: (d) => [d] },
   { name: 'answer-gone', file: 'verify-answer-gone.mjs', args: (d) => [d] },
   { name: 'duplicate-beside', file: 'verify-duplicate-beside.mjs', args: (d) => [d] },
   { name: 'person-copy', file: 'verify-person-copy.mjs', args: (d) => [d] },
