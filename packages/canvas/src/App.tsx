@@ -77,6 +77,7 @@ import { pasteFit, pasteShift, pasteSpot } from "./paste-spot";
 import { panToShow } from "./duplicate-spot";
 import { createBlockers } from "./create-spot";
 import { writeBlockers, writeSpot } from "./write-spot";
+import { editCaret } from "./edit-caret";
 import { prototypeEnabled, canvasReturnTo } from "./prototype-flags";
 import { toggleLeftOut, togglePinned } from "./leave-out";
 import { followConnectors } from "./connector-follow";
@@ -2236,6 +2237,33 @@ function App() {
       startEditingShapeWithRichText(editor, id, { selectAll: true });
     };
     editor.on("event", writeOnDoubleClick);
+    // A card opened with words in it keeps them (item 264): tldraw selects all its text on a
+    // double-click or Enter, so the first key typed replaced the whole thought. Once its editor
+    // exists, the caret goes where the card was clicked, or at the end; an empty card stays whole.
+    const keepWords = ({ shapeId }: { shapeId: TLShapeId }) => {
+      const shape = editor.getShape(shapeId);
+      if (!shape || !("richText" in shape.props)) return;
+      const bounds = editor.getShapePageBounds(shape);
+      const point = editor.inputs.getCurrentPagePoint();
+      const caret = editCaret(richTextPlain(shape.props.richText as never), Boolean(bounds?.containsPoint(point)));
+      if (caret === "all") return;
+      const screen = editor.inputs.getCurrentScreenPoint(), view = editor.getViewportScreenBounds();
+      let tries = 0;
+      const place = () => {
+        const text = editor.getRichTextEditor();
+        if (editor.getEditingShapeId() !== shapeId) return;
+        if (!text) {
+          if (tries++ < 20) requestAnimationFrame(place);
+          return;
+        }
+        const hit = caret === "point" ? text.view.posAtCoords({ left: view.x + screen.x, top: view.y + screen.y }) : null;
+        if (hit) text.chain().focus().setTextSelection(hit.pos).run();
+        else text.commands.focus("end");
+      };
+      // After the label's own select-all, which runs when its editor mounts.
+      requestAnimationFrame(() => requestAnimationFrame(place));
+    };
+    editor.on("select-all-text", keepWords);
     // Lay out the first board once the board's fonts are in, so its cards measure right.
     // Existing cards keep their saved heights: a card on screen re-measures itself when
     // its fonts arrive (useAutoHeight), and re-estimating all of them here changed saved
@@ -2300,6 +2328,7 @@ function App() {
       disposed = true;
       stopSync?.();
       editor.off("event", writeOnDoubleClick);
+      editor.off("select-all-text", keepWords);
       delete window.paired;
       delete window.__pairedEditor;
       stopPersonCopies();
