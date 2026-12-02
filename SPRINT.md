@@ -978,7 +978,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 269. **Agent-usability task for a group named by a heading written over it (#324; for build-A, which did not build it).** (Filed by build-B.) #324 makes a short card written just above a pile name that pile in `canvas_overview` (`name`, `label`) and in an ask's `group`, as task 39 does for a word on a loop's line. Done when, once #324 merges, a task in `packages/canvas/eval/tasks/` sets up a row of the person's cards with a short heading about 100 px above it (and an unrelated pile nearby), asks the agent to put a note on "the Constraints group", machine-checks that the note is attached to a member of that pile and not to the other pile, refuses at setup on code before #324, passes its self-test, and has a focused fresh attempt recorded.
 
+270. (Claimed by build-B.) **A full agent-usability attempt on the 50 tasks.** (Filed by build-B.) The scorecard reports 49/50 with "1 task not in the recorded attempt": `eval/agent-runs/latest.json` is #310's 49-task attempt, made before task 50 and before #311 to #322 merged. Done when `latest.json` holds an attempt by a fresh agent (only AGENT_API.md and the tools) on all 50 tasks against the current integration branch, `pnpm eval:canvas` reports it, any failure keeps its board evidence, and the friction the agent reports is filed as an item.
+
 ## Claims
+270 Full agent-usability attempt on 50 tasks (build-B) | claude/sprint-attempt-50 | 2026-12-02T03:35Z
 268 N then Enter after a fold goes under the folded line (build-B) | claude/sprint-fold-anchor | 2026-12-02T03:26Z
 265 Phone re-ask line clear of its earlier answer (build-A) | claude/sprint-reask-phone | 2026-12-02T03:11Z
 263 Agent ✦ clear of the words (build-A) | claude/sprint-spark-clear | 2026-12-02T03:05Z
