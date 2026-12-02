@@ -3,8 +3,9 @@
 Last updated 2026-12-02T14:40Z by the review lane. Branch: `claude/sprint-int`.
 
 ## Read first (2 Dec, 14:40Z)
-- **Released at about 14:40Z, the second release of 2 Dec** (this report's commit on `claude/release`): #311 to #334. Its `paired.cc deploy` status is read on the next run. Until then paired.cc runs `ee5955d` (everything to #310, deploy `success` 02:38Z).
-- **All twelve open PRs reviewed and merged (#323 to #334); none rejected.** The 03:11Z run's merges (#311 to #322) were never released (the sprint paused before the headless suite finished), so this release carries #311 to #334.
+- **Two releases this run, both of 2 Dec.** `5a90f19` (#311 to #334) is **live on paired.cc** (`paired.cc deploy` success 14:39Z). Then #335 to #338 arrived, were reviewed and merged, and went out as this report's commit at about 14:45Z, the third and last release allowed today; its deploy status is read on the next run.
+- **Also merged after the first release (#335 to #338):** a comment on option A of a row goes under A, not under its neighbour B (#335); Enter on a selected card opens it at the end even with the mouse resting on it (#336, from my item 275); spec and AGENT_API brought up to #334 (#337); #323's browser undo check now really checks the person's cards stay put (#338, item 276). Checks on `1a5f5aa`: workspace green (canvas 1466, server 149 + 11 skipped, sdk 12, mcp 4, e2e 1); browser checks comment-under-option, dblclick-caret, paste-image-clear, comment-in-view, write-beside and calm pass.
+- **Sixteen PRs reviewed and merged (#323 to #338); none rejected.** The 03:11Z run's merges (#311 to #322) were never released (the sprint paused before the headless suite finished), so this release carries #311 to #334.
 - **What you will notice:**
   - A pasted image (a screenshot from the clipboard) lands clear of your cards, scaled to fit a phone's window, and one undo takes it back (#323).
   - A short card written just above a pile of cards names that pile, as a word on a loop's line does: O, `canvas_overview` and an ask all use it (#324). The rule is deliberately cautious (decision below).
@@ -273,7 +274,8 @@ Last updated 2026-12-02T14:40Z by the review lane. Branch: `claude/sprint-int`.
 | `f4e193d` | 1 Dec ~02:37Z | `success`, live on paired.cc 2026-12-01T02:38Z | #246 to #262: Check me as a guess first on a waiting question (#258), on a phone (#259), from the keyboard (#260), honest held line (#261); placed-without-x/y off frames, question under a group, CJK answer length, phone suggestion fixes, device hints, agent tasks 43 to 46 |
 | `8177fac` (code as `7e5f412`) | 1 Dec ~14:40Z | `success`, live on paired.cc 2026-12-01T14:53Z | #263 to #289: phone fixes (readable reopen and tour, panels, shortcuts, taps, N then Enter), ⌘D beside and fresh copies, folded threads take their comments, answer-gone line, replies and comments in view, O counts only what was written, agent tasks 47 to 49 |
 | `ee5955d` (code as `576b155`) | 2 Dec ~02:38Z | `success`, live on paired.cc 2026-12-02T02:38Z | #296 to #310: new cards, comments and pasted text land beside what is there; N then typing writes; N then Enter continues the column on a phone; readable framing for imports, O and the queue on a phone; stale flag and recall line fit; held answer keeps the view; annotate echoes inputs; agent task 50 and the 49-task attempt |
-| this report's commit (code as `d226f47`) | 2 Dec ~14:40Z | read on the next run | #311 to #334: pasted images land clear, headings name piles, double-click keeps your words, phone fold and re-ask lines fit, N then Enter after a fold, ✦ off the words, reframe above the bottom bars; agent friction fixes, task 51, 50/50 attempt |
+| `5a90f19` (code as `d226f47`) | 2 Dec ~14:36Z | `success`, live on paired.cc 2026-12-02T14:39Z | #311 to #334: pasted images land clear, headings name piles, double-click keeps your words, phone fold and re-ask lines fit, N then Enter after a fold, ✦ off the words, reframe above the bottom bars; agent friction fixes, task 51, 50/50 attempt |
+| this report's commit (code as `1a5f5aa`) | 2 Dec ~14:45Z | read on the next run | #335 to #338: comment on an option goes under it, Enter opens a card at the end, spec sync, paste undo check |
 ## Notes from the 26 Nov review (still relevant)
 - **This run (11:55Z to 13:50Z): 52 PRs reviewed and merged, #40 to #90 and #96; none rejected.**
   Each was merged with the integration branch, then built and tested across the workspace
@@ -487,6 +489,10 @@ Carried over from the previous run, not re-measured: acceptance, askLoop, safety
 The scorecard above was measured on #210's branch (`3b26ed2`), before #211 to #217; it was not re-run on `3e3516c` in this run. The workspace tests, the agent-task self-test and the browser suite were.
 
 ## Merged
+- [#338](https://github.com/seahyc/pairedcc/pull/338) verify-paste-image-clear's undo check confirms the person's objects did not move (test code only).
+- [#337](https://github.com/seahyc/pairedcc/pull/337) Working spec and AGENT_API after #323 to #334.
+- [#336](https://github.com/seahyc/pairedcc/pull/336) Enter on a selected card opens it at the end, wherever the mouse rests.
+- [#335](https://github.com/seahyc/pairedcc/pull/335) A comment on an option in a row goes under it, not under its neighbour.
 - [#334](https://github.com/seahyc/pairedcc/pull/334) `canvas_overview` reports `prototypes`; feedback markdown names only the open page when asked; Start here names `canvas_read` + `text`. **Review:** AGENT_API conflict resolved; doc comment moved back.
 - [#333](https://github.com/seahyc/pairedcc/pull/333) A reframed board stays above the undo and zoom bars. **Review:** check-list conflict resolved.
 - [#332](https://github.com/seahyc/pairedcc/pull/332) Fresh agent attempt on all 50 tasks: 50/50, median 3 calls.
