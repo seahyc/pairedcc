@@ -148,7 +148,7 @@ export class CanvasRelay {
     return new Promise<RelayResult>((resolve) => {
       const timer = setTimeout(() => {
         this.pending.delete(id)
-        resolve({ ok: false, error: 'The canvas did not answer within 20 seconds. Outcome unknown; read before retrying.' })
+        resolve({ ok: false, error: 'The canvas did not answer within 20 seconds. Outcome unknown. The change may or may not have been made: check with canvas_read (the ids it touches, or text) before going on; canvas_runs lists it only if the tab did not reload, as reloading clears runs. Do not report it done or retry it until you have checked; redo only what is missing.' })
       }, TIMEOUT_MS)
       this.pending.set(id, { ws, resolve, timer })
       ws.send(JSON.stringify({ type: 'request', id, requestId: randomUUID(), sessionId: session!.id, actor, command }))
@@ -237,7 +237,7 @@ export class CanvasRelay {
         if (p.ws === ws) {
           clearTimeout(p.timer)
           this.pending.delete(id)
-          p.resolve({ ok: false, error: 'The canvas closed before answering. Outcome unknown; read before retrying.' })
+          p.resolve({ ok: false, error: 'The canvas closed before answering. Outcome unknown. The change may or may not have been made: check with canvas_read (the ids it touches, or text) before going on; canvas_runs lists it only if the tab did not reload, as reloading clears runs. Do not report it done or retry it until you have checked; redo only what is missing.' })
         }
     })
   }
