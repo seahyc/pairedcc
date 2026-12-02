@@ -1233,7 +1233,11 @@ function Shell() {
       const round = askOf(editor.getShape(id as TLShape["id"]))?.answeredAt;
       const replies = editor.getCurrentPageShapes().filter((s) => s.meta.replyTo === id);
       const latest = replies.filter((s) => round !== undefined && s.meta.answeredAt === round);
-      const answers = (latest.length ? latest : replies).flatMap((s) => editor.getShapePageBounds(s) ?? []);
+      const shown = (latest.length ? latest : replies).filter((s) => !editor.isShapeHidden(s));
+      // An answer held behind the person's guess is not on screen yet: the view stays on the guess
+      // they are writing, and Check me brings the answer in when it is revealed.
+      if (replies.length && !shown.length) continue;
+      const answers = shown.flatMap((s) => editor.getShapePageBounds(s) ?? []);
       const room = visiblePage();
       keepInView(landingBox(ask, answers, room.h, room.w));
     }
