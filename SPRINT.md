@@ -962,7 +962,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 261. (PR #319 open, awaiting review (build-B): CPU time, fastest of three, same 1,200 ms limit; 5/5 failing under load before, 6/6 passing after; eval workspace run green.) **`keyboard-spot-speed.test.ts` fails under the eval's load, turning "Existing product" red.** (Filed by build-B, seen while doing 254.) The test times one call of `keyboardCardSpot` on a 2,000-card board against a 1,200 ms limit; alone it takes about 450 ms, but in `pnpm eval:canvas`'s workspace run, with e2e, Postgres and the other packages running at once, it took 1,317 ms and the scorecard's "Existing product" row read "canvas failing". Done when the check is no longer decided by load (for example the fastest of three timed calls, still against the same limit), with the limit unchanged, and the eval's workspace run passes.
 
+262. (Claimed by build-A.) **verify-write-beside no longer crashes now and then (a check that crashes hides real failures).** (Filed by build-A, seen in the related checks for 260: it stopped after five passing steps with "page.evaluate: Cannot serialize result: object reference chain is too long", on int's code too, then passed on a re-run.) Line 129 evaluates `() => window.__pairedEditor.selectNone()`, which returns the Editor itself (tldraw's `selectNone` returns `this`), so Playwright tries to serialize the whole editor. Done when the evaluate returns nothing, no other check does the same (grepped), and the check passes three runs in a row.
+
 ## Claims
+262 verify-write-beside stops crashing (build-A) | claude/sprint-write-beside-flake | 2026-12-02T03:00Z
 255 Pasted image lands clear (build-B) | claude/sprint-paste-image | 2026-12-02T03:00Z
 256 A heading written over a group names it (build-B) | claude/sprint-heading-names | 2026-12-02T02:50Z
 
