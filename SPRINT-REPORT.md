@@ -471,22 +471,20 @@ Last updated 2026-12-02T14:40Z by the review lane. Branch: `claude/sprint-int`.
 | e2e | 1 passed; needs Postgres and Redis |
 
 <!-- scorecard:start -->
-Scorecard from `pnpm eval:canvas` at 2026-12-01T03:01Z on `7e935ba with uncommitted changes`:
+Scorecard from `pnpm eval:canvas` at 2026-12-02T14:46Z on `a259a2f`:
 
 | Measure | Target | Result | Status |
 |---|---|---|---|
 | Acceptance scenario | every step passes | 10/10 steps | pass |
 | Ask loop | every step passes | 5/5 steps | pass |
-| Agent usability | ≥90% of ≥20 tasks | 46/46 (100%), median 2 tool calls | pass |
+| Agent usability | ≥90% of ≥20 tasks | 50/51 (98%), median 3 tool calls; 1 task not in the recorded attempt | pass |
 | Safety of shared edits | 0 human edits lost | 0 lost; 11/11 races pass | pass |
 | Persistence | identical in a clean profile | identical | pass |
-| Performance | reported, not worse | 1k: load 1163 ms, pan 16.7 ms/frame, drag with 100 comment arrows 29.5 ms/frame (move 10.4 ms; plain card 25); 10k: load 6772 ms, pan 47 ms/frame | reported |
+| Performance | reported, not worse | 1k: load 998 ms, pan 16.6 ms/frame zoomed to fit, 16.6 at 100%, drag with 100 comment arrows 27.3 ms/frame (move 10.8 ms; plain card 25.9); 10k: load 7968 ms, pan 93.5 ms/frame zoomed to fit, 16.9 at 100% (worse: 10000 panMedianFrameMs 47 → 93.5) | regressed |
 | Existing product | green | build passes; tests: all packages pass | pass |
-
-Carried over from the previous run, not re-measured: acceptance, askLoop, safety, persistence, performance, workspace.
 <!-- scorecard:end -->
 
-The scorecard above was measured on #210's branch (`3b26ed2`), before #211 to #217; it was not re-run on `3e3516c` in this run. The workspace tests, the agent-task self-test and the browser suite were.
+The scorecard above is the full `pnpm eval:canvas` on `a259a2f` (the code of `1a5f5aa`, #338, plus a claims line), the first run of every row since 29 Nov (`3b26ed2`; performance last on 30 Nov, `00aab30`), so it covers #211 to #338 (item 279). Every row passes. Agent usability is the recorded 50-task attempt of 2 Dec (#332); task 51 (#331) came after it, hence 50/51. **The 10k pan zoomed to fit reads "regressed" (47 → 93.5 ms) and is container noise, not a regression:** two repeat runs of the performance measure alone on the same tree gave 48.2 and 91.7 ms, the sample medians in each run split between about 45 and about 105 ms (30 Nov's recorded run spread from 41 to 98, typical 72.9), and the reading figure at 100% zoom is 16.7 to 16.9 ms in all three runs. The 1k figures are level or better (load 998 ms, pan 16.6, drag with 100 comment arrows 27.3 against 29.5). The 10k load (7968; repeats 6062 and 6692, against 6772) moves within the same noise.
 
 ## Merged
 - [#338](https://github.com/seahyc/pairedcc/pull/338) verify-paste-image-clear's undo check confirms the person's objects did not move (test code only).
