@@ -118,7 +118,7 @@ import { CoverLayer, RecallLine } from "./learning/recall-ui";
 import { BoardOverview } from "./overview-ui";
 import { foldVisibility, foldedForAgent, hiddenFromAgents } from "./fold";
 import { endFocus, focusAtom, focusRect, focusable, startFocus } from "./focus";
-import { firstTabStop, keepThreadsTogether, keyboardCardSpot, KEY_CARD_BELOW, selectionAnnouncement, stopAnnouncement } from "./keyboard-nav";
+import { firstTabStop, keepThreadsTogether, keyboardCardSpot, KEY_CARD_BELOW, selectionAnnouncement, startsCardByTyping, stopAnnouncement, typedWhileOpening } from "./keyboard-nav";
 import { useDialogFocus, useMenuKeys } from "./focus-keys";
 import { localMcpConfig } from "./mcp-config";
 import "tldraw/tldraw.css";
@@ -713,6 +713,24 @@ function Shell() {
         return;
       }
       const typingOnBoard = target instanceof HTMLElement && Boolean(target.closest(".tl-container [contenteditable=true]"));
+      // A card started by typing (item 245) is still opening: keep the keys typed meanwhile for it,
+      // and hand them over in order once its text editor exists.
+      // Its text can take keys before its editor is ready, so they are kept here until then.
+      if (opening && editor.getEditingShapeId() === opening.id) {
+        const ready = editor.getRichTextEditor();
+        if (ready && typingOnBoard && !opening.pending) opening = null;
+        else {
+          const next = typedWhileOpening(opening.pending, event);
+          if (next !== undefined) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            opening.pending = next;
+            flushOpening();
+            return;
+          }
+          flushOpening();
+        }
+      }
       const asksNow = (event.metaKey || event.ctrlKey) && event.key === "Enter" && typingOnBoard;
       if (
         !asksNow &&
@@ -750,6 +768,14 @@ function Shell() {
         event.stopImmediatePropagation();
         swallowEnterUp = true;
         writeFromKeyboard();
+        return;
+      }
+      // N then typing: the first letter starts the card where N then Enter would, and is its
+      // first letter (item 245). Without this each letter fired its shortcut (H the hand, C a comment).
+      if (onBoard && startsCardByTyping(event, editor.getCurrentToolId())) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        typeIntoNewCard(writeFromKeyboard(false), event.key);
         return;
       }
       // Tab only from the board itself: a flag or button on it keeps the browser's own Tab.
@@ -830,6 +856,33 @@ function Shell() {
       else toggleMark(editor, picked, key === "p" ? "picked" : "rejected");
     }
     let swallowEnterUp = false, swallowTabUp = false;
+    /** A card started by typing whose text editor has not yet taken the keyboard, and what was typed for it. */
+    let opening: { id: TLShapeId; pending: string } | null = null;
+    /** Puts what was typed into the opening card and gives it the keyboard, once its editor exists. */
+    function flushOpening() {
+      const text = editor.getRichTextEditor();
+      if (!opening || !text) return;
+      const typed = opening.pending;
+      opening.pending = "";
+      if (typed) text.chain().focus("end").insertContent(typed).run();
+      else text.commands.focus("end");
+      if (text.view.hasFocus()) opening = null;
+    }
+    function typeIntoNewCard(id: TLShapeId, first: string) {
+      const mine = { id, pending: first };
+      opening = mine;
+      const started = Date.now();
+      const tick = () => {
+        if (opening !== mine) return;
+        if (editor.getEditingShapeId() !== id || Date.now() - started > 3000) {
+          opening = null;
+          return;
+        }
+        flushOpening();
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
     const enterUp = (event: KeyboardEvent) => {
       if (event.key === "Tab" && swallowTabUp) {
         swallowTabUp = false;
@@ -894,7 +947,7 @@ function Shell() {
     return visibleBoard(editor);
   }
   /** N then Enter: a pink card in view, clear of everything, under what was last selected. */
-  function writeFromKeyboard() {
+  function writeFromKeyboard(selectAll = true) {
     const view = visiblePage();
     const boxOf = (id: TLShapeId) => {
       const b = editor.getShapePageBounds(id);
@@ -914,7 +967,8 @@ function Shell() {
     // With no clear room in view, the spot is just outside it: bring it in (item 212).
     const made = editor.getShapePageBounds(id);
     if (made) keepInView(made);
-    startEditingShapeWithRichText(editor, id, { selectAll: true });
+    startEditingShapeWithRichText(editor, id, { selectAll });
+    return id;
   }
   /**
    * Tab on the board: with nothing selected, select the first thing on screen; otherwise move
