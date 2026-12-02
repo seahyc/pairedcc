@@ -71,11 +71,8 @@ import {
   type CanvasBridge,
 } from "./operations";
 import { agentLink, agentListeners, connectAgentAccess } from "./agent-client";
-import { convergeForPerson, createComment, createFor, HUMAN_CARD_W } from "./agent-operations";
+import { convergeForPerson, createComment, createFor } from "./agent-operations";
 import { visibleBoard } from "./comment-spot";
-import { pasteSpot } from "./paste-spot";
-import { createBlockers } from "./create-spot";
-import { writeBlockers, writeSpot } from "./write-spot";
 import { prototypeEnabled, canvasReturnTo } from "./prototype-flags";
 import { toggleLeftOut, togglePinned } from "./leave-out";
 import { followConnectors } from "./connector-follow";
@@ -121,7 +118,7 @@ import { CoverLayer, RecallLine } from "./learning/recall-ui";
 import { BoardOverview } from "./overview-ui";
 import { foldVisibility, foldedForAgent, hiddenFromAgents } from "./fold";
 import { endFocus, focusAtom, focusRect, focusable, startFocus } from "./focus";
-import { firstTabStop, keepThreadsTogether, keyboardAnchor, keyboardCardSpot, KEY_CARD_BELOW, selectionAnnouncement, startsCardByTyping, stopAnnouncement, typedWhileOpening } from "./keyboard-nav";
+import { firstTabStop, keepThreadsTogether, keyboardCardSpot, KEY_CARD_BELOW, selectionAnnouncement, startsCardByTyping, stopAnnouncement, typedWhileOpening } from "./keyboard-nav";
 import { useDialogFocus, useMenuKeys } from "./focus-keys";
 import { localMcpConfig } from "./mcp-config";
 import "tldraw/tldraw.css";
@@ -782,14 +779,6 @@ function Shell() {
         keepKeysFor(writeFromKeyboard(false), event.key);
         return;
       }
-      // N then typing: the first letter starts the card where N then Enter would, and is its
-      // first letter (item 247). Without this each letter fired its shortcut (H the hand, C a comment).
-      if (onBoard && startsCardByTyping(event, editor.getCurrentToolId())) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        typeIntoNewCard(writeFromKeyboard(false), event.key);
-        return;
-      }
       // Tab only from the board itself: a flag or button on it keeps the browser's own Tab.
       if (event.key === "Tab" && boardItself && editor.getCurrentToolId() === "select") {
         // Ours either way: the next object, or out to the controls (the browser alone would
@@ -868,33 +857,6 @@ function Shell() {
       else toggleMark(editor, picked, key === "p" ? "picked" : "rejected");
     }
     let swallowEnterUp = false, swallowTabUp = false;
-    /** A card started by typing whose text editor has not yet taken the keyboard, and what was typed for it. */
-    let opening: { id: TLShapeId; pending: string } | null = null;
-    /** Puts what was typed into the opening card and gives it the keyboard, once its editor exists. */
-    function flushOpening() {
-      const text = editor.getRichTextEditor();
-      if (!opening || !text) return;
-      const typed = opening.pending;
-      opening.pending = "";
-      if (typed) text.chain().focus("end").insertContent(typed).run();
-      else text.commands.focus("end");
-      if (text.view.hasFocus()) opening = null;
-    }
-    function typeIntoNewCard(id: TLShapeId, first: string) {
-      const mine = { id, pending: first };
-      opening = mine;
-      const started = Date.now();
-      const tick = () => {
-        if (opening !== mine) return;
-        if (editor.getEditingShapeId() !== id || Date.now() - started > 3000) {
-          opening = null;
-          return;
-        }
-        flushOpening();
-        requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }
     const enterUp = (event: KeyboardEvent) => {
       if (event.key === "Tab" && swallowTabUp) {
         swallowTabUp = false;
@@ -945,14 +907,14 @@ function Shell() {
     startEditingShapeWithRichText(editor, fresh.id, { selectAll: true });
   }, [editor, currentTool]);
   /** Pan just enough that a page-space box clears the chrome and the window edges. */
-  function keepInView(box: { x: number; y: number; maxX: number; maxY: number }, opts: { animate?: boolean } = {}) {
+  function keepInView(box: { x: number; y: number; maxX: number; maxY: number }) {
     const from = editor.pageToScreen({ x: box.x, y: box.y }), to = editor.pageToScreen({ x: box.maxX, y: box.maxY });
     const left = document.querySelector(".editor-chrome.left-closed") ? 80 : 310;
     const right = window.innerWidth - (document.querySelector(".editor-chrome.right-closed") ? 24 : 260), top = 104, bottom = window.innerHeight - 90;
     const dx = to.x > right ? Math.max(right - to.x, left - from.x) : from.x < left ? left - from.x : 0;
     const dy = to.y > bottom ? Math.max(bottom - to.y, top - from.y) : from.y < top ? top - from.y : 0;
     const camera = editor.getCamera();
-    if (dx || dy) editor.setCamera({ x: camera.x + dx / camera.z, y: camera.y + dy / camera.z, z: camera.z }, opts.animate === false ? {} : { animation: { duration: 160 } });
+    if (dx || dy) editor.setCamera({ x: camera.x + dx / camera.z, y: camera.y + dy / camera.z, z: camera.z }, { animation: { duration: 160 } });
   }
   /** The part of the board the person can see, in page space, clear of the chrome. */
   function visiblePage() {
@@ -1005,19 +967,16 @@ function Shell() {
     const near = lastSelected.current && editor.getShape(lastSelected.current) ? boxOf(lastSelected.current) : undefined;
     // Room under the card for a second line of words and the ask's state line, which go under it in a
     // window too narrow for the line to go beside (item 212).
-    const spot = keyboardCardSpot(view, others, { w: 300, h: 72 }, keyboardAnchor(near, view), KEY_CARD_BELOW);
+    const spot = keyboardCardSpot(view, others, { w: 300, h: 72 }, near && near.y + near.h < view.y + view.h ? near : undefined, KEY_CARD_BELOW);
     const id = createShapeId();
     editor.markHistoryStoppingPoint("write a thought");
     // Narrowed to fit a narrow window (item 212); the card grows taller to fit its words.
     editor.createShape({ id, type: "card", x: spot.x, y: spot.y, props: { tone: "human", ...(spot.w ? { w: spot.w } : {}) } });
     editor.setCurrentTool("select");
     editor.select(id);
-    // With no clear room in view, the spot is just outside it: bring it in (item 212), at once, so
-    // the card is already in view when writing starts. Animated, the pan was still under way when
-    // the write-in-view effect (item 202) measured the card, and that effect's own pan, which
-    // leaves the tool strip out, replaced it: on a phone the card ended under the strip (item 239).
+    // With no clear room in view, the spot is just outside it: bring it in (item 212).
     const made = editor.getShapePageBounds(id);
-    if (made) keepInView(made, { animate: false });
+    if (made) keepInView(made);
     startEditingShapeWithRichText(editor, id, { selectAll });
     return id;
   }
@@ -1095,9 +1054,7 @@ function Shell() {
         const at = pointer.current;
         const overCanvas = at && !document.elementFromPoint(at.x, at.y)?.closest("aside,header,nav,.bottom-left,.zoom-controls,.modal-backdrop");
         const point = at && overCanvas ? editor.screenToPage(at) : editor.getViewportPageBounds().center;
-        // Clear of what is near the pointer, as a double-click writes (item 236).
-        const spot = writeSpot(point, { w: HUMAN_CARD_W, h: 72 }, writeBlockers(editor, point), { x: 12, y: 12 });
-        id = createComment(editor, spot);
+        id = createComment(editor, { x: point.x - 12, y: point.y - 12 });
       }
       editor.setCurrentTool("select");
       editor.select(id as never);
@@ -1335,11 +1292,7 @@ function Shell() {
       const round = askOf(editor.getShape(id as TLShape["id"]))?.answeredAt;
       const replies = editor.getCurrentPageShapes().filter((s) => s.meta.replyTo === id);
       const latest = replies.filter((s) => round !== undefined && s.meta.answeredAt === round);
-      const shown = (latest.length ? latest : replies).filter((s) => !editor.isShapeHidden(s));
-      // An answer held behind the person's guess is not on screen yet: the view stays on the guess
-      // they are writing, and Check me brings the answer in when it is revealed.
-      if (replies.length && !shown.length) continue;
-      const answers = shown.flatMap((s) => editor.getShapePageBounds(s) ?? []);
+      const answers = (latest.length ? latest : replies).flatMap((s) => editor.getShapePageBounds(s) ?? []);
       const room = visiblePage();
       keepInView(landingBox(ask, answers, room.h, room.w));
     }
@@ -1976,7 +1929,7 @@ function Shell() {
     </div>
   );
 }
-import { GeoShapeGeoStyle, PageRecordType, createShapeId, defaultHandleExternalTextContent, react, type TLPageId } from "tldraw";
+import { GeoShapeGeoStyle, PageRecordType, createShapeId, react, type TLPageId } from "tldraw";
 import { TOUCH, keys } from "./keys";
 import { unfilledPen } from "./loops";
 import { writingOutOfView, writingPan } from "./write-in-view";
@@ -2146,25 +2099,6 @@ function App() {
         editor.updateShape({ id: shape.id, type: "text", props: { w: TEXT_WRAP } });
     });
     editor.sideEffects.registerAfterChangeHandler("shape", (_previous, next) => wrapText(next));
-    // Pasted plain text goes where it covers nothing (item 240): tldraw's paste puts it in the
-    // middle of the view, over whatever is there. The move is part of the paste's undo step.
-    editor.registerExternalContentHandler("text", async (content) => {
-      const before = new Set(editor.getCurrentPageShapeIds());
-      const done = defaultHandleExternalTextContent(editor, content);
-      const fresh = editor.getCurrentPageShapes().filter((s) => !before.has(s.id) && s.type === "text");
-      if (fresh.length === 1) {
-        const shape = fresh[0], b = editor.getShapePageBounds(shape);
-        if (b) {
-          const others = editor.getCurrentPageShapes().flatMap((s) => {
-            const o = s.id === shape.id || editor.isShapeHidden(s) ? undefined : editor.getShapePageBounds(s);
-            return o ? [{ type: s.type, bounds: { x: o.x, y: o.y, w: o.w, h: o.h } }] : [];
-          });
-          const spot = pasteSpot({ x: b.x, y: b.y, w: b.w, h: b.h }, visibleBoard(editor), createBlockers(others, "text", b.center));
-          if (spot.x !== b.x || spot.y !== b.y) editor.updateShape({ id: shape.id, type: "text", x: shape.x + spot.x - b.x, y: shape.y + spot.y - b.y });
-        }
-      }
-      await done;
-    });
     // What the person moves takes its comments, notes and replies along (same step, same undo).
     // Undo, redo and a cancelled drag (bail) restore followers from history themselves, so
     // following pauses while they run.
@@ -2207,11 +2141,9 @@ function App() {
       if (editor.getCurrentToolId() !== "select" || editor.getEditingShapeId()) return;
       const point = editor.inputs.getCurrentPagePoint();
       if (editor.getShapeAtPoint(point, { hitInside: true, margin: 4 })) return;
-      // Clear of what is near the tap, so a tap just under or left of a card writes beside it (item 234).
-      const spot = writeSpot(point, { w: 300, h: 72 }, writeBlockers(editor, point));
       const id = createShapeId();
       editor.markHistoryStoppingPoint("write a thought");
-      editor.createShape({ id, type: "card", x: spot.x, y: spot.y, props: { tone: "human" } });
+      editor.createShape({ id, type: "card", x: point.x - 24, y: point.y - 28, props: { tone: "human" } });
       editor.select(id);
       startEditingShapeWithRichText(editor, id, { selectAll: true });
     };
