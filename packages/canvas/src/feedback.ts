@@ -225,6 +225,12 @@ export function filterFeedback(items: FeedbackItem[], status: FeedbackStatus | "
 const kindLabel: Record<FeedbackKind, string> = { comment: "Comment", pick: "Picked", reject: "Rejected", ink: "Ink" };
 
 /** One-line title for a queue row: the comment itself, or what was picked, rejected or drawn on. */
+/** The markdown heading for a feedback read: the open page alone, or every page when the read covers the whole board. */
+export function feedbackHeading(pages: { id: string; name: string }[], currentPageId: string, allPages: boolean) {
+  const named = allPages ? pages : pages.filter((p) => p.id === currentPageId);
+  return named.map((p) => p.name).join(", ");
+}
+
 export function feedbackTitle(item: FeedbackItem) {
   if (item.kind === "comment") return item.text || "(empty comment)";
   const names = item.targets.map((t) => t.name ?? t.id).join(", ");

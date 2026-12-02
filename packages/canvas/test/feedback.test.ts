@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildFeedback,
   feedbackCounts,
+  feedbackHeading,
   feedbackMarkdown,
   feedbackTitle,
   filterFeedback,
@@ -281,5 +282,18 @@ describe("replying to an item that is an Ask", () => {
   it("is allowed on a comment, a pick and an Ask already answered", () => {
     expect(replyRefusal({})).toBeUndefined();
     expect(replyRefusal({ ask: "answered" })).toBeUndefined();
+  });
+});
+
+describe("feedback markdown heading (item 272)", () => {
+  const pages = [
+    { id: "page:1", name: "Trip" },
+    { id: "page:2", name: "Budget" },
+  ];
+  it("names only the open page when the read is for the open page", () => {
+    expect(feedbackHeading(pages, "page:2", false)).toBe("Budget");
+  });
+  it("names every page when the read is for the whole board", () => {
+    expect(feedbackHeading(pages, "page:2", true)).toBe("Trip, Budget");
   });
 });
