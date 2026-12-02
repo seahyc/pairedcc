@@ -4,11 +4,9 @@ Start the development server (`pnpm dev:canvas`) and open http://localhost:5183/
 
 ## Start here
 
-Most tasks need only this section and what it links.
-
 - **The person is waiting for an answer.** `canvas_asks` lists waiting asks, each with its context (`targets`, `frame`, `cluster`, `group`, `history`); a lone card gets the group just above or left of it as `cluster`; `group` is the pile's label (often its first words), not what the question is about. Answer from that; with no `targets`, no `frame` and no `cluster`, look around with `canvas_overview` first if the question points at the board ("this", "here"); one that stands on its own needs none. Then `canvas_answer` with `{ id, text }` (one short card, in the language the person wrote in) or `{ id, alternatives }` (2 to 4 options). `guessing: true` means the person guesses first: answer; `held` means they see it after their guess, so answer once. See [Asks](#asks).
 - **Look before you act.** `canvas_overview` gives one level of the page: short entries and `clusters` (the person's piles). Then `canvas_read` (`ids` or `text`) or `canvas_get` for just what you need. See [Overview, then detail](#overview-then-detail).
-- **The person's marks.** `canvas_feedback` lists their comments, picks, rejects and ink. Answer a comment with `canvas_reply`; close what you addressed with `canvas_resolve`. A note never closes a mark: resolve a pick or reject you acted on; it stays picked. See [The feedback queue](#the-feedback-queue).
+- **The person's marks.** `canvas_feedback` lists their comments, picks, rejects and ink. A note never closes a mark: resolve a pick or reject you acted on; it stays picked. See [The feedback queue](#the-feedback-queue).
 - **Which tool says something to the person:**
 
   | The person… | Use |
@@ -16,10 +14,10 @@ Most tasks need only this section and what it links.
   | asked: an ask, or an item with an `ask` field (even one they call a comment) | `canvas_answer`, which also closes it |
   | commented, picked or rejected (no `ask`) | `canvas_reply` under it, then `canvas_resolve` |
   | asked for nothing; a remark of yours on an object | `canvas_annotate`, no `x`/`y` (it picks the spot) |
-- **Make things.** `canvas_create` for one object (a title is a note with `style: "heading"`; without `x`/`y` it goes beside the selection or in view, clear of all), `canvas_scene` for several with frames and arrows (`place: true` puts it in view, clear of all). See [Compose an exploration](#compose-an-exploration).
+- **Make things.** `canvas_create` for one object (a title is a note with `style: "heading"`; without `x`/`y` it goes beside the selection or in view, clear of all), `canvas_scene` for several with frames and arrows (`place: true`: in view, clear of all). See [Compose an exploration](#compose-an-exploration).
 - **What is the person's.** Never change the person's words (`author: "Human"`; it is refused) or move their objects unasked. Picks, rejects and settled are theirs. Treat a folded thread (unless `undecided: true`) or a settled thought as decided. Changing an object needs the `expectedRevision` you read; a stale one is refused: read again. Making something new (`create`, `image`, `scene`, `annotate`, `answer`) needs none; `annotate` leaves its target unchanged. A new object may be past revision 0: use the one a result or read gives. See [Scratchbook conventions](#scratchbook-conventions).
 - **Data.** A note on a chart lists it in `inputs` to go stale when it changes ([Data prototype](#data-prototype)).
-- **Take it back.** Each operation of yours is one run: `canvas_runs`, then `canvas_undo_run`. See [Undo one agent operation](#undo-one-agent-operation).
+- **Take it back.** Each operation of yours is one run: `canvas_runs`, then `canvas_undo_run` ([Undo one agent operation](#undo-one-agent-operation)). After "Outcome unknown", check with `canvas_read` (`canvas_runs` is empty after a reload); never report it done or retry it first.
 
 ## MCP
 
