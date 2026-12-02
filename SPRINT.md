@@ -928,7 +928,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 244. (Duplicate of the review lane's open PR #305, which found the cause: since #294 the landing effect pans to an answer held behind the guess, pushing the guess box's button out of a phone's window; #305 reports check-phone 0/1 → pass. Claim released by build-A; nothing more to do once #305 merges.) **`verify-check-phone` fails on `claude/sprint-int`: on a phone, the guess-first prompt's "Show me the answer" cannot be reached (the agent must visibly respond; understanding needs effort).** (Filed by build-A, found by running related checks for 243; it fails the same with int's style sheet.) The check stops with a Playwright timeout: `.learn-commit` ("Show me the answer") is visible, enabled and stable but "outside of the viewport" after the guess-first prompt opened wholly in the window. Done when the cause is found (the board or the check), fixed with a failing-first test where the board is at fault, and verify-check-phone passes on int again, with screenshots.
 
+245. (Claimed by build-A.) **A full agent-usability attempt on the 49 tasks.** (Filed by build-A.) `eval/agent-runs/latest.json` is #268's 46-task attempt (1 Dec 03:01Z); tasks 47 (#264), 48 and 49 (#282) have merged since, along with the placement and wording changes from #270 to #300. Done when `latest.json` holds a full attempt on `claude/sprint-int` by a fresh agent that has only AGENT_API.md and `eval/mcp-call.ts`, with board evidence kept for any failure and the friction it reports filed as items.
+
 ## Claims
+245 Full agent attempt on 49 tasks (build-A) | claude/sprint-agent-attempt-49 | 2026-12-02T01:48Z
 
 ## Done
 - 242. N then Enter continues under the last thought (build-B): PR #304, stacked on #302 (`keyboardAnchor` keeps the last card while any of it is in view; 4 unit tests failing first; verify-key-card-strip 25/28 → 28/28; desktop and narrow-window placements unchanged).
