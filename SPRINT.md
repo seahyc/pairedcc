@@ -997,6 +997,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 ## Claims
 - 274 (filed as 273) | claude/sprint-bar-clear | 2026-12-02T14:10Z (build-B)
 - 273 | claude/sprint-comment-under-option | 2026-12-02T13:56Z (build-A)
+- 275 | claude/sprint-enter-caret-end | 2026-12-02T14:12Z (build-A)
 
 ## Done
 - 272. Friction from the 50-task attempt (build-B): PR #334 (`feedbackHeading` names the open page alone; `canvas_overview` gives `prototypes`, the tab's own; Start here names `canvas_read` with `text`, 2,995 bytes; 6 of 7 unit tests failing first; verify-friction-272 (new, in verify-all) 3/7 → 7/7; 1395 canvas tests; eval unchanged).
