@@ -4,7 +4,8 @@ import { atom, startEditingShapeWithRichText, useEditor, useValue, type Editor, 
 import { agentActivity, agentListeners, agentLink, announceAsk, chatAgentActivity } from "./agent-client";
 import { visibleBoard } from "./comment-spot";
 import { askDirect, askOf, createAsk, describeAsk, retryAsk, shouldSend, writtenByPerson } from "./asks";
-import { announceState, askAnnouncement, askStatusLine, isQuestion, liveText, optionsInLatestRound, retryLabel, BAR_MARGIN, placeBar, statusRoom, statusSpot, statusWidth, STATUS_ROOM } from "./ask-rules";
+import { textLines } from "./text-lines";
+import { announceState, askAnnouncement, askStatusLine, isQuestion, liveText, optionsInLatestRound, retryLabel, BAR_MARGIN, placeBar, statusRoom, statusSpot, statusWidth, STATUS_ROOM, ownAnswersInWay, fullLineSpot } from "./ask-rules";
 import { sourceOf } from "./import-meta";
 import { bringCited, citedBy, selectedRecords, sideBySide } from "./import-board";
 import { richTextPlain, shapeName } from "./operations";
@@ -13,7 +14,7 @@ import { isLeftOut, isPinned, leftOutLabel, pinnedLabel, toggleLeftOut, togglePi
 import { toggleSettled } from "./settled";
 import { unclipFromFrame } from "./frame-edge";
 import { tapHandlers, type TapStore } from "./tap";
-import { attachmentsOf, FOLD_LINE_H, foldChoice, foldLine, foldVisibility, foldWidth, isFoldedNow, outlinesShown, threadAsk, threadBlocked, threadFinished, toggleFold } from "./fold";
+import { attachmentsOf, FOLD_LINE_H, foldChoice, foldLandingShift, foldLine, foldVisibility, foldWidth, isFoldedNow, outlinesShown, threadAsk, threadBlocked, threadFinished, toggleFold } from "./fold";
 import { prototypeEnabled } from "./prototype-flags";
 import { TOUCH, keys } from "./keys";
 import { checkable, startCheck } from "./learning/check-ui";
@@ -23,6 +24,8 @@ import { heldByGuess } from "./learning/check";
 const Kbd = ({ children }: { children: string }) => (TOUCH ? null : <kbd>{children}</kbd>);
 
 const textOf = (s: TLShape) => ("richText" in s.props ? richTextPlain(s.props.richText).trim() : "");
+/** Its text with its line breaks, for the folded line to keep lines apart (item 258). */
+const linesOf = (s: TLShape) => ("richText" in s.props ? textLines(s.props.richText) : "");
 const short = (text: string, max = 28) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
 /** "your card “Charge per seat…” + 1 more + frame “Pricing”": what the agent was handed. */
@@ -144,7 +147,7 @@ export function AskLayer() {
         // Not finished while the person left something open on it (item 220).
         const finished = threadFinished(s.meta, answers.map((r) => r.meta), threadBlocked(editor, s));
         if (isFoldedNow(editor, s))
-          return [{ id: s.id, ask, tight: false, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: lineOf(s)?.w ?? b.w, given: "", held: false, outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(textOf(s), answers.map((r) => ({ text: textOf(r), meta: r.meta })), !threadFinished(s.meta, answers.map((r) => r.meta)), attachmentsOf(editor, s).comments), unfolded: false, gone: false }];
+          return [{ id: s.id, ask, tight: false, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: lineOf(s)?.w ?? b.w, given: "", held: false, outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(linesOf(s), answers.map((r) => ({ text: linesOf(r), meta: r.meta })), !threadFinished(s.meta, answers.map((r) => r.meta)), attachmentsOf(editor, s).comments), unfolded: false, gone: false }];
         const focused = selected.has(s.id) || answers.some((r) => selected.has(r.id)) || ask.state === "working";
         const view = focused || anyLeftOut || anyPinned ? describeAsk(editor, s) : undefined;
         const pinnedIds = view?.pinned?.map((p) => p.id) ?? [];
@@ -167,11 +170,12 @@ export function AskLayer() {
         const base = [givenLabel(editor, ask.contextIds.filter((id) => id !== s.id)), groupSaid].filter(Boolean).join(" + ");
         // Something written close under the question (the next question, say) leaves the state
         // line no room for a second line: it keeps to one, and never runs over that card.
-        const near = editor.getCurrentPageShapes().filter((o) => o.id !== s.id && o.type !== "arrow" && o.type !== "frame" && o.meta.replyTo !== s.id).flatMap((o) => editor.getShapePageBounds(o) ?? []);
+        // Its own answers too while it is asked again: an earlier answer still sits under it (item 252).
+        const near = editor.getCurrentPageShapes().filter((o) => o.id !== s.id && o.type !== "arrow" && o.type !== "frame" && (o.meta.replyTo !== s.id || (ownAnswersInWay(ask.state) && !editor.isShapeHidden(o)))).flatMap((o) => editor.getShapePageBounds(o) ?? []);
         const tight = statusRoom(b, near, statusWidth(b.w)) < STATUS_ROOM;
         // A line that is never cut short goes beside the question rather than over that card, when
         // that is on screen (only then is the view read, so panning does not recompute every ask).
-        const full = tight ? statusSpot(b, near, statusWidth(b.w), editor.getViewportPageBounds()) : undefined;
+        const full = fullLineSpot(b, near, statusWidth(b.w), editor.getViewportPageBounds());
         return [{ id: s.id, ask, tight, full, question: textOf(s), answers: optionsInLatestRound(answers.map((r) => ({ answeredAt: typeof r.meta.answeredAt === "number" ? r.meta.answeredAt : undefined, at: typeof r.meta.createdAt === "number" ? r.meta.createdAt : undefined }))), x: b.x, y: b.maxY, w: b.w, given: givenWith(base, pins, kept), held: heldByGuess(answers, (id) => { const p = editor.getShape(id as TLShapeId); return p && { type: p.type, status: "status" in p.props ? p.props.status : undefined, meta: p.meta }; }), outlines, group, finished, fold: undefined as ReturnType<typeof foldLine> | undefined, unfolded: foldChoice(s.meta) === "open" && answers.length > 0, gone: ask.state === "answered" && answers.length === 0 }];
       });
     },
@@ -181,6 +185,28 @@ export function AskLayer() {
   // every second, so they are not live themselves. Asks already there when this page opened
   // (or when the person changes page) are the baseline, not news.
   const pageId = useValue("ask page", () => editor.getCurrentPageId(), [editor]);
+  // A thread that folds while the person was looking at it (they picked an option and moved on,
+  // so nothing is selected) is brought into view when its line folded to where the question was,
+  // out of sight: on a phone the view had followed the stacked options down (item 259). A thread
+  // folding elsewhere, or while the person has something else selected, never moves the view.
+  const folds = useRef<{ page: string; ids: Set<string> } | null>(null);
+  useEffect(() => {
+    const ids = new Set(asks.filter((a) => a.fold).map((a) => a.id));
+    const before = folds.current;
+    folds.current = { page: pageId, ids };
+    if (!before || before.page !== pageId || editor.getSelectedShapeIds().length) return;
+    for (const a of asks) {
+      if (!a.fold || before.ids.has(a.id)) continue;
+      const members = [a.id, ...editor.getCurrentPageShapes().filter((r) => r.meta.replyTo === a.id).map((r) => r.id)]
+        .flatMap((id) => editor.getShapePageBounds(id as TLShapeId) ?? [])
+        .map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h }));
+      const shift = foldLandingShift({ x: a.x, y: a.y, w: a.w, h: FOLD_LINE_H }, members, visibleBoard(editor));
+      if (!shift) continue;
+      const camera = editor.getCamera();
+      editor.setCamera({ ...camera, y: camera.y + shift }, { animation: { duration: 160 } });
+      return;
+    }
+  }, [asks, pageId, editor]);
   const heard = useRef<{ page: string; states: Map<string, string> } | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const active = asks.some((a) => a.ask.state === "waiting" || a.ask.state === "working");

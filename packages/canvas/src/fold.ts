@@ -1,6 +1,6 @@
 import type { Editor, TLPageId, TLShape, TLShapeId } from "tldraw";
 import { learningVisibility } from "./learning/prompt-shape";
-import { richTextSearch } from "./read-filter";
+import { textLines } from "./text-lines";
 
 /**
  * P1, few things in view (finding 1: working memory holds about four things). A finished thread
@@ -111,13 +111,21 @@ function undecidedLine(answers: { meta: Meta }[]) {
  * A thread folded only to make room (`undecided`) says instead how many answers wait for a pick.
  */
 export type FoldLine = { question: string; answer: string; more: number; comments?: number; undecided?: string };
+/**
+ * A card's lines as one line, kept apart with a middle dot (item 258): an option on dimensions is
+ * a headline and then a line per dimension, which read as one sentence when joined by spaces.
+ */
+export function oneLine(text: string) {
+  return text.split("\n").map((line) => line.trim()).filter(Boolean).join(" · ");
+}
+
 export function foldLine(question: string, answers: { text: string; meta: Meta }[], undecided = false, comments = 0): FoldLine {
-  const q = question.trim() || "(question)";
+  const q = oneLine(question) || "(question)";
   if (undecided) {
     return { question: q, answer: "", more: 0, ...(comments ? { comments } : {}), undecided: undecidedLine(answers) };
   }
   const primary = primaryAnswer(answers);
-  const first = primary?.answer.text.trim();
+  const first = primary ? oneLine(primary.answer.text) : undefined;
   const answer = first ? `${first}${primary!.others > 0 ? ` (+${primary!.others})` : ""}` : "";
   const more = answers.length - (first ? 1 : 0);
   return { question: q, answer, more, ...(comments ? { comments } : {}) };
@@ -369,7 +377,8 @@ export function foldedPick(editor: Editor, shape: TLShape): { id: string; text: 
   const primary = primaryAnswer(answersOf(editor, shape));
   if (!primary?.picked) return undefined;
   const picked = primary.answer;
-  const text = "richText" in picked.props ? richTextSearch(picked.props.richText) : "";
+  // As the folded line shows it: the card's lines kept apart (item 258).
+  const text = "richText" in picked.props ? oneLine(textLines(picked.props.richText)) : "";
   return { id: picked.id, text: text.length > 120 ? `${text.slice(0, 119)}…` : text };
 }
 
@@ -440,4 +449,22 @@ export function outlinesShown(items: readonly { id: string; box: Box; line?: { i
     seen.add(shown.id);
     return [{ id: shown.id, x: shown.box.x, y: shown.box.y, w: shown.box.w, h: shown.box.h }];
   });
+}
+
+/** Page units kept between a folded line brought into view and the edge of what the person can see. */
+const FOLD_LANDING_AIR = 16;
+
+/**
+ * Item 259: how far to move the board (page units, positive moves it down) so a thread's folded
+ * line is in view after it folds, or 0. Only when some of the thread was in view (`members`, its
+ * cards as they were drawn before it folded): the person was looking at it, as after picking an
+ * option on a phone, where the view had followed the stacked options down past the question.
+ * A thread folding out of sight elsewhere never moves the view.
+ */
+export function foldLandingShift(line: Box, members: readonly Box[], view: Box) {
+  const meets = (b: Box) => b.x < view.x + view.w && b.x + b.w > view.x && b.y < view.y + view.h && b.y + b.h > view.y;
+  if (!members.some(meets)) return 0;
+  if (line.y < view.y) return view.y - line.y + FOLD_LANDING_AIR;
+  if (line.y + line.h > view.y + view.h) return view.y + view.h - (line.y + line.h) - FOLD_LANDING_AIR;
+  return 0;
 }
