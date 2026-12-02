@@ -5,7 +5,9 @@
 // options; the person clicks option B to pick or cross it out. The bar was lifted above option B
 // and covered the question's state line and the question's last line, though the space under the
 // options was clear. It must now sit clear of every card and state line, next to the selection,
-// and inside the window. With nothing around a selection it stays above it as before.
+// and inside the window. With nothing around a selection it stays above it as before. On a 390 px
+// phone (item 274) options sit 20 px apart, so nothing next to option B is clear: the bar docks
+// just above the bottom controls, covering no option and no control.
 //
 // Starts its own dev server with a throwaway board store.
 //
@@ -44,8 +46,9 @@ await new Promise((resolve, reject) => {
 const browser = await chromium.launch();
 try {
   const errs = [];
-  for (const [w, h, x, y] of [[1440, 900, 500, 260], [1024, 768, 300, 200]]) {
-  const p = await browser.newPage({ viewport: { width: w, height: h } });
+  for (const [w, h, x, y] of [[1440, 900, 500, 260], [1024, 768, 300, 200], [390, 844, 120, 200]]) {
+  const phone = w < 600;
+  const p = await browser.newPage({ viewport: { width: w, height: h }, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
   p.on('pageerror', (e) => errs.push(e.message.slice(0, 200)));
   await p.goto(`${ORIGIN}/canvas/`);
   await p.waitForFunction(() => window.paired?.read().objects.length >= 1, null, { timeout: 30000 });
@@ -95,7 +98,9 @@ try {
       others.push({ words: 'state line: ' + el.textContent.slice(0, 30), r: [r.left, r.top, r.right, r.bottom].map(Math.round) });
     }
     const bar = document.querySelector('.selection-bar')?.getBoundingClientRect();
+    const controls = [...document.querySelectorAll('.topbar, .tool-strip, .bottom-left, .zoom-controls, .toast')].map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height).map((r) => [r.left, r.top, r.right, r.bottom].map(Math.round));
     return {
+      controls,
       selected: ed.getSelectedShapes().map((s) => text(s).slice(0, 30)),
       sel, others,
       bar: bar ? [bar.left, bar.top, bar.right, bar.bottom].map(Math.round) : null,
@@ -112,7 +117,8 @@ try {
     check(`${w}: the bar covers nothing selected`, !m.sel.some((r) => meet(r, m.bar)), JSON.stringify({ bar: m.bar, sel: m.sel }));
     const s = m.sel[0];
     const gap = Math.max(s[0] - m.bar[2], m.bar[0] - s[2], s[1] - m.bar[3], m.bar[1] - s[3]);
-    check(`${w}: the bar stays next to the selection (within 24 px)`, gap <= 24, `gap ${gap}`);
+    if (phone) check(`${w}: the bar covers none of the window's controls`, !m.controls.some((c) => meet(c, m.bar)), JSON.stringify({ bar: m.bar, controls: m.controls }));
+    else check(`${w}: the bar stays next to the selection (within 24 px)`, gap <= 24, `gap ${gap}`);
     check(`${w}: the bar is inside the window`, m.bar[0] >= 0 && m.bar[1] >= 0 && m.bar[2] <= m.win[0] && m.bar[3] <= m.win[1], JSON.stringify(m.bar));
   }
   // A lone card in open space keeps the bar above it.

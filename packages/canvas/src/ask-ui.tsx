@@ -19,6 +19,7 @@ import { prototypeEnabled } from "./prototype-flags";
 import { TOUCH, keys } from "./keys";
 import { checkable, startCheck } from "./learning/check-ui";
 import { heldByGuess } from "./learning/check";
+import { windowControlBoxes } from "./window-controls";
 
 /** A key cap, left out on a touch screen where it names a key nobody has. */
 const Kbd = ({ children }: { children: string }) => (TOUCH ? null : <kbd>{children}</kbd>);
@@ -398,7 +399,7 @@ function barObstacles(editor: Editor) {
     const r = el.getBoundingClientRect();
     if (r.width && r.height) obstacles.push({ x: r.left, y: r.top, maxX: r.right, maxY: r.bottom });
   }
-  return { obstacles, viewHeight: window.innerHeight };
+  return { obstacles, viewHeight: window.innerHeight, controls: windowControlBoxes() };
 }
 
 export function SelectionBar({ asking, setAsking, onComment, onNotice, keepInView }: {

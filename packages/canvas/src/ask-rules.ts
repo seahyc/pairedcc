@@ -403,14 +403,15 @@ const BAR_GAP = 12;
  * Where the selection bar goes, in screen pixels. Above the selection by default. Given what else
  * is on screen (`around`), it never covers the person's words when a clear place exists: the first
  * of above, under, right and left of the selection (level with its top) that meets no obstacle and
- * stays inside the window. When none is clear it stays above, as before (item 273).
+ * stays inside the window. When none is clear it stays above, as before (item 273), except that a
+ * phone docks it just above the bottom controls when that strip is clear (item 274).
  */
 export function placeBar(
   sel: { x: number; y: number; bottom: number; right?: number },
   barWidth: number,
   viewWidth: number,
   barHeight = BAR_ROW,
-  around?: { obstacles: ScreenBox[]; viewHeight: number },
+  around?: { obstacles: ScreenBox[]; viewHeight: number; controls?: ScreenBox[] },
 ) {
   const width = Math.min(barWidth, viewWidth - 2 * BAR_MARGIN);
   const right = viewWidth - width - BAR_MARGIN;
@@ -432,8 +433,19 @@ export function placeBar(
     c.left >= minLeft && c.left + width <= viewWidth - BAR_MARGIN && c.top > 52 && c.top + height <= around.viewHeight - BAR_MARGIN;
   const clear = (c: { left: number; top: number }) =>
     !around.obstacles.some((o) => o.x < c.left + width && c.left < o.maxX && o.y < c.top + height && c.top < o.maxY);
-  return candidates.find((c) => inside(c) && clear(c)) ?? fallback;
+  const near = candidates.find((c) => inside(c) && clear(c));
+  if (near || viewWidth >= DOCK_BELOW) return near ?? fallback;
+  // A phone with nothing clear next to the selection (options about 20 px apart): the bar docks
+  // just above the bottom controls, if that strip is clear (item 274).
+  const controls = around.controls ?? [];
+  const floor = Math.min(around.viewHeight, ...controls.filter((c) => c.y > around.viewHeight / 2).map((c) => c.y));
+  const dock = { left, top: floor - BAR_MARGIN - height, width };
+  const offControls = !controls.some((o) => o.x < dock.left + width && dock.left < o.maxX && o.y < dock.top + height && dock.top < o.maxY);
+  return inside(dock) && clear(dock) && offControls ? dock : fallback;
 }
+
+/** Windows narrower than this (phones) may dock the selection bar at the bottom (item 274). */
+export const DOCK_BELOW = 600;
 
 /** An ask's state line wraps within its card's width (page units): readable, never a long strip. */
 export function statusWidth(cardWidth: number) {
