@@ -942,7 +942,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 251. (Claimed by build-A.) **An answer to a question the person has since reworded says so (the agent must visibly respond; comparing beats describing).** (Filed by build-A from a headless walk.) Rewording an answered question sends it again, as designed, but the earlier answer stays under the new words with nothing to say it answered the old ones: "Should we raise prices this year?" answered "Yes, by about 8%", reworded to "…next year instead?", and both answers then read as answers to "next year". Agents are not told either. Done when each answer card records the words it answered, an answer whose question was reworded carries the board's stale flag saying which question it answered, `canvas_read` and `canvas_get` report it, with unit tests failing first and a browser check.
 
+252. (Claimed by build-A.) **The working spec's implemented sections after the 1 and 2 Dec merges #295 to #310 (item 8, docs).** (Filed by build-A.) `docs/canvas/working-spec.md` was last brought up to date by #298 (to #294). Done when every visible PR from #295 to #310 is listed in a new section, each claim checked against the code, and the checks line says the latest merged full attempt (49 of 49, #310).
+
 ## Claims
+252 Working spec after #295 to #310 (build-A) | claude/sprint-spec-sync-8 | 2026-12-02T02:18Z
 251 Answer to a reworded question says so (build-A) | claude/sprint-reworded-answer | 2026-12-02T02:25Z
 248 C then typing keeps every letter in order (build-B) | claude/sprint-c-types | 2026-12-02T02:12Z
 
