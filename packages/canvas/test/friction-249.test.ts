@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { briefListing } from "../eval/brief";
 
-// Item 247: friction from #310's full 49-task attempt.
+// Item 249: friction from #310's full 49-task attempt.
 describe("(a) the brief listing shows what each item of an array of objects holds", () => {
   it("lists the item's fields, optional ones marked, for an array of objects", () => {
     const tools = [{

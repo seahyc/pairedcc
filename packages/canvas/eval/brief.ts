@@ -12,7 +12,7 @@ function allowed(prop: unknown): string[] {
 
 /**
  * The fields each item holds, for an array of objects: "[{id, expectedRevision}]", optional ones
- * marked "?" (item 247 a: a fresh agent passed bare IDs to canvas_arrange's `objects`).
+ * marked "?" (item 249 a: a fresh agent passed bare IDs to canvas_arrange's `objects`).
  */
 function itemShape(prop: unknown): string | undefined {
   const items = (prop as { items?: { properties?: Record<string, unknown>; required?: string[] } } | undefined)?.items;

@@ -1,9 +1,9 @@
-// Browser check for item 247 (c): over HTTP, against a real tab, `canvas_annotate` says why its
+// Browser check for item 249 (c): over HTTP, against a real tab, `canvas_annotate` says why its
 // note is not on the side asked for, and says nothing when it is.
 //
 // Starts its own dev server with a throwaway board store and opens a canvas tab at 1440 x 900.
 //
-//   cd <a directory where playwright is installed> && node <repo>/packages/canvas/tools/verify-friction-247.mjs <screenshot dir>
+//   cd <a directory where playwright is installed> && node <repo>/packages/canvas/tools/verify-friction-249.mjs <screenshot dir>
 //
 // No model is needed. Exits non-zero if any check fails.
 import { createRequire } from 'node:module';
@@ -16,16 +16,16 @@ import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire(`${process.cwd()}/`)('playwright');
 
 const out = process.argv[2];
-if (!out) throw new Error('Usage: node verify-friction-247.mjs <screenshot dir>');
+if (!out) throw new Error('Usage: node verify-friction-249.mjs <screenshot dir>');
 mkdirSync(out, { recursive: true });
 const pkg = join(dirname(fileURLToPath(import.meta.url)), '..');
-const PORT = Number(process.env.FRICTION_247_PORT ?? 5253), ORIGIN = `http://localhost:${PORT}`;
+const PORT = Number(process.env.FRICTION_249_PORT ?? 5253), ORIGIN = `http://localhost:${PORT}`;
 const results = [];
 const check = (name, ok, detail = '') => {
   results.push({ name, ok });
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`);
 };
-const boards = mkdtempSync(join(tmpdir(), 'friction-247-boards-'));
+const boards = mkdtempSync(join(tmpdir(), 'friction-249-boards-'));
 const server = spawn(process.execPath, [join(pkg, 'node_modules/vite/bin/vite.js'), '--port', String(PORT), '--strictPort'], {
   cwd: pkg, env: { ...process.env, PAIRED_BOARDS_DIR: boards }, stdio: ['ignore', 'pipe', 'pipe'],
 });
@@ -72,7 +72,7 @@ try {
   const chosen = await command('annotate', { targetId: open.id, text: 'Chosen spot', x: 900, y: 600 });
   check('a note at a chosen x, y has no why', chosen.why === undefined, JSON.stringify({ placed: chosen.placed, why: chosen.why }));
   await p.waitForTimeout(400);
-  await p.screenshot({ path: `${out}/friction-247.png` });
+  await p.screenshot({ path: `${out}/friction-249.png` });
   check('no page errors', errs.length === 0, errs.join(' | '));
 } finally {
   await browser.close();

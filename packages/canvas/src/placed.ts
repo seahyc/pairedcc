@@ -16,7 +16,7 @@ export function placedWords(box: Box, ref: Box | undefined, name?: string) {
 }
 
 /**
- * Why an agent's note is not where it asked (item 247 c): `side` is what `annotate` was given
+ * Why an agent's note is not where it asked (item 249 c): `side` is what `annotate` was given
  * (`under` by default; `beside` means right of the target), `placed` the words `placedWords` gave.
  * Undefined when the note is on the side asked for.
  */

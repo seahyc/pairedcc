@@ -254,7 +254,7 @@ export function feedbackMarkdown(items: FeedbackItem[], opts: { title?: string; 
     lines.push("", `## ${status === "open" ? "Open" : "Resolved"} (${group.length})`, "");
     group.forEach((i, n) => {
       const targetText = i.kind !== "comment" && i.targets[0]?.text ? `: "${clip(i.targets[0].text.replace(/\s+/g, " "), 80)}"` : "";
-      // An ask reads as one, with its state, not as a plain comment (item 247 b).
+      // An ask reads as one, with its state, not as a plain comment (item 249 b).
       const label = i.kind === "comment" && i.ask ? `Ask (${i.ask})` : kindLabel[i.kind];
       lines.push(`${n + 1}. **${label}** ${feedbackWhere(i)}${targetText}`);
       if (i.kind === "comment") lines.push(quote(i.text || "(empty)", "   "));

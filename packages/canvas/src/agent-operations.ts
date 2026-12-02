@@ -532,7 +532,7 @@ export function annotateObject(editor: Editor, value: unknown) {
   const note = editor.getShapePageBounds(id);
   // What it recorded as its inputs, so an agent need not read the note to check (item 241 c).
   const where = note ? placedWords(note, bounds) : undefined;
-  // When it is not on the side asked for (under by default), why (item 247 c). Not for a chosen spot.
+  // When it is not on the side asked for (under by default), why (item 249 c). Not for a chosen spot.
   const why = where && !chosen ? placedWhy(input.side, where) : undefined;
   return { ...describeObject(editor, id), ...(where ? { placed: where } : {}), ...(why ? { why } : {}), ...(inputs ? { inputs } : {}) };
 }
