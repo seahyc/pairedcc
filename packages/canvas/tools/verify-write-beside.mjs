@@ -126,7 +126,8 @@ try {
   await done(D.p);
   // 4. C with nothing selected pins a comment at the pointer (item 236): under, left of, open space.
   const pin = async (tap) => {
-    await D.p.evaluate(() => window.__pairedEditor.selectNone());
+    // Returns nothing: selectNone returns the Editor, which Playwright cannot serialize (item 262).
+    await D.p.evaluate(() => { window.__pairedEditor.selectNone(); });
     await D.p.mouse.move(tap.x, tap.y);
     await D.p.keyboard.press('c');
     await D.p.waitForTimeout(500);
