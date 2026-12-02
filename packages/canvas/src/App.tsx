@@ -73,6 +73,8 @@ import {
 import { agentLink, agentListeners, connectAgentAccess } from "./agent-client";
 import { convergeForPerson, createComment, createFor, HUMAN_CARD_W } from "./agent-operations";
 import { visibleBoard } from "./comment-spot";
+import { pasteSpot } from "./paste-spot";
+import { createBlockers } from "./create-spot";
 import { writeBlockers, writeSpot } from "./write-spot";
 import { prototypeEnabled, canvasReturnTo } from "./prototype-flags";
 import { toggleLeftOut, togglePinned } from "./leave-out";
@@ -1874,7 +1876,7 @@ function Shell() {
     </div>
   );
 }
-import { GeoShapeGeoStyle, PageRecordType, createShapeId, react, type TLPageId } from "tldraw";
+import { GeoShapeGeoStyle, PageRecordType, createShapeId, defaultHandleExternalTextContent, react, type TLPageId } from "tldraw";
 import { TOUCH, keys } from "./keys";
 import { unfilledPen } from "./loops";
 import { writingOutOfView, writingPan } from "./write-in-view";
@@ -2044,6 +2046,25 @@ function App() {
         editor.updateShape({ id: shape.id, type: "text", props: { w: TEXT_WRAP } });
     });
     editor.sideEffects.registerAfterChangeHandler("shape", (_previous, next) => wrapText(next));
+    // Pasted plain text goes where it covers nothing (item 240): tldraw's paste puts it in the
+    // middle of the view, over whatever is there. The move is part of the paste's undo step.
+    editor.registerExternalContentHandler("text", async (content) => {
+      const before = new Set(editor.getCurrentPageShapeIds());
+      const done = defaultHandleExternalTextContent(editor, content);
+      const fresh = editor.getCurrentPageShapes().filter((s) => !before.has(s.id) && s.type === "text");
+      if (fresh.length === 1) {
+        const shape = fresh[0], b = editor.getShapePageBounds(shape);
+        if (b) {
+          const others = editor.getCurrentPageShapes().flatMap((s) => {
+            const o = s.id === shape.id || editor.isShapeHidden(s) ? undefined : editor.getShapePageBounds(s);
+            return o ? [{ type: s.type, bounds: { x: o.x, y: o.y, w: o.w, h: o.h } }] : [];
+          });
+          const spot = pasteSpot({ x: b.x, y: b.y, w: b.w, h: b.h }, visibleBoard(editor), createBlockers(others, "text", b.center));
+          if (spot.x !== b.x || spot.y !== b.y) editor.updateShape({ id: shape.id, type: "text", x: shape.x + spot.x - b.x, y: shape.y + spot.y - b.y });
+        }
+      }
+      await done;
+    });
     // What the person moves takes its comments, notes and replies along (same step, same undo).
     // Undo, redo and a cancelled drag (bail) restore followers from history themselves, so
     // following pauses while they run.
