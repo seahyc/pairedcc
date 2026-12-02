@@ -1,8 +1,26 @@
 # Canvas sprint report, 27 Nov to 3 Dec 2026
 
-Last updated 2026-12-01T14:40Z by the review lane. Branch: `claude/sprint-int`.
+Last updated 2026-12-02T02:40Z by the review lane. Branch: `claude/sprint-int`.
 
-## Read first (1 Dec, 14:40Z)
+## Read first (2 Dec, 02:40Z)
+- **`8177fac` (code as `7e5f412`) is live on paired.cc** (`paired.cc deploy` success at 1 Dec 14:53Z): everything to #295.
+- **All fifteen open PRs were reviewed and merged (#296 to #310); none rejected.** Released as this report's commit (code as `576b155`) to `claude/release`, the first release of 2 Dec. Its deploy status is read on the next run.
+- **What you will notice:**
+  - Nothing lands on top of your words: a double-click or double-tap just under or left of a card writes the new card beside it (#296), so does a comment pinned with C (#299), and pasted text moves off the card it would cover (#303).
+  - Press N and just type: the first letter starts the card where N then Enter would, and every letter lands in it in order. Before, each letter fired its shortcut (`h` the hand tool, `c` a comment) (#309). N then Enter keeps writing down the column under your last thought, also on a phone, and never under the tool strip (#302, #304).
+  - On a phone, an import, a group chosen in O and a mark chosen in the queue open at a readable zoom (70%) instead of 29 to 58% (#297, #300). A stale flag's reason stays inside the window (#308). The recall line shows its whole question instead of cutting it with "…" (#307).
+  - While you guess first (Check me on a waiting question), the view no longer jumps to the hidden answer (#305).
+- **For agents:** `canvas_annotate` and `canvas_create` echo the `inputs` they recorded; Start here points chart tasks at `inputs` (#306). Task 50 (a note that reads a chart) added (#301). A full attempt on the 49 tasks: 48/49 in the full run; task 07 failed because the building lane's own `git stash` reloaded the tab mid-call, and a focused re-run passed. `latest.json` records 49/49 with the first attempt kept beside it (#310). Read it as 48 + 1 re-run.
+- **Review work I did:** #299, #300 and #304 were stacked and conflicted once their bases were squashed; #303, #308 and #309 conflicted on import lines, the browser-check list and one README line. I merged the integration branch into each branch, kept both sides, and checked that each pushed diff was only that PR's change. #309 and #304 both changed `writeFromKeyboard`, and I kept both: #304's no-animation pan and #309's typed first letter. I also renamed #309's code comments from item 245 to 247, its backlog number. The merged branch matches the tree I tested, apart from line order.
+- **Checks:** full workspace green on `576b155` with Postgres 16 and Redis (server 160, canvas 1348, sdk 12, mcp 4, e2e 1). Headless browser suite 149/149 on the tree with #296 to #308 (sync-server and the legacy image modes skipped, as listed). The 12 keyboard, writing and layout checks #309 touches were re-run on `576b155`: 12/12. I did not re-run the scorecard this run. #310 re-ran the agent row (49/49), and no other PR changes what the scorecard measures.
+- **Decisions for you** (details under Decisions needed in `SPRINT.md`):
+  - With the Write tool armed (after N), letters now write a card instead of switching tools; Esc still goes back to Select (#309).
+  - Still open from 1 Dec: should your ⌘Z skip the agent's work, and should a card that grows push the card below (#290 does push it)?
+- **Backlog:** running low, so I filed 254 (an agent told "outcome is unknown" must read before it carries on: #310's agent reported a lost copy as done), 255 (a pasted image lands clear, like #303's text) and 256 (a heading over a group names it, principles row 3).
+- **Arrived during this run, not yet reviewed:** #311 to #315 (agent friction from #310, annotate docs, the spec sync, C then typing, a reworded question's answer). They are next.
+- **Housekeeping:** two backlog items are both numbered 247: #309's N-then-typing item and build-A's friction from #310. Go by the PR numbers.
+
+## Earlier (1 Dec, 14:40Z)
 - **`f4e193d` is live on paired.cc** (`paired.cc deploy` success at 02:38Z): everything to #262.
 - **All fifteen open PRs were reviewed and merged (#273, #276 to #289); none rejected.** Released as this report's commit (code as `7e5f412`) to `claude/release`, the second release of 1 Dec. Its deploy status is read on the next run. It also carries #263 to #272, #274 and #275, merged after the last review run by another session and covered by the checks below.
 - **What you will notice:**
@@ -220,7 +238,8 @@ Last updated 2026-12-01T14:40Z by the review lane. Branch: `claude/sprint-int`.
 | `1b89776` (code as `a4226da`) | 30 Nov 02:43Z | `success`, live on paired.cc 2026-11-30T02:53Z | #218 to #234: state lines beside the question when the space under it is taken, and never cut short on paired.cc; faster drags with comment arrows; pen loops unfilled; reply refused on open Asks; dataset/chart without x/y; agent tasks 39 to 42 |
 | `1e90710` (code as `0ad4b4b`) | 30 Nov ~03:37Z | `success`, live on paired.cc 2026-11-30T03:38Z | #235 to #245: suggestions in the material's language, the Chinese and Japanese abstract-claim cue, suggestions under a stacked record, `inGroup` and `penMark` on ask targets, the markdown overview, Start here's tool table, allowed values in the brief listing, the 42-task attempt (41/42), and the pan at 100% zoom in the eval |
 | `f4e193d` | 1 Dec ~02:37Z | `success`, live on paired.cc 2026-12-01T02:38Z | #246 to #262: Check me as a guess first on a waiting question (#258), on a phone (#259), from the keyboard (#260), honest held line (#261); placed-without-x/y off frames, question under a group, CJK answer length, phone suggestion fixes, device hints, agent tasks 43 to 46 |
-| (this report's commit; code as `7e5f412`) | 1 Dec ~14:40Z | read on the next run | #263 to #289: phone fixes (readable reopen and tour, panels, shortcuts, taps, N then Enter), ⌘D beside and fresh copies, folded threads take their comments, answer-gone line, replies and comments in view, O counts only what was written, agent tasks 47 to 49 |
+| `8177fac` (code as `7e5f412`) | 1 Dec ~14:40Z | `success`, live on paired.cc 2026-12-01T14:53Z | #263 to #289: phone fixes (readable reopen and tour, panels, shortcuts, taps, N then Enter), ⌘D beside and fresh copies, folded threads take their comments, answer-gone line, replies and comments in view, O counts only what was written, agent tasks 47 to 49 |
+| (this report's commit; code as `576b155`) | 2 Dec ~02:40Z | read on the next run | #296 to #310: new cards, comments and pasted text land beside what is there; N then typing writes; N then Enter continues the column on a phone; readable framing for imports, O and the queue on a phone; stale flag and recall line fit; held answer keeps the view; annotate echoes inputs; agent task 50 and the 49-task attempt |
 ## Notes from the 26 Nov review (still relevant)
 - **This run (11:55Z to 13:50Z): 52 PRs reviewed and merged, #40 to #90 and #96; none rejected.**
   Each was merged with the integration branch, then built and tested across the workspace
@@ -434,6 +453,21 @@ Carried over from the previous run, not re-measured: acceptance, askLoop, safety
 The scorecard above was measured on #210's branch (`3b26ed2`), before #211 to #217; it was not re-run on `3e3516c` in this run. The workspace tests, the agent-task self-test and the browser suite were.
 
 ## Merged
+- [#310](https://github.com/seahyc/pairedcc/pull/310) Full agent-usability attempt on 49 tasks: 48/49 in the full run (07 disturbed by the lane's own stash), 07 passed on a focused re-run; both recorded.
+- [#309](https://github.com/seahyc/pairedcc/pull/309) N then typing writes the thought; no shortcut fires per letter. **Review:** merged with #304's `writeFromKeyboard` change (both kept); comments renamed to item 247.
+- [#308](https://github.com/seahyc/pairedcc/pull/308) A stale flag's reason stays inside a phone's window.
+- [#307](https://github.com/seahyc/pairedcc/pull/307) The recall line wraps instead of cutting its question with an ellipsis.
+- [#306](https://github.com/seahyc/pairedcc/pull/306) annotate/create results echo recorded `inputs`; AGENT_API points chart tasks to them.
+- [#305](https://github.com/seahyc/pairedcc/pull/305) An answer held behind the person's guess does not pull the view away (fix after #294).
+- [#304](https://github.com/seahyc/pairedcc/pull/304) N then Enter continues under the last thought while any of it is in view (stacked on #302).
+- [#303](https://github.com/seahyc/pairedcc/pull/303) Pasted text lands clear of the person's cards, in the paste's undo step.
+- [#302](https://github.com/seahyc/pairedcc/pull/302) A card from N then Enter on a phone never lands under the tool strip.
+- [#301](https://github.com/seahyc/pairedcc/pull/301) Agent task 50: a note that reads a chart records it as its input.
+- [#300](https://github.com/seahyc/pairedcc/pull/300) Going to a group from O, or to a mark from the queue, frames it readably (stacked on #297).
+- [#299](https://github.com/seahyc/pairedcc/pull/299) A comment pinned with C near a card goes beside it (stacked on #296).
+- [#298](https://github.com/seahyc/pairedcc/pull/298) Working spec and principles table after the 1 Dec merges.
+- [#297](https://github.com/seahyc/pairedcc/pull/297) An import opens where its first records can be read, never past 100%.
+- [#296](https://github.com/seahyc/pairedcc/pull/296) A double-click near a card writes the new card beside it.
 - [#295](https://github.com/seahyc/pairedcc/pull/295) An agent's canvas_focus and a layer double-click frame by the canvas's own rule, never past 100% (stacked on #291; rebuilt as its own increment; manifest regenerates identically).
 - [#294](https://github.com/seahyc/pairedcc/pull/294) An answer too wide to show beside its question on a phone brings the answer into view.
 - [#293](https://github.com/seahyc/pairedcc/pull/293) Menu → Open board file opens where it can be read, measured on this window.
