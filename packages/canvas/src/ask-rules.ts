@@ -655,3 +655,23 @@ export function withPenMarks<
     ...(ask.pinned ? { pinned: ask.pinned.map(mark) } : {}),
   };
 }
+
+/**
+ * Whether a question's own answers are in its state line's way (item 252). Answered, they were
+ * placed to leave room for the line under the question, so they are not. Asked again (reworded,
+ * retried) while an earlier answer still sits close under it, they are like any card: a line that
+ * is never cut short goes beside the question when it can, never over the earlier answer's words.
+ */
+export function ownAnswersInWay(state: string) {
+  return state !== "answered";
+}
+
+/**
+ * Where a line that is never cut short goes, or undefined when there is room for all of it under
+ * the question (then the view is not read, so panning does not recompute every ask). Asked
+ * whenever the room is short of a whole line, not only when it is short of one line (item 252):
+ * a card 46 to 84 page units under the question was drawn over.
+ */
+export function fullLineSpot(q: XYWH, others: readonly XYWH[], width: number, view: XYWH) {
+  return statusRoom(q, others, width) < STATUS_FULL ? statusSpot(q, others, width, view) : undefined;
+}
