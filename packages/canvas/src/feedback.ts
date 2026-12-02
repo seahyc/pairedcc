@@ -254,8 +254,11 @@ export function feedbackMarkdown(items: FeedbackItem[], opts: { title?: string; 
     lines.push("", `## ${status === "open" ? "Open" : "Resolved"} (${group.length})`, "");
     group.forEach((i, n) => {
       const targetText = i.kind !== "comment" && i.targets[0]?.text ? `: "${clip(i.targets[0].text.replace(/\s+/g, " "), 80)}"` : "";
-      lines.push(`${n + 1}. **${kindLabel[i.kind]}** ${feedbackWhere(i)}${targetText}`);
+      // An ask reads as one, with its state, not as a plain comment (item 249 b).
+      const label = i.kind === "comment" && i.ask ? `Ask (${i.ask})` : kindLabel[i.kind];
+      lines.push(`${n + 1}. **${label}** ${feedbackWhere(i)}${targetText}`);
       if (i.kind === "comment") lines.push(quote(i.text || "(empty)", "   "));
+      if (replyRefusal(i)) lines.push("   - An ask: answer it with canvas_answer { id, text }, not a reply.");
       const facts = [`page "${i.pageName}"`, `by ${i.author}`, i.createdAt ? `at ${i.createdAt}` : "", `id ${i.id}`];
       if (i.status === "resolved") facts.push(`resolved${i.resolvedBy ? ` by ${i.resolvedBy}` : ""}${i.resolvedAt ? ` at ${i.resolvedAt}` : ""}`);
       lines.push(`   - ${facts.filter(Boolean).join(" · ")}`);

@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { Editor, TLShape, TLShapeId } from "tldraw";
 import { cardStyle, revision, richTextPlain, shapeName } from "./operations";
 import { chartLine } from "./data/agent";
+import { earlierQuestionOf } from "./reworded";
 import { authorOf, collectMarks } from "./scratchbook";
 import { clusters } from "./clusters";
 import { coveredThoughts } from "./learning/check-ui";
@@ -214,6 +215,8 @@ export function overview(editor: Editor, value: unknown = {}) {
         ...(s.meta.mark === "picked" || s.meta.mark === "rejected" ? { mark: s.meta.mark } : {}),
         ...(s.type === "card" && cardStyle((s.props as { tone?: unknown }).tone) ? { style: cardStyle((s.props as { tone?: unknown }).tone) } : {}),
         ...(s.meta.settled === true ? { settled: true } : {}),
+        // An answer to words the person has since reworded: not an answer to the question as it stands (item 251).
+        ...(earlierQuestionOf(editor, s) !== undefined ? { answeredEarlier: earlierQuestionOf(editor, s) } : {}),
         // A settled thought the person checked themselves on comes back for review on this date.
         ...(reviewDate(s.meta, authorOf(s)) ? { review: reviewDate(s.meta, authorOf(s)) } : {}),
         ...(s.type === "chart" ? { chart: chartLine(editor, s) } : {}),

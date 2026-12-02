@@ -5,7 +5,8 @@
 // away, as fast as a key-repeat and at an ordinary pace. The words must all land in one pink card,
 // in order, at the spot N then Enter gives, with no shortcut fired on the way (no hand tool, no
 // comment, no open mark); finishing the card asks it with the whole question. N then Enter, Esc
-// after N, and Backspace while the card opens keep working.
+// after N, and Backspace while the card opens keep working. Keys typed at once after C (a
+// comment) or after N then Enter are kept too, in order (item 248).
 //
 //   cd <a directory where playwright is installed> && node <repo>/packages/canvas/tools/verify-n-types.mjs <screenshot dir>
 //
@@ -136,6 +137,38 @@ try {
   await p.keyboard.press('Escape');
   await p.waitForTimeout(600);
   await p.screenshot({ path: `${out}/4-second.png` });
+
+  // Item 248: keys typed at once after C (a comment) or after N then Enter are kept, in order.
+  // The moment the editor takes to open is short, so each is tried at several typing speeds.
+  const speeds = [0, 2, 4, 8, 12];
+  const comment = 'Ask the regulars before deciding anything';
+  const commentsSeen = [];
+  for (const [k, delay] of speeds.entries()) {
+    await p.evaluate(() => { window.__pairedEditor.selectNone(); });
+    await p.mouse.move(700 + k * 130, 700);
+    await p.keyboard.press('c');
+    await p.keyboard.type(comment, { delay });
+    await p.waitForTimeout(500);
+    commentsSeen.push((await state(p)).editingText);
+    if (k === 0) await p.screenshot({ path: `${out}/5-comment.png` });
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(300);
+  }
+  check('C then typing at once: each comment holds every letter, in order', commentsSeen.every((t) => t === comment), JSON.stringify(commentsSeen.filter((t) => t !== comment)));
+  const line = 'Weekly bread is the habit';
+  const linesSeen = [];
+  for (const delay of speeds) {
+    await p.evaluate(() => { window.__pairedEditor.selectNone(); });
+    await p.keyboard.press('n');
+    await p.waitForTimeout(200);
+    await p.keyboard.press('Enter');
+    await p.keyboard.type(line, { delay });
+    await p.waitForTimeout(500);
+    linesSeen.push((await state(p)).editingText);
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(300);
+  }
+  check('N, Enter, then typing at once: each card holds every letter, in order', linesSeen.every((t) => t === line), JSON.stringify(linesSeen.filter((t) => t !== line)));
 
   check('no page errors', errs.length === 0, errs.join(' | '));
 } finally {

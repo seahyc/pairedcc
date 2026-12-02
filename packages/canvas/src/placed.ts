@@ -15,6 +15,17 @@ export function placedWords(box: Box, ref: Box | undefined, name?: string) {
   return name ? `${side} ${name}` : side;
 }
 
+/**
+ * Why an agent's note is not where it asked (item 249 c): `side` is what `annotate` was given
+ * (`under` by default; `beside` means right of the target), `placed` the words `placedWords` gave.
+ * Undefined when the note is on the side asked for.
+ */
+export function placedWhy(side: "under" | "beside" | undefined, placed: string) {
+  if (side === "beside")
+    return placed.startsWith("right of") ? undefined : "the space beside the target (to its right) was not clear, so the note went to the nearest clear side; move your own object out of the way and annotate again, or update the note, if it must be beside";
+  return placed.startsWith("under") ? undefined : "the space under the target was taken, so the note went to the nearest clear side where it still reads as the target's";
+}
+
 /** The ids of `others` that any of `moved` overlaps (edges touching do not count). */
 export function coveredBy(moved: readonly Box[], others: readonly (Box & { id: string })[]) {
   return others.filter((o) => moved.some((m) => m.x < o.x + o.w && o.x < m.x + m.w && m.y < o.y + o.h && o.y < m.y + m.h)).map((o) => o.id);

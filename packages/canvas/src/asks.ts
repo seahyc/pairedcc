@@ -643,6 +643,8 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
         targetId: shape.id,
         replyTo: shape.id,
         answeredAt,
+        // The words it answered: if the person rewords the question, this answer says so (item 251).
+        answered: textOf(shape),
         ...(held ? { revealAfter: held } : {}),
         ...(input.alternatives ? { option: "ABCD"[i] } : {}),
         ...(input.alternatives && input.dimensions ? { dimensions: input.dimensions } : {}),
