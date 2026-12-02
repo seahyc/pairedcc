@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useEditor, useValue, type TLShapeId } from "tldraw";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { ImportError, detectPaste, formatOfFile, type ImportAs, type ImportFormat } from "./import-parse";
-import { importContent, importFingerprint, importImages, removeImport, showBox, type ImportResult } from "./import-board";
+import { importContent, importFingerprint, importImages, removeImport, showBox, showImported, type ImportResult } from "./import-board";
 import { sourceOf } from "./import-meta";
 import { readPdf } from "./import-pdf";
 import { readXlsx, rowsToTsv } from "./xlsx";
@@ -80,7 +80,7 @@ export function ImportLayer({ onNotice }: { onNotice: (text: string) => void }) 
   stepRef.current = step;
 
   function done(result: ImportResult, source: Last["source"], as: Last["as"]) {
-    showBox(editor, result.focus);
+    showImported(editor, result.focus);
     setLast({ result, source, as, fingerprint: importFingerprint(editor, result.importId) });
     setAt(null);
     setActive(result.importId);

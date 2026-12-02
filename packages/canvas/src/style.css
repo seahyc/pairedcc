@@ -2203,17 +2203,19 @@ kbd {
 }
 
 /* P5: spaced return. One quiet line at the bottom edge, never a modal. */
+/* Item 243: the whole sentence shows (what to recall, when it was checked, the question); it wraps
+   rather than being cut with an ellipsis, and on a phone its buttons go on a row of their own. */
 .recall-line {
   position: absolute;
   left: 132px;
   bottom: 24px;
-  max-width: min(620px, calc(100vw - 560px));
+  max-width: min(900px, calc(100vw - 540px));
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 6px 8px 6px 12px;
   border: 1px solid #e9c3d3;
-  border-radius: 999px;
+  border-radius: 18px;
   background: #fff8fb;
   font: 400 12.5px/1.3 Inter, system-ui, sans-serif;
   color: #5d5a68;
@@ -2222,9 +2224,7 @@ kbd {
 }
 .recall-text {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .recall-line button {
   flex: none;
@@ -2246,6 +2246,13 @@ kbd {
     right: 16px;
     bottom: 76px;
     max-width: none;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px 10px;
+    padding: 8px 8px 8px 12px;
+  }
+  .recall-text {
+    flex: 1 0 100%;
   }
 }
 
