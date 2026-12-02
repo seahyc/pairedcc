@@ -930,7 +930,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 245. (Claimed by build-A.) **A full agent-usability attempt on the 49 tasks.** (Filed by build-A.) `eval/agent-runs/latest.json` is #268's 46-task attempt (1 Dec 03:01Z); tasks 47 (#264), 48 and 49 (#282) have merged since, along with the placement and wording changes from #270 to #300. Done when `latest.json` holds a full attempt on `claude/sprint-int` by a fresh agent that has only AGENT_API.md and `eval/mcp-call.ts`, with board evidence kept for any failure and the friction it reports filed as items.
 
+245. (Claimed by build-B.) **Pressing N and typing writes the thought (the first board says "press N"; playtest items 1 and 4; recognising beats recalling).** (Filed by build-B, seen in a headless tab at 1440 x 900 on a fresh first board.) The first board says "Double-click anywhere, or press N." Pressing N arms the Write tool and waits for a click or Enter; a person who starts typing their thought instead fires a shortcut per letter. Typing "Should a small bakery offer a subscription for weekly bread?" switched to the hand tool on `h`, and the `c` of "subscription" pinned a comment over the first board's lavender card, which then took the rest: the board held a comment reading "ription for weekly bread?" and one open mark. Done when, with the Write tool armed by N and no card being written, a printable key writes a card in view exactly where N then Enter would and the key is its first letter, the rest of the typing following it; Esc, Enter, and keys with ⌘, Ctrl or Alt behave as before; from a pure rule with unit tests failing first, and a browser check at 1440 failing before and passing after, with screenshots.
+
 ## Claims
+245 Pressing N and typing writes the thought (build-B) | claude/sprint-n-types | 2026-12-02T02:00Z
 245 Full agent attempt on 49 tasks (build-A) | claude/sprint-agent-attempt-49 | 2026-12-02T01:42Z
 
 ## Done
