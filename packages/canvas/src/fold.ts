@@ -475,9 +475,10 @@ export const FOLD_FIT_MIN = 160;
 /**
  * Item 267: a folded line's width (from `foldWidth`, at least 320 page units) cut to the visible
  * board's width (`visibleW`, page units, so it follows the zoom and the window but not where the
- * view is panned), less FOLD_LANDING_AIR, and never below FOLD_FIT_MIN. On a 390 px phone at 100%
+ * view is panned), less FOLD_LANDING_AIR, and never below FOLD_FIT_MIN or the question card's own
+ * width (`ownW`: the line is never narrower than the card it stands for, item 203). On a 390 px phone at 100%
  * a 320-unit line ran past the window's right edge; its words end in an ellipsis inside it instead.
  */
-export function foldFit(width: number, visibleW: number) {
-  return Math.min(width, Math.max(FOLD_FIT_MIN, Math.floor(visibleW - FOLD_LANDING_AIR)));
+export function foldFit(width: number, visibleW: number, ownW = 0) {
+  return Math.min(width, Math.max(FOLD_FIT_MIN, Math.round(ownW), Math.floor(visibleW - FOLD_LANDING_AIR)));
 }

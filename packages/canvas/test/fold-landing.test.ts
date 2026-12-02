@@ -43,4 +43,8 @@ describe("a folded line fits the visible board", () => {
     expect(foldFit(320, 90)).toBe(160);
     expect(foldFit(120, 90)).toBe(120);
   });
+  it("is never narrower than the question card it stands for (item 203)", () => {
+    expect(foldFit(320, 286, 300)).toBe(300);
+    expect(foldFit(320, 286, 200)).toBe(270);
+  });
 });

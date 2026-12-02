@@ -127,7 +127,7 @@ export function AskLayer() {
           const b = editor.getShapePageBounds(ask);
           const answers = editor.getCurrentPageShapes().filter((r) => r.meta.replyTo === ask.id);
           // Never wider than the visible board, so on a phone it ends inside the window (item 267).
-          lines.set(ask.id, b && isFoldedNow(editor, ask) ? { x: b.x, y: b.y, w: foldFit(foldWidth(b, answers.flatMap((r) => editor.getShapePageBounds(r) ?? []), foldNeighbours(editor, (neighbours ??= pageBoxes(editor)), ask, b, answers)), (visibleW ??= visibleBoardWidth(editor))), h: FOLD_LINE_H } : undefined);
+          lines.set(ask.id, b && isFoldedNow(editor, ask) ? { x: b.x, y: b.y, w: foldFit(foldWidth(b, answers.flatMap((r) => editor.getShapePageBounds(r) ?? []), foldNeighbours(editor, (neighbours ??= pageBoxes(editor)), ask, b, answers)), (visibleW ??= visibleBoardWidth(editor)), b.w), h: FOLD_LINE_H } : undefined);
         }
         return lines.get(ask.id);
       };
