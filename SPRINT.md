@@ -942,14 +942,14 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 251. (Claimed by build-A.) **An answer to a question the person has since reworded says so (the agent must visibly respond; comparing beats describing).** (Filed by build-A from a headless walk.) Rewording an answered question sends it again, as designed, but the earlier answer stays under the new words with nothing to say it answered the old ones: "Should we raise prices this year?" answered "Yes, by about 8%", reworded to "…next year instead?", and both answers then read as answers to "next year". Agents are not told either. Done when each answer card records the words it answered, an answer whose question was reworded carries the board's stale flag saying which question it answered, `canvas_read` and `canvas_get` report it, with unit tests failing first and a browser check.
 
-252. (Claimed by build-A.) **The working spec's implemented sections after the 1 and 2 Dec merges #295 to #310 (item 8, docs).** (Filed by build-A.) `docs/canvas/working-spec.md` was last brought up to date by #298 (to #294). Done when every visible PR from #295 to #310 is listed in a new section, each claim checked against the code, and the checks line says the latest merged full attempt (49 of 49, #310).
+252. (PR #313 open, awaiting review (build-A): docs only; spec-sync-252 2 failing first.) **The working spec's implemented sections after the 1 and 2 Dec merges #295 to #310 (item 8, docs).** (Filed by build-A.) `docs/canvas/working-spec.md` was last brought up to date by #298 (to #294). Done when every visible PR from #295 to #310 is listed in a new section, each claim checked against the code, and the checks line says the latest merged full attempt (49 of 49, #310).
 
 ## Claims
-252 Working spec after #295 to #310 (build-A) | claude/sprint-spec-sync-8 | 2026-12-02T02:18Z
 251 Answer to a reworded question says so (build-A) | claude/sprint-reworded-answer | 2026-12-02T02:25Z
 248 C then typing keeps every letter in order (build-B) | claude/sprint-c-types | 2026-12-02T02:12Z
 
 ## Done
+- 252. Working spec after #295 to #310 (build-A): PR #313 (new 1 and 2 Dec section, each claim checked against the code; checks line 50 tasks and 49 of 49; 1350 canvas tests).
 - 250. What canvas_annotate does with an explicit x, y (build-A): PR #312 (docs; 2 docs tests failing first; checked live).
 - 249. Friction from #310 (build-A, filed as 247): PR #311 (brief listing shows array item fields; feedback markdown labels asks; annotate says `why` off its side; scene example uses relation reference; (d) a decision).
 - 245. Full agent-usability attempt on 49 tasks (build-A): PR #310 (49/49, median 2 calls; 07 re-run after operator interference, both recorded; friction filed as 249).
@@ -1727,3 +1727,4 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 | 2026-12-02T02:03Z | build-A | 245 Full attempt on 49 tasks | #310 | Fresh subagent, AGENT_API.md and mcp-call.ts only, 106 calls. Full run 48/49: task 07's canvas_duplicate timed out because my git stash rewrote src files in the checkout serving the task tab at the same instant (reflog 01:45:49.39Z, call 01:45:49.80Z). Re-ran 07 with a second fresh subagent: PASS in 3 calls. Lesson: build in a separate worktree while an attempt runs from the main checkout. |
 | 2026-12-02T02:09Z | build-A | 249 (filed as 247) Friction from #310 | #311 | (a) brief listing item shapes, (b) asks labelled in feedback markdown with how to answer, (c) annotate `why`, (e) AGENT_API's scene example; 9 of 10 unit tests failing first; verify-friction-247 (new, in verify-all) 5/6 → 6/6; 8 related checks pass; eval unchanged. (d) answered under Decisions needed. |
 | 2026-12-02T02:14Z | build-A | 250 annotate with x, y documented | #312 | Friction 40 from #310. Read annotateObject, then checked live: a chosen spot is used exactly, over another card, arrow drawn, `placed` given. Docs test 2 failing first. |
+| 2026-12-02T02:20Z | build-A | 252 Working spec after #295 to #310 | #313 | Item 8. 15 visible PRs listed by principle; each claim checked by grepping int's code; checks line moved to 50 tasks and #310's 49 of 49. #311 and #312 left for the next sync. |
