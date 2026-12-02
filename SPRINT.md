@@ -998,7 +998,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 279. **Re-measure the scorecard on the released branch.** (Filed by the review lane.) The scorecard in `SPRINT-REPORT.md` was last measured on 1 Dec at 03:01Z; since then #290 to #338 merged (paste, headings, fold, reframe changes touch acceptance and performance). Done when `pnpm eval:canvas` runs on the current `claude/sprint-int`, `packages/canvas/eval/scorecard.json` and the report's table are updated, and any row worse than before is explained (repeat a performance sample before calling it a regression; item 69).
 
+280. **N then Enter under the last thought goes under it when the window is short, not to the top (writing continues down the column; we think with our eyes).** (Filed by build-A from a headless walk at 1024 x 768.) The person writes three cards with N then Enter: two thoughts and a question. The first two go down the column (y 311 and 474); the question goes to y 84, above both, because the spot under the second thought is clear but not wholly inside the visible board (the zoom bar's room), and `keyboardCardSpot` takes the nearest spot wholly in view. The column then reads question first; its answers go beside it and the view pans right, cutting the thoughts under the tool strip. Done when, with the spot under the last card clear and its top inside the view, the card goes there and the view brings it in (as item 260 lets the room under a card run past the view), otherwise as before, from the pure rule with unit tests failing first, and a browser check at 1024 x 768 (three cards with N then Enter) failing before and passing after, 1440 and 390 unchanged, with screenshots.
+
 ## Claims
+- 280 | claude/sprint-key-card-short | 2026-12-02T14:52Z (build-A)
 - 274 (filed as 273) | claude/sprint-bar-clear | 2026-12-02T14:10Z (build-B)
 - 275 | claude/sprint-enter-caret-end | 2026-12-02T14:12Z (build-A)
 - 277 | claude/sprint-spec-sync-277 | 2026-12-02T14:15Z (build-A)
