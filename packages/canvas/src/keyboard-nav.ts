@@ -147,3 +147,38 @@ export function keepThreadsTogether<T extends { id: string; replyTo?: string }>(
   const moved = new Set([...replies.values()].flat().map((s) => s.id));
   return stops.flatMap((s) => (moved.has(s.id) ? [] : [s, ...(replies.get(s.id) ?? [])]));
 }
+
+/** The parts of a key press the type-to-write rules read. */
+export interface KeyPress {
+  key: string;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  altKey: boolean;
+  isComposing?: boolean;
+}
+
+/** One printable character (a letter, digit, mark or emoji), not a named key such as "Enter". */
+const printable = (k: KeyPress) =>
+  !k.metaKey && !k.ctrlKey && !k.altKey && !k.isComposing && [...k.key].length === 1 && k.key.trim() !== "";
+
+/**
+ * Pressing N and typing writes the thought (item 247). With the Write tool armed and no card
+ * being written, a printable key starts a card where N then Enter would and becomes its first
+ * letter, rather than firing the shortcut that letter has. Esc, Enter, Tab, space, arrows and
+ * keys with ⌘, Ctrl or Alt keep what they do; so does a key inside an input method's composition.
+ */
+export function startsCardByTyping(k: KeyPress, tool: string): boolean {
+  return tool === "card" && printable(k);
+}
+
+/**
+ * The text typed so far while a card started by typing is opening, before its text editor
+ * takes the keyboard: letters and spaces add on, Backspace takes back the last character.
+ * Undefined for a key it does not keep, which then does what it does now.
+ */
+export function typedWhileOpening(pending: string, k: KeyPress): string | undefined {
+  if (k.metaKey || k.ctrlKey || k.altKey || k.isComposing) return undefined;
+  if (k.key === "Backspace") return [...pending].slice(0, -1).join("");
+  if (k.key === " ") return pending + " ";
+  return printable(k) ? pending + k.key : undefined;
+}

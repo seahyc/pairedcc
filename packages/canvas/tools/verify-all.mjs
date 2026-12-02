@@ -122,6 +122,7 @@ const CHECKS = [
   { name: 'touch', file: 'verify-touch.mjs', args: (d) => [d] },
   { name: 'hint-device', file: 'verify-hint-device.mjs', args: (d) => [d] },
   { name: 'write-in-view', file: 'verify-write-in-view.mjs', args: (d) => [d] },
+  { name: 'n-types', file: 'verify-n-types.mjs', args: (d) => [d] },
   { name: 'paste-clear', file: 'verify-paste-clear.mjs', args: (d) => [d] },
   { name: 'write-beside', file: 'verify-write-beside.mjs', args: (d) => [d] },
   { name: 'comment-in-view', file: 'verify-comment-in-view.mjs', args: (d) => [d] },
