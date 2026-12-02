@@ -1,7 +1,7 @@
 // Browser check (item 278): an answer to a question written after a fold sits under its question.
 //
-// Starts its own dev server of this checkout with an empty board store. At 1440 x 900 and on a
-// 390 x 844 phone the person writes a thought (N), then a question (N, ending in ?); an agent
+// Starts its own dev servers of this checkout, each with an empty board store. At 1440 x 900 and
+// on a 390 x 844 phone the person writes a thought (N), then a question (N, ending in ?); an agent
 // answers with options A, B and C; the person picks A, which folds the thread to one line, and
 // writes a follow-up question with N, which lands under the folded line (#328). The agent answers
 // it. The answer must start under its own question (left edges level, within 90 px of its
@@ -31,17 +31,24 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`);
 };
 
-const port = Number(process.env.ANSWER_AFTER_FOLD_PORT ?? 5262);
-const base = `http://localhost:${port}`;
-const boards = mkdtempSync(join(tmpdir(), 'answer-after-fold-boards-'));
-const child = spawn(process.execPath, [join(pkg, 'node_modules/vite/bin/vite.js'), '--port', String(port), '--strictPort'], {
-  cwd: pkg, env: { ...process.env, PAIRED_BOARDS_DIR: boards }, stdio: ['ignore', 'pipe', 'pipe'],
-});
-await new Promise((resolve, reject) => {
-  const timer = setTimeout(() => reject(new Error('dev server did not start')), 30000);
-  child.stdout.on('data', (d) => { if (/Local:/.test(String(d))) { clearTimeout(timer); resolve(); } });
-  child.on('exit', (code) => reject(new Error(`dev server exited ${code}`)));
-});
+const PORT = Number(process.env.ANSWER_AFTER_FOLD_PORT ?? 5262);
+// Each window size gets its own dev server and empty board store, so the phone's board does not
+// also hold what the 1440 run wrote (the dev server keeps one board for every tab).
+const servers = [];
+const start = async (port) => {
+  const boards = mkdtempSync(join(tmpdir(), 'answer-after-fold-boards-'));
+  const child = spawn(process.execPath, [join(pkg, 'node_modules/vite/bin/vite.js'), '--port', String(port), '--strictPort'], {
+    cwd: pkg, env: { ...process.env, PAIRED_BOARDS_DIR: boards }, stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  servers.push({ child, boards });
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('dev server did not start')), 30000);
+    child.stdout.on('data', (d) => { if (/Local:/.test(String(d))) { clearTimeout(timer); resolve(); } });
+    child.on('exit', (code) => reject(new Error(`dev server exited ${code}`)));
+  });
+  return `http://localhost:${port}`;
+};
+let base = '';
 
 let n = 0;
 const command = async (op, input) => {
@@ -65,7 +72,8 @@ const desktop = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }
 
 const browser = await chromium.launch();
 try {
-  for (const [label, options] of [['1440', desktop], ['phone', phone]]) {
+  for (const [label, options, port] of [['1440', desktop, PORT], ['phone', phone, PORT + 1]]) {
+    base = await start(port);
     const ctx = await browser.newContext(options);
     const p = await ctx.newPage();
     const errs = [];
@@ -124,8 +132,10 @@ try {
   }
 } finally {
   await browser.close();
-  child.kill();
-  rmSync(boards, { recursive: true, force: true });
+  for (const { child, boards } of servers) {
+    child.kill();
+    rmSync(boards, { recursive: true, force: true });
+  }
 }
 const passed = results.filter((r) => r.ok).length;
 console.log(`\n${passed}/${results.length} passed`);
