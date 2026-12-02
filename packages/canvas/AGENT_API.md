@@ -158,7 +158,7 @@ curl -s http://localhost:5183/api/canvas/command \
   -d '{"requestId":"feedback-'$(date +%s)'","actor":"My agent","command":{"op":"feedback","input":{"status":"open","format":"markdown"}}}'
 ```
 
-`feedback` takes `status` (`open`, `resolved` or `all`, the default), `allPages` (default true) and `format` (`markdown` adds a readable `markdown` string). It returns `counts`, `items` and `notes`. Each item has:
+`feedback` takes `status` (`open`, `resolved` or `all`, the default), `allPages` (default true) and `format` (`markdown` adds a readable `markdown` string, in which an ask is labelled with its state, such as `Ask (waiting)`, and while open says to answer it with `canvas_answer`, not a reply). It returns `counts`, `items` and `notes`. Each item has:
 
 | Field | Meaning |
 |---|---|
