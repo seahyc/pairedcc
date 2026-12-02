@@ -154,6 +154,7 @@ const CHECKS = [
   { name: 'place-without-xy', file: 'verify-place-without-xy.ts', args: (d) => [d] },
   { name: 'suggest-stacked', file: 'verify-suggest-stacked.ts', args: (d) => [d] },
   { name: 'loop-name', file: 'verify-loop-name.ts', args: (d) => [d] },
+  { name: 'heading-name', file: 'verify-heading-name.ts', args: (d) => [d] },
   { name: 'ink-text', file: 'verify-ink-text.ts', args: (d) => [d] },
   { name: 'abstract-cjk', file: 'verify-abstract-cjk.ts', args: (d) => [d] },
   { name: 'suggest-languages', file: 'verify-suggest-languages.ts', args: (d) => [d] },
