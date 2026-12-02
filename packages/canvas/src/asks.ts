@@ -5,13 +5,14 @@ import { answerInput, askStates, askStatusInput, asksInput, type AskState } from
 import { describeObject, revision, richTextPlain, shapeName } from "./operations";
 import { HUMAN, authorOf, inkTargets, resolveMark } from "./scratchbook";
 import { hasCommentRow } from "./feedback";
-import { atomic, createCard, createComment, freeSpot, othersOnPage } from "./agent-operations";
-import { ANSWER_CHROME, BESIDE_GAP, OPTION_GAP, answerLayout, answerTexts, levelGaps, levelPadsOf, readsAsAnswerTo, slideRight, optionRichText, pickAnswerSpot, capWords, isQuestion, besideFor, describeImage, inkText, markOf, mergeHistory, type AskMark, type HistoryEntry, withPenMarks } from "./ask-rules";
+import { atomic, createCard, createComment } from "./agent-operations";
+import { foldLineBoxes } from "./write-spot";
+import { ANSWER_CHROME, BESIDE_GAP, answerObstacles, nudgeDown, slideBelow, OPTION_GAP, answerLayout, answerTexts, levelGaps, levelPadsOf, readsAsAnswerTo, slideRight, optionRichText, pickAnswerSpot, capWords, isQuestion, besideFor, describeImage, inkText, markOf, mergeHistory, type AskMark, type HistoryEntry, withPenMarks } from "./ask-rules";
 import { cardLook, cardTextWidth, type CardTone } from "./card-shape";
 import { sourceAuthor, sourceOf, sourceText } from "./import-meta";
 import { isLeftOut, isPinned, keepForAgent, pinnedFor } from "./leave-out";
 import { followers } from "./follow";
-import { hiddenFromAgents } from "./fold";
+import { foldVisibility, hiddenFromAgents } from "./fold";
 import { reviewDate } from "./learning/recall";
 import { holdingPrompt, isOpenCheckPrompt } from "./learning/check";
 import { unclipFromFrame } from "./frame-edge";
@@ -534,30 +535,6 @@ export function setAskStatus(editor: Editor, value: unknown, actor: string) {
   return describeAsk(editor, editor.getShape(shape.id)!);
 }
 
-/**
- * The nearest spot at or below `box` that covers nothing on the page (with the same air as
- * `freeSpot`), stepping past the bottom of whatever it meets, so a tall obstacle is never
- * accepted as a place to land.
- */
-function clearSpot(editor: Editor, box: { x: number; y: number; w: number; h: number }, skip: Set<string>, pageId: TLPageId) {
-  const others = [...editor.getPageShapeIds(pageId)]
-    .flatMap((id) => editor.getShape(id) ?? [])
-    .filter((s) => s.type !== "frame" && s.type !== "arrow" && !skip.has(s.id))
-    .flatMap((s) => editor.getShapePageBounds(s) ?? []);
-  const spot = { ...box };
-  for (let i = 0; i < 200; i++) {
-    const room = { x: spot.x - 8, y: spot.y - 14, maxX: spot.x + spot.w + 8, maxY: spot.y + spot.h + 14 };
-    const hit = others.filter((o) => o.x < room.maxX && room.x < o.maxX && o.y < room.maxY && room.y < o.maxY);
-    if (!hit.length) return spot;
-    spot.y = Math.max(...hit.map((o) => o.maxY)) + 14;
-  }
-  return spot;
-}
-
-/**
- * The agent's answer, placed under the ask: one short card, or two to four alternatives
- * side by side. The human's objects are never moved or edited.
- */
 export function answerAsk(editor: Editor, value: unknown, actor: string) {
   const input = answerInput.parse(value), { shape, ask } = findAsk(editor, input.id);
   // The answer goes on the ask's page, whichever page the person has open now: they may
@@ -581,21 +558,37 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
   // The room the person's window has beside the canvas chrome, so no answer lands off screen.
   const available = (editor.getViewportScreenBounds().w - ANSWER_CHROME) / editor.getZoomLevel();
   const layout = answerLayout({ x: anchor.x, y: bottom }, texts, available);
+  // What is in the way: what is shown, and each folded line; not what a fold hid (item 278), so an
+  // answer to a question written under a folded line sits under its question. The folded lines
+  // are drawn for the open page only.
+  const pageShapes = [...editor.getPageShapeIds(pageId)].flatMap((id) => editor.getShape(id) ?? []);
+  const foldLines = pageId === editor.getCurrentPageId() ? [...foldLineBoxes(editor).values()] : [];
+  const inTheWay = (skip: ReadonlySet<string>) =>
+    answerObstacles(
+      pageShapes
+        .filter((s) => s.type !== "frame" && s.type !== "arrow" && !skip.has(s.id))
+        .flatMap((s) => {
+          const b = editor.getShapePageBounds(s);
+          return b ? [{ box: { x: b.x, y: b.y, w: b.w, h: b.h }, foldHidden: foldVisibility(s, editor) === "hidden" }] : [];
+        }),
+      foldLines,
+    );
+  const others = inTheWay(new Set([shape.id]));
   // Under the ask, or beside it when the space under it is taken (later asks stacked below),
   // so the answer never ends up under someone else's question.
-  const under = freeSpot(editor, layout.box, new Set([shape.id]), pageId);
+  const under = nudgeDown(layout.box, others);
   const besideBox = { ...layout.box, x: anchor.maxX + BESIDE_GAP, y: anchor.y };
-  const beside = freeSpot(editor, besideBox, new Set([shape.id]), pageId);
+  const beside = nudgeDown(besideBox, others);
   let spot = pickAnswerSpot(under.y - layout.box.y, beside.y - besideBox.y) === "under" ? under : beside;
   // Both taken (questions written close under each other, their answers beside them): where the
   // row slid to may sit just beside or under another question and read as its answer. Then it
   // stays level with its own question instead, to the right of the rows in the way.
-  const questions = [...editor.getPageShapeIds(pageId)]
-    .flatMap((id) => editor.getShape(id) ?? [])
-    .filter((s) => s.id !== shape.id && askOf(s))
+  // A question a fold hid is not read as there: its folded line stands for it.
+  const questions = pageShapes
+    .filter((s) => s.id !== shape.id && askOf(s) && foldVisibility(s, editor) !== "hidden")
     .flatMap((s) => editor.getShapePageBounds(s) ?? []);
   if (questions.some((q) => readsAsAnswerTo(spot, q))) {
-    const level = slideRight(besideBox, othersOnPage(editor, new Set([shape.id]), pageId));
+    const level = slideRight(besideBox, others);
     if (level && !questions.some((q) => readsAsAnswerTo(level, q))) spot = level;
   }
   // On the open page, the answer is one step the person can undo, and tldraw puts it inside a
@@ -667,10 +660,11 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
       const x = Math.min(...boxes.map((b) => b.x)), y = Math.min(...boxes.map((b) => b.y));
       const real = { x, y, w: Math.max(...boxes.map((b) => b.maxX)) - x, h: Math.max(...boxes.map((b) => b.maxY)) - y };
       const skip = new Set<string>([shape.id, ...made]);
-      if (clearSpot(editor, real, skip, pageId).y !== real.y) {
+      const around = inTheWay(skip);
+      if (slideBelow(real, around).y !== real.y) {
         const underStart = { ...real, x: layout.box.x, y: layout.box.y };
         const besideStart = { ...real, x: anchor.maxX + BESIDE_GAP, y: anchor.y };
-        const under2 = clearSpot(editor, underStart, skip, pageId), beside2 = clearSpot(editor, besideStart, skip, pageId);
+        const under2 = slideBelow(underStart, around), beside2 = slideBelow(besideStart, around);
         const to = pickAnswerSpot(under2.y - underStart.y, beside2.y - besideStart.y) === "under" ? under2 : beside2;
         const dx = to.x - real.x, dy = to.y - real.y;
         for (const id of made) {
