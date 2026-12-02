@@ -535,6 +535,10 @@ export function setAskStatus(editor: Editor, value: unknown, actor: string) {
   return describeAsk(editor, editor.getShape(shape.id)!);
 }
 
+/**
+ * The agent's answer, placed under the ask: one short card, or two to four alternatives
+ * side by side. The human's objects are never moved or edited.
+ */
 export function answerAsk(editor: Editor, value: unknown, actor: string) {
   const input = answerInput.parse(value), { shape, ask } = findAsk(editor, input.id);
   // The answer goes on the ask's page, whichever page the person has open now: they may
