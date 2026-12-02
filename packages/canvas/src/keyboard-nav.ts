@@ -62,7 +62,10 @@ export function keyboardCardSpot(view: Box, others: Box[], size: { w: number; h:
   };
   const free = (c: { x: number; y: number }) => others.every((o) => clear({ x: c.x, y: c.y, ...card }, o, GAP));
   const reach = Math.ceil(Math.max(view.w, view.h) / STEP);
-  for (const c of ranked(reach)) if (inside({ x: c.x, y: c.y, ...card }, view) && free(c)) return { x: c.x, y: c.y, ...narrowed };
+  // The card itself must be in view; the room under it must only be clear. It may run past the
+  // view's bottom, where the ask's own pan brings the state line in (item 260): requiring it in view
+  // sent a thought written low on the board to the left of the card it follows.
+  for (const c of ranked(reach)) if (inside({ x: c.x, y: c.y, w: card.w, h: size.h }, view) && free(c)) return { x: c.x, y: c.y, ...narrowed };
   // No clear room in view: the nearest clear spot anywhere close, rather than on top of something.
   // A fixed number of rings past the view, so a zoomed-out view of a crowded board stays quick.
   for (const c of ranked(reach + OUTSIDE_RINGS)) if (free(c)) return { x: c.x, y: c.y, ...narrowed };
