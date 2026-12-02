@@ -1004,6 +1004,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 - 277 | claude/sprint-spec-sync-277 | 2026-12-02T14:15Z (build-A)
 - 276 | claude/sprint-paste-undo-check | 2026-12-02T14:25Z (build-A)
 - 278 | claude/sprint-answer-after-fold | 2026-12-02T14:31Z (build-A)
+- 279 | claude/sprint-scorecard-279 | 2026-12-02T14:41Z (build-B)
 
 ## Done
 - 273. A comment on an option in a row goes under it (build-A): PR #335 (`commentSpot` takes the targets' top and bottom; a right spot slid below their middle gives way to under when that is in view or within 120 px; agents unchanged; verify-comment-under-option 9/10 → 10/10; 25 related checks; 1457 canvas tests on the merged tree; eval all pass).
