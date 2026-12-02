@@ -925,6 +925,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 242. (Claimed by build-B; stacked on #302.) **The next thought written with N then Enter goes under the last one, not off beside the board (spatial thinking comes first: writing continues down the column; we think with our eyes; item 7, 390 px).** (Filed by build-B, seen while doing 239 in a headless phone tab at 390 x 664.) On a phone's first board, the first thought written with N then Enter lands under the hint card, its bottom just below the visible board; the second goes left of the whole board and the view pans to it, so the first board and the first thought end at the right edge, mostly off screen. `writeFromKeyboard` drops the last selected card as the anchor whenever its bottom edge is below the view (`near.y + near.h < view.y + view.h`), so the new card starts from the middle of a full view and the nearest clear spot is to the left. Done when the last card is kept as the anchor while any of it is in view (one far off screen still is not), from a pure rule with unit tests failing first, and a browser check at 390 and 1440 failing before and passing after: on the phone the second thought goes under the first and the first stays in view.
 
 ## Claims
+241 Friction from #301's attempt, open the stranded PR (build-A) | claude/sprint-friction-241 | 2026-12-02T01:20Z
 242 N then Enter continues under the last thought (build-B) | claude/sprint-key-card-under | 2026-12-01T15:01Z
 
 ## Done
