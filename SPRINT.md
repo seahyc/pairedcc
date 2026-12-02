@@ -954,7 +954,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 256. **A heading written over a group names it (principles row 3: "a region still cannot be named without drawing a loop or a frame").** (Filed by the review lane.) A short card or heading the person writes just above a group of their cards, nearer to it than to anything else, names that group in O, in `canvas_overview` and in an ask's `cluster`, as a word on a loop's line does (item 157). Done when a pure rule decides which group a heading names (unit tests on fixed layouts, including a heading between two groups and one far from both, failing first), nothing new is drawn on the board, and a browser check shows O's box carrying the heading's words. If "just above" needs a product choice, record it under Decisions needed and build the most conservative reading.
 
+253. (Claimed by build-A.) **A folded thread's line keeps an option's dimension lines apart from its headline (recognising beats recalling; comparing beats describing).** (Filed by build-A from a headless walk.) Picking option B of an answer on dimensions folds the thread to one line reading "✓ B · Berlin: central, cold in March Cost: Medi…": the card's lines are joined by spaces, so the dimension runs into the headline and reads as one sentence. `canvas_overview` and `read` give the same run-together text as the ask's `pick.text`. Done when the folded line and `pick.text` join an answer's lines with " · ", with unit tests failing first and a browser check.
+
 ## Claims
+253 Folded line keeps dimension lines apart (build-A) | claude/sprint-fold-lines | 2026-12-02T02:45Z
 
 ## Done
 - 252. Re-asked state line clear of its earlier answer (build-A): PR #316 (own answers in the line's way while asked again; whole line looks beside whenever room < 84; verify-reask-line 8/10 → 10/10).
