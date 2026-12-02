@@ -584,7 +584,7 @@ export function createComment(editor: Editor, value: { targetIds?: string[]; x?:
     if (value.view) {
       const all = [...boxes, ...around];
       const start = underStart({ x: Math.min(...all.map((b) => b.x)), maxX: right, maxY: Math.max(...all.map((b) => b.maxY)) }, HUMAN_CARD_W, value.view);
-      spot = commentSpot(rightSpot, freeSpot(editor, { ...start, w: HUMAN_CARD_W, h: 72 }, ignore), value.view);
+      spot = commentSpot(rightSpot, freeSpot(editor, { ...start, w: HUMAN_CARD_W, h: 72 }, ignore), value.view, { y: top, maxY: Math.max(...boxes.map((b) => b.maxY)) });
     }
     x = spot.x;
     y = spot.y;
