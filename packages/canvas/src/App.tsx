@@ -71,8 +71,9 @@ import {
   type CanvasBridge,
 } from "./operations";
 import { agentLink, agentListeners, connectAgentAccess } from "./agent-client";
-import { convergeForPerson, createComment, createFor } from "./agent-operations";
+import { convergeForPerson, createComment, createFor, HUMAN_CARD_W } from "./agent-operations";
 import { visibleBoard } from "./comment-spot";
+import { writeBlockers, writeSpot } from "./write-spot";
 import { prototypeEnabled, canvasReturnTo } from "./prototype-flags";
 import { toggleLeftOut, togglePinned } from "./leave-out";
 import { followConnectors } from "./connector-follow";
@@ -993,7 +994,9 @@ function Shell() {
         const at = pointer.current;
         const overCanvas = at && !document.elementFromPoint(at.x, at.y)?.closest("aside,header,nav,.bottom-left,.zoom-controls,.modal-backdrop");
         const point = at && overCanvas ? editor.screenToPage(at) : editor.getViewportPageBounds().center;
-        id = createComment(editor, { x: point.x - 12, y: point.y - 12 });
+        // Clear of what is near the pointer, as a double-click writes (item 236).
+        const spot = writeSpot(point, { w: HUMAN_CARD_W, h: 72 }, writeBlockers(editor, point), { x: 12, y: 12 });
+        id = createComment(editor, spot);
       }
       editor.setCurrentTool("select");
       editor.select(id as never);
@@ -1230,7 +1233,11 @@ function Shell() {
       const round = askOf(editor.getShape(id as TLShape["id"]))?.answeredAt;
       const replies = editor.getCurrentPageShapes().filter((s) => s.meta.replyTo === id);
       const latest = replies.filter((s) => round !== undefined && s.meta.answeredAt === round);
-      const answers = (latest.length ? latest : replies).flatMap((s) => editor.getShapePageBounds(s) ?? []);
+      const shown = (latest.length ? latest : replies).filter((s) => !editor.isShapeHidden(s));
+      // An answer held behind the person's guess is not on screen yet: the view stays on the guess
+      // they are writing, and Check me brings the answer in when it is revealed.
+      if (replies.length && !shown.length) continue;
+      const answers = shown.flatMap((s) => editor.getShapePageBounds(s) ?? []);
       const room = visiblePage();
       keepInView(landingBox(ask, answers, room.h, room.w));
     }
@@ -2079,9 +2086,11 @@ function App() {
       if (editor.getCurrentToolId() !== "select" || editor.getEditingShapeId()) return;
       const point = editor.inputs.getCurrentPagePoint();
       if (editor.getShapeAtPoint(point, { hitInside: true, margin: 4 })) return;
+      // Clear of what is near the tap, so a tap just under or left of a card writes beside it (item 234).
+      const spot = writeSpot(point, { w: 300, h: 72 }, writeBlockers(editor, point));
       const id = createShapeId();
       editor.markHistoryStoppingPoint("write a thought");
-      editor.createShape({ id, type: "card", x: point.x - 24, y: point.y - 28, props: { tone: "human" } });
+      editor.createShape({ id, type: "card", x: spot.x, y: spot.y, props: { tone: "human" } });
       editor.select(id);
       startEditingShapeWithRichText(editor, id, { selectAll: true });
     };
