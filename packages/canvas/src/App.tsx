@@ -716,15 +716,16 @@ function Shell() {
       // A card started by typing (item 245) is still opening: keep the keys typed meanwhile for it,
       // and hand them over in order once its text editor exists.
       // Its text can take keys before its editor is ready, so they are kept here until then.
-      if (opening && editor.getEditingShapeId() === opening.id) {
+      const open = opening.current;
+      if (open && editor.getEditingShapeId() === open.id) {
         const ready = editor.getRichTextEditor();
-        if (ready && typingOnBoard && !opening.pending) opening = null;
+        if (ready && typingOnBoard && !open.pending) opening.current = null;
         else {
-          const next = typedWhileOpening(opening.pending, event);
+          const next = typedWhileOpening(open.pending, event);
           if (next !== undefined) {
             event.preventDefault();
             event.stopImmediatePropagation();
-            opening.pending = next;
+            open.pending = next;
             flushOpening();
             return;
           }
@@ -767,7 +768,7 @@ function Shell() {
         event.preventDefault();
         event.stopImmediatePropagation();
         swallowEnterUp = true;
-        writeFromKeyboard();
+        keepKeysFor(writeFromKeyboard());
         return;
       }
       // N then typing: the first letter starts the card where N then Enter would, and is its
@@ -775,7 +776,7 @@ function Shell() {
       if (onBoard && startsCardByTyping(event, editor.getCurrentToolId())) {
         event.preventDefault();
         event.stopImmediatePropagation();
-        typeIntoNewCard(writeFromKeyboard(false), event.key);
+        keepKeysFor(writeFromKeyboard(false), event.key);
         return;
       }
       // Tab only from the board itself: a flag or button on it keeps the browser's own Tab.
@@ -856,33 +857,6 @@ function Shell() {
       else toggleMark(editor, picked, key === "p" ? "picked" : "rejected");
     }
     let swallowEnterUp = false, swallowTabUp = false;
-    /** A card started by typing whose text editor has not yet taken the keyboard, and what was typed for it. */
-    let opening: { id: TLShapeId; pending: string } | null = null;
-    /** Puts what was typed into the opening card and gives it the keyboard, once its editor exists. */
-    function flushOpening() {
-      const text = editor.getRichTextEditor();
-      if (!opening || !text) return;
-      const typed = opening.pending;
-      opening.pending = "";
-      if (typed) text.chain().focus("end").insertContent(typed).run();
-      else text.commands.focus("end");
-      if (text.view.hasFocus()) opening = null;
-    }
-    function typeIntoNewCard(id: TLShapeId, first: string) {
-      const mine = { id, pending: first };
-      opening = mine;
-      const started = Date.now();
-      const tick = () => {
-        if (opening !== mine) return;
-        if (editor.getEditingShapeId() !== id || Date.now() - started > 3000) {
-          opening = null;
-          return;
-        }
-        flushOpening();
-        requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }
     const enterUp = (event: KeyboardEvent) => {
       if (event.key === "Tab" && swallowTabUp) {
         swallowTabUp = false;
@@ -945,6 +919,42 @@ function Shell() {
   /** The part of the board the person can see, in page space, clear of the chrome. */
   function visiblePage() {
     return visibleBoard(editor);
+  }
+  /**
+   * A card or comment just opened for writing whose text editor has not yet taken the keyboard,
+   * and what was typed for it meanwhile (items 247 and 248). Its text can take keys before its
+   * editor is ready, and the editor then moves the caret, so keys typed at once were lost or
+   * landed out of order; they are kept here and go in, in order, once the editor exists.
+   */
+  const opening = useRef<{ id: TLShapeId; pending: string } | null>(null);
+  /** Puts what was typed into the opening card and gives it the keyboard, once its editor exists. */
+  function flushOpening() {
+    const open = opening.current;
+    const text = editor.getRichTextEditor();
+    if (!open || !text) return;
+    const typed = open.pending;
+    open.pending = "";
+    if (typed) text.chain().focus("end").insertContent(typed).run();
+    else text.commands.focus("end");
+    if (text.view.hasFocus()) opening.current = null;
+  }
+  /** Keeps the keys typed for `id` while it opens; `first` is a key already typed for it. */
+  function keepKeysFor(id: TLShapeId, first = "") {
+    const mine = { id, pending: first };
+    opening.current = mine;
+    const started = Date.now();
+    const tick = () => {
+      if (opening.current !== mine) return;
+      if (editor.getEditingShapeId() !== id || Date.now() - started > 3000) {
+        opening.current = null;
+        return;
+      }
+      // The editor's own opening selects all of an empty text and focuses it; once that is done
+      // with nothing kept, there is nothing more to do.
+      flushOpening();
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   }
   /** N then Enter: a pink card in view, clear of everything, under what was last selected. */
   function writeFromKeyboard(selectAll = true) {
@@ -1052,6 +1062,7 @@ function Shell() {
       const box = editor.getShapePageBounds(id as never);
       if (box) keepInView(box);
       startEditingShapeWithRichText(editor, id as never, { selectAll: true });
+      keepKeysFor(id as TLShapeId);
     } catch (err) {
       setNotice(err instanceof Error ? err.message : "Could not add a comment");
     }
