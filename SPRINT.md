@@ -927,7 +927,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 243. (Claimed by build-A.) **The recall line says its whole question, at 1440 and on a phone (we think with our eyes; recognising beats recalling; text never leaves its container).** (Filed by build-A, seen in headless tabs at 1440 x 900 and 390 x 664.) When a settled thought comes back (#149), the one quiet line at the board's edge is cut to one line with an ellipsis: at 1440 it reads `Recall “Charge per seat, with a floor of five seats” (checked yesterday): ca…`, and on a phone only `Recall “Charge per seat, with …`. So the person never sees what is asked ("can you still say why?") or when they last checked, which is the whole point of the line. `.recall-text` is `white-space: nowrap; text-overflow: ellipsis` inside a pill capped at 620 px. Done when the line's whole sentence shows (wrapping onto a second or third line where needed, its buttons beside it or under it on a phone), it stays inside the window and clear of the tool strip and zoom bar, from a CSS rule with a unit test failing first, and a browser check at 1440 and 390 failing before and passing after, with screenshots.
 
 ## Claims
-243 The recall line says its whole question (build-A) | claude/sprint-recall-readable | 2026-12-02T02:20Z
+243 The recall line says its whole question (build-A) | claude/sprint-recall-readable | 2026-12-02T01:26Z
 242 N then Enter continues under the last thought (build-B) | claude/sprint-key-card-under | 2026-12-01T15:01Z
 
 ## Done
