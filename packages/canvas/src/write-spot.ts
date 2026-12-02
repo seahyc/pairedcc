@@ -66,5 +66,37 @@ export function writeBlockers(editor: Editor, point: { x: number; y: number }): 
     const b = editor.isShapeHidden(s) ? undefined : editor.getShapePageBounds(s);
     return b ? [{ type: s.type, bounds: { x: b.x, y: b.y, w: b.w, h: b.h } }] : [];
   });
-  return createBlockers(shapes, "card", point);
+  // A folded line is in the way like a card (item 268).
+  return [...createBlockers(shapes, "card", point), ...foldLineBoxes(editor).values()];
+}
+
+/**
+ * What a card written on the board keeps clear of (item 268): each shape shown, and each folded
+ * line, which is drawn over the board in place of the thread it folded. What a fold hid is not
+ * in the way: the line stands for it.
+ */
+export function shownBoxes(shapes: readonly { box: Rect; hidden: boolean }[], foldLines: readonly Rect[]): Rect[] {
+  return [...shapes.filter((s) => !s.hidden).map((s) => s.box), ...foldLines];
+}
+
+/**
+ * What a card written with N then Enter goes under (item 268): the card last selected while it is
+ * shown; once a fold has hid it, the folded line standing for its thread; otherwise nothing.
+ */
+export function writeAnchor(last: { box: Rect; hidden: boolean; line?: Rect } | undefined): Rect | undefined {
+  if (!last) return undefined;
+  return last.hidden ? last.line : last.box;
+}
+
+/** Each folded line on the open page, in page units, by the ask it folds (as drawn by the ask layer). */
+export function foldLineBoxes(editor: Editor): Map<string, Rect> {
+  const lines = new Map<string, Rect>();
+  if (typeof document === "undefined") return lines;
+  for (const el of document.querySelectorAll<HTMLElement>("[data-fold-line]")) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    const a = editor.screenToPage({ x: r.left, y: r.top }), z = editor.screenToPage({ x: r.right, y: r.bottom });
+    lines.set(el.dataset.foldLine ?? "", { x: a.x, y: a.y, w: z.x - a.x, h: z.y - a.y });
+  }
+  return lines;
 }

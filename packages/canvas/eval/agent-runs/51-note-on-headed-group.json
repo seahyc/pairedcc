@@ -1,0 +1,20 @@
+{
+  "recordedAt": "2026-12-02T13:19:50.970Z",
+  "agent": "a fresh general-purpose subagent given only AGENT_API.md and eval/mcp-call.ts",
+  "results": [
+    {
+      "task": "51-note-on-headed-group",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 29
+    }
+  ],
+  "note": "A focused attempt on task 51 (item 269), kept apart from latest.json so the scorecard's full attempt is not replaced by a one-task run. The next full attempt counts it.",
+  "friction": [
+    "51: AGENT_API says how to put a note on a group only for a drawn loop (target the loop) or a frame; for a pile named by a heading card it does not say what to target. The agent guessed the heading card (the cluster's `name`), though the loop paragraph says not to point at one card.",
+    "51: nothing helps choose between the group and the one card the note is about (here the budget card); the agent followed the prompt's wording.",
+    "51: canvas_annotate placed the note right of the heading (under it was taken), about 90 px above the row's last card, where it may read as a note on that card rather than on the group.",
+    "51: AGENT_API.md is about 70 KB, so the agent grepped it rather than reading it, which makes a rule easy to miss."
+  ]
+}
