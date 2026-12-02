@@ -169,6 +169,7 @@ const CHECKS = [
   { name: 'agent-friction-3', file: 'verify-agent-friction-3.ts', args: () => [] },
   { name: 'ask-queue', file: 'verify-ask-queue.mjs', args: (d) => [d] },
   { name: 'recall', file: 'verify-recall.mjs', args: (d) => [d] },
+  { name: 'friction-247', file: 'verify-friction-247.mjs', args: (d) => [d] },
   { name: 'recall-readable', file: 'verify-recall-readable.mjs', args: (d) => [d] },
   { name: 'overview', file: 'verify-overview.mjs', args: (d) => [d] },
   { name: 'group-names', file: 'verify-group-names.ts', args: (d) => [d] },
