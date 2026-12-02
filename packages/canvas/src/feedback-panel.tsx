@@ -3,6 +3,7 @@ import { Box, useEditor, useValue, type Editor, type TLShapeId } from "tldraw";
 import { Check, CircleCheck, Download, MessageCircle, PenLine, RotateCcw, X, ClipboardCopy } from "lucide-react";
 import { agentActivity, agentLink, agentListeners, chatAgentActivity } from "./agent-client";
 import { RECENT_MS } from "./ask-rules";
+import { reframeCamera, toolStrip } from "./reframe";
 import { boardSync } from "./board-sync-browser";
 import { collectFeedback, collectLooseNotes, resolveMark, HUMAN } from "./scratchbook";
 import {
@@ -69,7 +70,13 @@ export function jumpToFeedback(editor: Editor, item: FeedbackItem) {
   editor.setCurrentTool("select");
   editor.select(item.id as TLShapeId);
   const box = Box.Common(ids.flatMap((id) => editor.getShapePageBounds(id) ?? []));
-  editor.zoomToBounds(box.expandBy(160), { animation: { duration: 220 }, targetZoom: 1 });
+  // Where it can be read (item 238): the mark and what it is about whole when they read at 0.7 or
+  // more, else the mark (with what it is about while that still reads), clear of the tool strip.
+  const parts = ids.flatMap((id) => {
+    const b = editor.getShapePageBounds(id);
+    return b ? [{ x: b.x, y: b.y, w: b.w, h: b.h, at: id === item.id ? 1 : undefined }] : [];
+  });
+  editor.setCamera(reframeCamera(box, parts, editor.getViewportScreenBounds(), toolStrip(editor)), { animation: { duration: 220 } });
 }
 
 const kindIcon = { comment: MessageCircle, pick: CircleCheck, reject: X, ink: PenLine } as const;

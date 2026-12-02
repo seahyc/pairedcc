@@ -3,6 +3,7 @@ import { loopField } from "./loops";
 import { useEditor, useValue, type Editor, type TLShape, type TLShapeId } from "tldraw";
 import { boardGroups, countsLabel, liftedFrame, mapLayout, untouchedHint, type OverviewItem } from "./board-overview";
 import { useDialogFocus } from "./focus-keys";
+import { readableCamera, toolStrip } from "./reframe";
 import { richTextPlain } from "./operations";
 import { isSettled } from "./settled";
 import { hiddenFromAgents } from "./fold";
@@ -79,9 +80,9 @@ export function BoardOverview({ onClose }: { onClose: () => void }) {
     const g = groups.find((x) => x.id === id);
     onClose();
     if (!g) return;
-    // Never zoom in past 100%: the group is shown whole, at most at its own size.
-    const pad = 60;
-    editor.zoomToBounds({ x: g.bounds.x - pad, y: g.bounds.y - pad, w: g.bounds.w + pad * 2, h: g.bounds.h + pad * 2 }, { targetZoom: 1, animation: { duration: 220 } });
+    // Where it can be read (item 238): the group whole when it reads at 0.7 or more (never past
+    // 100%), else its top-left at 0.7, clear of the tool strip.
+    editor.setCamera(readableCamera(g.bounds, editor.getViewportScreenBounds(), toolStrip(editor)), { animation: { duration: 220 } });
   };
   return (
     <div className="modal-backdrop" onClick={onClose}>
