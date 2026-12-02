@@ -14,3 +14,25 @@ export function pasteSpot(pasted: Rect, view: Rect, others: readonly Rect[]): { 
   const spot = createSpot({ w: pasted.w, h: pasted.h }, { view }, [...others]);
   return { x: spot.x, y: spot.y };
 }
+
+/**
+ * How far to move what one paste made (item 255): a pasted image, or several pasted files, as one
+ * block by `pasteSpot`'s rule, so files pasted together keep how they sit beside each other.
+ */
+export function pasteShift(pasted: readonly Rect[], view: Rect, others: readonly Rect[]): { dx: number; dy: number } {
+  if (!pasted.length) return { dx: 0, dy: 0 };
+  const x = Math.min(...pasted.map((r) => r.x)), y = Math.min(...pasted.map((r) => r.y));
+  const block = { x, y, w: Math.max(...pasted.map((r) => r.x + r.w)) - x, h: Math.max(...pasted.map((r) => r.y + r.h)) - y };
+  const spot = pasteSpot(block, view, others);
+  return { dx: spot.x - block.x, dy: spot.y - block.y };
+}
+
+/**
+ * The scale a paste lands at so it fits the visible board with `margin` on every side (item 255):
+ * 1 when it fits, never larger. On a phone the visible board is about 450 page units wide at the
+ * readable zoom, narrower than an image as it first lands (600), so it could never be seen whole.
+ */
+export function pasteFit(block: Rect, view: Rect, margin: number): number {
+  if (!(block.w > 0) || !(block.h > 0)) return 1;
+  return Math.min(1, (view.w - 2 * margin) / block.w, (view.h - 2 * margin) / block.h);
+}

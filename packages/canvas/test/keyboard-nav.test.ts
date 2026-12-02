@@ -180,3 +180,29 @@ describe("keyboardAnchor (item 242)", () => {
     expect(Math.abs(spot.x - near.x)).toBeLessThanOrEqual(40);
   });
 });
+
+// Item 260: at 1440 x 900, a thought written with a double-click low on the first board, then N:
+// the question went left of the thought, level with it, because the room kept under the card had
+// to fit in view too. The card must be in view; the room under it must only be clear.
+describe("keyboard card spot under a thought near the view's bottom (item 260)", () => {
+  const view: Box = { x: 80, y: 60, w: 1336, h: 706 };
+  const firstBoard: Box[] = [
+    { x: 490, y: 258, w: 460, h: 40 },
+    { x: 490, y: 301, w: 460, h: 21 },
+    { x: 490, y: 353, w: 400, h: 128 },
+  ];
+  const thought: Box = { x: 768, y: 558, w: 300, h: 106 };
+  it("goes under the thought, the card wholly in view", () => {
+    const spot = keyboardCardSpot(view, [...firstBoard, thought], { w: 300, h: 72 }, thought, KEY_CARD_BELOW);
+    expect(spot.x).toBe(thought.x);
+    expect(spot.y).toBeGreaterThanOrEqual(thought.y + thought.h);
+    expect(spot.y + 72).toBeLessThanOrEqual(view.y + view.h);
+  });
+  it("still keeps the room under it clear of anything there", () => {
+    const below: Box = { x: 700, y: 800, w: 400, h: 60 };
+    const spot = keyboardCardSpot(view, [...firstBoard, thought, below], { w: 300, h: 72 }, thought, KEY_CARD_BELOW);
+    const reserved = { x: spot.x, y: spot.y, w: 300, h: 72 + KEY_CARD_BELOW };
+    expect(overlaps(reserved, below)).toBe(false);
+    expect(overlaps(reserved, thought)).toBe(false);
+  });
+});
