@@ -970,9 +970,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 265. (Claimed by build-A.) **On a phone, a re-asked question's whole state line never meets its earlier answer.** (Filed by the review lane from #316's "Not in this PR".) #316 sends a line that is never cut short ("No agent is listening…", a failure with Retry) beside the question when its earlier answer sits close under it; on a phone there is no room beside, so #228's fallback keeps it under and it can still run over the earlier answer's words. Done when, at 390 x 664, verify-reask-line's reworded and failed cases show the whole line with no overlap (for example by keeping the line above the earlier answer or narrowing it to the room there is), a unit test on the pure rule failing first, and verify-reask-line still passing at 1440 and 1024.
 
-266. **Working spec and AGENT_API after #311 to #322 (item 8).** #313 synced the spec to #310. Done when every visible PR from #311 to #322 is listed under its principle in `docs/canvas/working-spec.md`'s implemented sections, each checked against int's code, AGENT_API's Start here stays under 3,000 bytes, and the docs tests pass.
+266. (Claimed by build-B.) **Working spec and AGENT_API after #311 to #322 (item 8).** #313 synced the spec to #310. Done when every visible PR from #311 to #322 is listed under its principle in `docs/canvas/working-spec.md`'s implemented sections, each checked against int's code, AGENT_API's Start here stays under 3,000 bytes, and the docs tests pass.
 
 ## Claims
+266 Spec and AGENT_API after #311 to #322 (build-B) | claude/sprint-spec-sync-266 | 2026-12-02T03:14Z
 265 Phone re-ask line clear of its earlier answer (build-A) | claude/sprint-reask-phone | 2026-12-02T03:11Z
 264 Double-click never wipes a card's words (build-A) | claude/sprint-dblclick-caret | 2026-12-02T03:06Z
 263 Agent ✦ clear of the words (build-A) | claude/sprint-spark-clear | 2026-12-02T03:05Z
