@@ -1,10 +1,11 @@
-// Browser check (item 234): a double-click or double-tap near a card writes the new card beside
+// Browser check (items 234 and 236): a double-click, double-tap or C near a card writes the new card beside
 // it, not on top of it.
 //
 // Starts its own dev server of this checkout with an empty board store. On the first board, at
 // 1440 x 900 and on a 390 x 844 phone, the person double-clicks (double-taps) just under the hint
 // card, and at 1440 also a little left of it: the new card being written must cover nothing and
 // stay near the tap. A double-click in open space puts the card exactly where it always went.
+// C with nothing selected pins a comment at the pointer by the same rule (item 236).
 //
 //   cd <a directory where playwright is installed> && node <repo>/packages/canvas/tools/verify-write-beside.mjs <screenshot dir>
 //
@@ -122,6 +123,37 @@ try {
   await D.p.waitForTimeout(500);
   e = await written(D.p);
   check('1440: a double-click in open space writes the card exactly where it always went', e.id && Math.abs(e.page.x - (tapPage.x - 24)) < 0.5 && Math.abs(e.page.y - (tapPage.y - 28)) < 0.5, e.id ? `${show(e)}, ${offBy(e, tapPage)} px from the tap's spot` : 'no card');
+  await done(D.p);
+  // 4. C with nothing selected pins a comment at the pointer (item 236): under, left of, open space.
+  const pin = async (tap) => {
+    await D.p.evaluate(() => window.__pairedEditor.selectNone());
+    await D.p.mouse.move(tap.x, tap.y);
+    await D.p.keyboard.press('c');
+    await D.p.waitForTimeout(500);
+    return written(D.p);
+  };
+  const offByC = (e, tapPage) => Math.round(Math.hypot(e.page.x - (tapPage.x - 12), e.page.y - (tapPage.y - 12)) * e.z);
+  h = await hint(D.p);
+  tap = { x: Math.round(h.x + 85), y: Math.round(h.maxY + 6) };
+  tapPage = await toPage(D.p, tap.x, tap.y);
+  e = await pin(tap);
+  check('1440: C just under a card pins a comment that covers nothing', e.id && e.over.length === 0, show(e));
+  check('1440: ... near the pointer', e.id && offByC(e, tapPage) <= 60, e.id ? `moved ${offByC(e, tapPage)} px from the pointer's spot` : '');
+  await D.p.screenshot({ path: `${out}/1440-c-under.png` });
+  await done(D.p);
+  h = await hint(D.p);
+  tap = { x: Math.round(h.x - 120), y: Math.round(h.y + 40) };
+  tapPage = await toPage(D.p, tap.x, tap.y);
+  e = await pin(tap);
+  check('1440: C a little left of a card pins a comment that covers nothing', e.id && e.over.length === 0, show(e));
+  check('1440: ... near the pointer', e.id && offByC(e, tapPage) <= 200, e.id ? `moved ${offByC(e, tapPage)} px from the pointer's spot` : '');
+  await D.p.screenshot({ path: `${out}/1440-c-left.png` });
+  await done(D.p);
+  h = await hint(D.p);
+  tap = { x: Math.round(h.x + 40), y: Math.round(h.maxY + 260) };
+  tapPage = await toPage(D.p, tap.x, tap.y);
+  e = await pin(tap);
+  check('1440: C in open space pins the comment exactly where it always went', e.id && Math.abs(e.page.x - (tapPage.x - 12)) < 0.5 && Math.abs(e.page.y - (tapPage.y - 12)) < 0.5, e.id ? `${show(e)}, ${offByC(e, tapPage)} px from the pointer's spot` : 'no comment');
   await done(D.p);
   check('1440: no page errors', D.errs.length === 0, D.errs.join(' | '));
   await D.ctx.close();

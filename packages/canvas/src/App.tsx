@@ -71,10 +71,9 @@ import {
   type CanvasBridge,
 } from "./operations";
 import { agentLink, agentListeners, connectAgentAccess } from "./agent-client";
-import { convergeForPerson, createComment, createFor } from "./agent-operations";
+import { convergeForPerson, createComment, createFor, HUMAN_CARD_W } from "./agent-operations";
 import { visibleBoard } from "./comment-spot";
-import { writeSpot } from "./write-spot";
-import { createBlockers } from "./create-spot";
+import { writeBlockers, writeSpot } from "./write-spot";
 import { prototypeEnabled, canvasReturnTo } from "./prototype-flags";
 import { toggleLeftOut, togglePinned } from "./leave-out";
 import { followConnectors } from "./connector-follow";
@@ -995,7 +994,9 @@ function Shell() {
         const at = pointer.current;
         const overCanvas = at && !document.elementFromPoint(at.x, at.y)?.closest("aside,header,nav,.bottom-left,.zoom-controls,.modal-backdrop");
         const point = at && overCanvas ? editor.screenToPage(at) : editor.getViewportPageBounds().center;
-        id = createComment(editor, { x: point.x - 12, y: point.y - 12 });
+        // Clear of what is near the pointer, as a double-click writes (item 236).
+        const spot = writeSpot(point, { w: HUMAN_CARD_W, h: 72 }, writeBlockers(editor, point), { x: 12, y: 12 });
+        id = createComment(editor, spot);
       }
       editor.setCurrentTool("select");
       editor.select(id as never);
@@ -2082,12 +2083,7 @@ function App() {
       const point = editor.inputs.getCurrentPagePoint();
       if (editor.getShapeAtPoint(point, { hitInside: true, margin: 4 })) return;
       // Clear of what is near the tap, so a tap just under or left of a card writes beside it (item 234).
-      const shapes = editor.getCurrentPageShapes().flatMap((s) => {
-        // What is out of view (a folded thread) is not in the way.
-        const b = editor.isShapeHidden(s) ? undefined : editor.getShapePageBounds(s);
-        return b ? [{ type: s.type, bounds: { x: b.x, y: b.y, w: b.w, h: b.h } }] : [];
-      });
-      const spot = writeSpot(point, { w: 300, h: 72 }, createBlockers(shapes, "card", point));
+      const spot = writeSpot(point, { w: 300, h: 72 }, writeBlockers(editor, point));
       const id = createShapeId();
       editor.markHistoryStoppingPoint("write a thought");
       editor.createShape({ id, type: "card", x: spot.x, y: spot.y, props: { tone: "human" } });

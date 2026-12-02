@@ -1,9 +1,13 @@
 /**
- * Where a double-click (or double-tap) on the empty board writes a new card (item 234): at the
+ * Where a double-click (or double-tap) on the empty board writes a new card (item 234), and where
+ * C pins a comment on empty board (item 236): at the
  * tap, less a small offset so the pointer lands inside the card's first line, as always, unless
  * that covers something. Then the nearest spot that covers nothing, keeping a little air, so a tap
  * just under a card or a little left of one writes beside it rather than over its words.
  */
+import type { Editor } from "tldraw";
+import { createBlockers } from "./create-spot";
+
 export type Rect = { x: number; y: number; w: number; h: number };
 
 /** The tap point's place inside a new card: 24 px in from its left, 28 px down from its top. */
@@ -16,8 +20,9 @@ const REACH = 600;
 
 const hits = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
-export function writeSpot(point: { x: number; y: number }, size: { w: number; h: number }, others: readonly Rect[]): { x: number; y: number } {
-  const start = { x: point.x - WRITE_OFFSET.x, y: point.y - WRITE_OFFSET.y };
+/** `offset`: where the point sits inside the new card (a comment pinned with C uses 12, 12). */
+export function writeSpot(point: { x: number; y: number }, size: { w: number; h: number }, others: readonly Rect[], offset = WRITE_OFFSET): { x: number; y: number } {
+  const start = { x: point.x - offset.x, y: point.y - offset.y };
   const roomy = (x: number, y: number) => ({ x: x - WRITE_AIR, y: y - WRITE_AIR, w: size.w + 2 * WRITE_AIR, h: size.h + 2 * WRITE_AIR });
   // Only what lies within reach can be in the way.
   const area = { x: start.x - REACH - WRITE_AIR, y: start.y - REACH - WRITE_AIR, w: size.w + 2 * (REACH + WRITE_AIR), h: size.h + 2 * (REACH + WRITE_AIR) };
@@ -49,4 +54,17 @@ export function writeSpot(point: { x: number; y: number }, size: { w: number; h:
   // Nothing within reach from the edges: step straight down until clear.
   for (let y = start.y; y <= start.y + REACH; y += STEP) if (free(start.x, y)) return { x: start.x, y };
   return start;
+}
+
+/**
+ * What is in the way of a card written at `point` on the open page: everything shown there, by
+ * `createBlockers`'s rule (arrows never; a frame the point is inside, only at its edges). What a
+ * fold has put out of view is not in the way.
+ */
+export function writeBlockers(editor: Editor, point: { x: number; y: number }): Rect[] {
+  const shapes = editor.getCurrentPageShapes().flatMap((s) => {
+    const b = editor.isShapeHidden(s) ? undefined : editor.getShapePageBounds(s);
+    return b ? [{ type: s.type, bounds: { x: b.x, y: b.y, w: b.w, h: b.h } }] : [];
+  });
+  return createBlockers(shapes, "card", point);
 }
