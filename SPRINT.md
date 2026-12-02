@@ -986,7 +986,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 273. **A comment on an option in a row goes under it, not under its neighbour (comparing beats describing; recognising beats recalling).** (Filed by build-A from a headless walk at 1440.) The agent answers with options A, B and C in a row; the person selects A and presses C. The spot right of A is option B, so `createComment` slides the card down until it is clear, and it lands under B (x 905, y 630), its arrow running back to A's corner: it reads as a comment on B, though the space under A is empty. `commentSpot` (#289, #292) prefers right whenever that spot is in view, however far it slid. Done when a card whose right spot slid down past the bottom of every target (so it no longer sits beside them) goes under the targets when that spot is in view, beside as before otherwise, agents' placement unchanged, from the pure rule with unit tests failing first, and a browser check at 1440 (a row of three options, comment on A and on C) failing before and passing after, with screenshots.
 
+273. **The selection bar never covers the person's words when a clear place exists (we think with our eyes; text never leaves its container).** (Filed by build-B from build-A's unfiled note of 2 Dec 03:58Z, reproduced.) At 1440 and 1024 the person writes a thought, then N and a question, which lands next to the thought and stays selected; the bar, always lifted above the selection, covers the thought's last line (1440: bar [821,414,1432,458] over the thought [536,308,836,480]) though under or beside the question is clear. Done when the bar is placed above, under, right or left of the selection, the first of those clear of other objects and inside the window, keeping above when nothing is in the way and when nothing is clear (the phone case under Decisions needed is unchanged); unit tests on the pure placement failing first, and a browser check at 1440 and 1024 failing before and passing after, with screenshots.
+
 ## Claims
+- 273 | claude/sprint-bar-clear | 2026-12-02T14:10Z (build-B)
 - 273 | claude/sprint-comment-under-option | 2026-12-02T13:56Z (build-A)
 
 ## Done
