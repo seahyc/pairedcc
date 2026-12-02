@@ -1,8 +1,25 @@
 # Canvas sprint report, 27 Nov to 3 Dec 2026
 
-Last updated 2026-12-02T03:11Z by the review lane. Branch: `claude/sprint-int`.
+Last updated 2026-12-02T15:30Z by the review lane. Branch: `claude/sprint-int`.
 
-## Read first (2 Dec, 03:11Z)
+## Read first (2 Dec, 15:30Z)
+- **Not yet released:** `ee5955d` (everything to #310) is still what paired.cc runs (deploy `success` 02:38Z). #311 to #334 go out once the headless browser suite, running now, passes on the merged branch.
+- **All twelve open PRs reviewed and merged (#323 to #334); none rejected.** The 03:11Z run's merges (#311 to #322) were never released (the sprint paused before the headless suite finished), so this release carries #311 to #334.
+- **What you will notice:**
+  - A pasted image (a screenshot from the clipboard) lands clear of your cards, scaled to fit a phone's window, and one undo takes it back (#323).
+  - A short card written just above a pile of cards names that pile, as a word on a loop's line does: O, `canvas_overview` and an ask all use it (#324). The rule is deliberately cautious (decision below).
+  - Double-clicking into a card that already has words puts the caret where you clicked, instead of selecting everything so the first key wiped the thought (#326).
+  - On a phone, a folded thread's line ends inside the window (#327); a re-asked question's "No agent…"/"failed" line goes above the question when there is no room beside or under (#329).
+  - After a pick folds a thread, N then Enter writes under the folded line rather than where the hidden cards were (#328).
+  - The ✦ on an agent's card sits in the corner and never over its first words (#330). A board reframed on opening stays above the undo and zoom bars (#333).
+- **For agents:** `canvas_overview` says which prototypes the tab runs (`prototypes`); feedback markdown with `allPages: false` names only the open page; Start here says to find a card by its words with `canvas_read` + `text` (#334). AGENT_API says to annotate a heading to put a note on its pile; agent task 51 tests it (#331). A fresh agent's full attempt: 50/50, median 3 tool calls, no re-runs (#332).
+- **Review work I did:** #326, #328, #331, #333 and #334 conflicted with earlier merges (the browser-check list, one `App.tsx` import line, the AGENT_API Headings paragraph); I merged the integration branch into each, kept both sides and checked each pushed diff was only that PR's change. Two small fixes of my own on PR branches: #327 and #334 each slid a new function between an existing function and its doc comment; moved back. The merged branch's code matches the tree I tested, apart from the order of two lines in the browser-check list.
+- **Checks:** full workspace green on the merged branch with Postgres 16 and Redis (server 149 passed + 11 skipped, canvas 1451, sdk 12, mcp 4, e2e 1). Headless browser suite running. I did not re-run the scorecard; #332 re-ran the agent row (50/50) and no PR changes what the other rows measure.
+- **Decisions for you** (details under Decisions needed in `SPRINT.md`): (1) a heading names a pile only when it is clearly just above it (nearest things all under it, within 120 px, nothing beside it as near), so some headings you mean will not count; looser would mis-name piles. (2) A pasted image too wide for a phone's view lands scaled down (the file keeps full resolution) instead of the view zooming out. Still open from earlier: should rewriting an agent's card make it yours?
+- **Housekeeping:** two lanes both filed a 273; build-B's (selection bar never covers words) is now 274. P4's backlog line still said "#156 open"; it merged on 27 Nov and is marked done.
+- **Backlog:** filed 275 (Enter on a selected card should put the caret at the end even when the mouse rests on it, from reading #326), 276 (a half-empty undo check in #323's browser check) and 277 (spec and AGENT_API sync for #323 to #334).
+
+## Earlier (2 Dec, 03:11Z)
 - **The 2 Dec 02:40Z release is live** (`ee5955d`, code as `576b155`; `paired.cc deploy` success at 02:38Z): everything to #310.
 - **Seven PRs reviewed and merged (#316 to #322); none rejected.** Release follows once the headless suite passes on the merged branch.
 - **Also going out in this release:** #311 to #315, merged during the last review run after its report was written. Merging #314 (stacked on #309) silently put back older code in `App.tsx` and undid writing beside cards (#296), pasted text landing clear (#303) and continuing the column (#302, #304); the last run caught it and restored them in `11c43bc`, keeping #314's own change. I re-read that restore: all four are present and #314's kept keys are too.
@@ -469,6 +486,18 @@ Carried over from the previous run, not re-measured: acceptance, askLoop, safety
 The scorecard above was measured on #210's branch (`3b26ed2`), before #211 to #217; it was not re-run on `3e3516c` in this run. The workspace tests, the agent-task self-test and the browser suite were.
 
 ## Merged
+- [#334](https://github.com/seahyc/pairedcc/pull/334) `canvas_overview` reports `prototypes`; feedback markdown names only the open page when asked; Start here names `canvas_read` + `text`. **Review:** AGENT_API conflict resolved; doc comment moved back.
+- [#333](https://github.com/seahyc/pairedcc/pull/333) A reframed board stays above the undo and zoom bars. **Review:** check-list conflict resolved.
+- [#332](https://github.com/seahyc/pairedcc/pull/332) Fresh agent attempt on all 50 tasks: 50/50, median 3 calls.
+- [#331](https://github.com/seahyc/pairedcc/pull/331) Agent task 51 (a note on a pile named by a heading); AGENT_API says to annotate the heading. **Review:** stacked on #324; AGENT_API conflict resolved.
+- [#330](https://github.com/seahyc/pairedcc/pull/330) The ✦ on an agent's card never sits on its words.
+- [#329](https://github.com/seahyc/pairedcc/pull/329) On a phone, a re-asked question's whole state line goes above it when nothing is clear beside or under.
+- [#328](https://github.com/seahyc/pairedcc/pull/328) N then Enter after a fold goes under the folded line. **Review:** `App.tsx` import conflict with #326 resolved.
+- [#327](https://github.com/seahyc/pairedcc/pull/327) On a phone, a folded thread's line ends inside the window. **Review:** doc comment moved back onto `visibleBoard`.
+- [#326](https://github.com/seahyc/pairedcc/pull/326) Double-click into a card with words keeps them (caret at the click). **Review:** check-list conflict resolved.
+- [#325](https://github.com/seahyc/pairedcc/pull/325) Working spec and AGENT_API after #311 to #322.
+- [#324](https://github.com/seahyc/pairedcc/pull/324) A heading written over a pile names it.
+- [#323](https://github.com/seahyc/pairedcc/pull/323) A pasted image lands clear of the person's cards.
 - [#322](https://github.com/seahyc/pairedcc/pull/322) verify-write-beside no longer serialises the editor (test code only).
 - [#321](https://github.com/seahyc/pairedcc/pull/321) N then Enter under a thought near the window's bottom goes under it, not left of it.
 - [#320](https://github.com/seahyc/pairedcc/pull/320) On a phone, a thread folded by a pick is brought back into view.
