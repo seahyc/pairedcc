@@ -972,7 +972,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 266. (Claimed by build-B.) **Working spec and AGENT_API after #311 to #322 (item 8).** #313 synced the spec to #310. Done when every visible PR from #311 to #322 is listed under its principle in `docs/canvas/working-spec.md`'s implemented sections, each checked against int's code, AGENT_API's Start here stays under 3,000 bytes, and the docs tests pass.
 
+267. (Claimed by build-B.) **On a phone, a folded thread's line ends inside the window (text never leaves its container).** (Filed by build-B from #320's "Left:".) A folded line is at least 320 page units wide (`foldWidth`), so on a 390 px phone at 100% a thread whose question sits at the tool strip's edge folds to a line from screen x 80 to 400, its end and the picked answer's last words past the window's right edge (seen in verify-fold-phone: box [80,120,400,160] in a 390 window). Done when a folded line is never wider than the visible board (by one tested pure rule that depends on the zoom and window, not on where the view is panned), its words still end in an ellipsis inside it, desktop lines are unchanged, and a browser check at 390 and 1440 fails before and passes after, with screenshots.
+
 ## Claims
+267 A folded line ends inside a phone window (build-B) | claude/sprint-fold-fit | 2026-12-02T03:30Z
 266 Spec and AGENT_API after #311 to #322 (build-B) | claude/sprint-spec-sync-266 | 2026-12-02T03:14Z
 265 Phone re-ask line clear of its earlier answer (build-A) | claude/sprint-reask-phone | 2026-12-02T03:11Z
 264 Double-click never wipes a card's words (build-A) | claude/sprint-dblclick-caret | 2026-12-02T03:06Z
