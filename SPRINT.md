@@ -957,6 +957,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 258. (Renumbered from 253, then 254: other runs filed both first. Claimed by build-A.) **A folded thread's line keeps an option's dimension lines apart from its headline (recognising beats recalling; comparing beats describing).** (Filed by build-A from a headless walk.) Picking option B of an answer on dimensions folds the thread to one line reading "✓ B · Berlin: central, cold in March Cost: Medi…": the card's lines are joined by spaces, so the dimension runs into the headline and reads as one sentence. `canvas_overview` and `read` give the same run-together text as the ask's `pick.text`. Done when the folded line and `pick.text` join an answer's lines with " · ", with unit tests failing first and a browser check.
 
 ## Claims
+256 A heading written over a group names it (build-B) | claude/sprint-heading-names | 2026-12-02T02:50Z
 258 Folded line keeps dimension lines apart (build-A) | claude/sprint-fold-lines | 2026-12-02T02:45Z
 
 ## Done
