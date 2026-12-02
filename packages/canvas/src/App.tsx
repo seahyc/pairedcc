@@ -73,6 +73,8 @@ import {
 import { agentLink, agentListeners, connectAgentAccess } from "./agent-client";
 import { convergeForPerson, createComment, createFor } from "./agent-operations";
 import { visibleBoard } from "./comment-spot";
+import { writeSpot } from "./write-spot";
+import { createBlockers } from "./create-spot";
 import { prototypeEnabled, canvasReturnTo } from "./prototype-flags";
 import { toggleLeftOut, togglePinned } from "./leave-out";
 import { followConnectors } from "./connector-follow";
@@ -527,9 +529,7 @@ function LayerList({ pageId, collapsed, setCollapsed }: { pageId: string; collap
                   else editor.select(s.id);
                   editor.focus();
                 }}
-                onDoubleClick={() =>
-                  editor.zoomToSelection({ animation: { duration: 180 } })
-                }
+                onDoubleClick={() => fitInView(editor, "selection")}
                 aria-label={`Select ${layerName(s)}`}
                 disabled={editor.isShapeHidden(s)}
               >
@@ -882,14 +882,14 @@ function Shell() {
     startEditingShapeWithRichText(editor, fresh.id, { selectAll: true });
   }, [editor, currentTool]);
   /** Pan just enough that a page-space box clears the chrome and the window edges. */
-  function keepInView(box: { x: number; y: number; maxX: number; maxY: number }) {
+  function keepInView(box: { x: number; y: number; maxX: number; maxY: number }, opts: { animate?: boolean } = {}) {
     const from = editor.pageToScreen({ x: box.x, y: box.y }), to = editor.pageToScreen({ x: box.maxX, y: box.maxY });
     const left = document.querySelector(".editor-chrome.left-closed") ? 80 : 310;
     const right = window.innerWidth - (document.querySelector(".editor-chrome.right-closed") ? 24 : 260), top = 104, bottom = window.innerHeight - 90;
     const dx = to.x > right ? Math.max(right - to.x, left - from.x) : from.x < left ? left - from.x : 0;
     const dy = to.y > bottom ? Math.max(bottom - to.y, top - from.y) : from.y < top ? top - from.y : 0;
     const camera = editor.getCamera();
-    if (dx || dy) editor.setCamera({ x: camera.x + dx / camera.z, y: camera.y + dy / camera.z, z: camera.z }, { animation: { duration: 160 } });
+    if (dx || dy) editor.setCamera({ x: camera.x + dx / camera.z, y: camera.y + dy / camera.z, z: camera.z }, opts.animate === false ? {} : { animation: { duration: 160 } });
   }
   /** The part of the board the person can see, in page space, clear of the chrome. */
   function visiblePage() {
@@ -913,9 +913,12 @@ function Shell() {
     editor.createShape({ id, type: "card", x: spot.x, y: spot.y, props: { tone: "human", ...(spot.w ? { w: spot.w } : {}) } });
     editor.setCurrentTool("select");
     editor.select(id);
-    // With no clear room in view, the spot is just outside it: bring it in (item 212).
+    // With no clear room in view, the spot is just outside it: bring it in (item 212), at once, so
+    // the card is already in view when writing starts. Animated, the pan was still under way when
+    // the write-in-view effect (item 202) measured the card, and that effect's own pan, which
+    // leaves the tool strip out, replaced it: on a phone the card ended under the strip (item 239).
     const made = editor.getShapePageBounds(id);
-    if (made) keepInView(made);
+    if (made) keepInView(made, { animate: false });
     startEditingShapeWithRichText(editor, id, { selectAll: true });
   }
   /**
@@ -2078,9 +2081,16 @@ function App() {
       if (editor.getCurrentToolId() !== "select" || editor.getEditingShapeId()) return;
       const point = editor.inputs.getCurrentPagePoint();
       if (editor.getShapeAtPoint(point, { hitInside: true, margin: 4 })) return;
+      // Clear of what is near the tap, so a tap just under or left of a card writes beside it (item 234).
+      const shapes = editor.getCurrentPageShapes().flatMap((s) => {
+        // What is out of view (a folded thread) is not in the way.
+        const b = editor.isShapeHidden(s) ? undefined : editor.getShapePageBounds(s);
+        return b ? [{ type: s.type, bounds: { x: b.x, y: b.y, w: b.w, h: b.h } }] : [];
+      });
+      const spot = writeSpot(point, { w: 300, h: 72 }, createBlockers(shapes, "card", point));
       const id = createShapeId();
       editor.markHistoryStoppingPoint("write a thought");
-      editor.createShape({ id, type: "card", x: point.x - 24, y: point.y - 28, props: { tone: "human" } });
+      editor.createShape({ id, type: "card", x: spot.x, y: spot.y, props: { tone: "human" } });
       editor.select(id);
       startEditingShapeWithRichText(editor, id, { selectAll: true });
     };

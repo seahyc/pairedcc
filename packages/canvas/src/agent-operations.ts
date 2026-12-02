@@ -54,6 +54,7 @@ import { agentStyle, collectMarks, collectFeedback, collectLooseNotes, authorOf,
 import { answerAsk, levelOptionLines, listAsks, setAskStatus } from "./asks";
 import { feedbackCounts, feedbackMarkdown, filterFeedback, replyRefusal } from "./feedback";
 import { importForAgent } from "./import-board";
+import { fitInView } from "./reframe";
 
 const cardInput = z.object({
   x: z.number().finite(),
@@ -1005,8 +1006,10 @@ export async function executeCommand(
       const input = focusInput.parse(command.input ?? {});
       if (input.ids) {
         createBridge(editor).select(input.ids);
-        editor.zoomToSelection({ animation: { duration: 200 } });
-      } else editor.zoomToFit({ animation: { duration: 200 } });
+        // By the canvas's own rule, as Shift 2 and Shift 1 are (items 227 and 233): whole, clear of
+        // the tool strip, never past 100% (tldraw's fits took one short card to 437%).
+        fitInView(editor, "selection");
+      } else fitInView(editor, "page");
       return { focused: input.ids ?? "all" };
     }
     case "page": {

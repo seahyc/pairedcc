@@ -434,6 +434,12 @@ Carried over from the previous run, not re-measured: acceptance, askLoop, safety
 The scorecard above was measured on #210's branch (`3b26ed2`), before #211 to #217; it was not re-run on `3e3516c` in this run. The workspace tests, the agent-task self-test and the browser suite were.
 
 ## Merged
+- [#295](https://github.com/seahyc/pairedcc/pull/295) An agent's canvas_focus and a layer double-click frame by the canvas's own rule, never past 100% (stacked on #291; rebuilt as its own increment; manifest regenerates identically).
+- [#294](https://github.com/seahyc/pairedcc/pull/294) An answer too wide to show beside its question on a phone brings the answer into view.
+- [#293](https://github.com/seahyc/pairedcc/pull/293) Menu → Open board file opens where it can be read, measured on this window.
+- [#292](https://github.com/seahyc/pairedcc/pull/292) On a phone a comment goes under what it is about, not off screen (smaller pan when neither spot fits).
+- [#291](https://github.com/seahyc/pairedcc/pull/291) Fit everything and Fit selection never zoom past 100%.
+- [#290](https://github.com/seahyc/pairedcc/pull/290) A card that grows while the person writes in it pushes the card below down, in the same undo step. **Fixed in review:** the push was never reset between edits, so writing in the same card again after an undo pulled the card below up onto it; reset on each new edit, with a browser check for that case (21/23 before the fix, 23/23 after).
 - [#273](https://github.com/seahyc/pairedcc/pull/273) N then Enter in a narrow window writes the card on nothing, narrowed to fit.
 - [#276](https://github.com/seahyc/pairedcc/pull/276) Check me's Commit and Skip answer a tap (stacked on #274; conflict resolved on the branch).
 - [#277](https://github.com/seahyc/pairedcc/pull/277) The whole board (O) counts and names only what was written, not the first board's hints.
