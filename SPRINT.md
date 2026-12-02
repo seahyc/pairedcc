@@ -984,7 +984,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 272. **Friction from the 50-task attempt (#332).** (Filed by build-B.) (a) `canvas_feedback` with `format: "markdown"` and `allPages: false` names every page in its heading; it should name the open page only. (b) Start here does not say that `canvas_read` with `text` finds a card by its words, so the agent read a 60-card overview first. (c) AGENT_API says prototype tools need a flagged tab, but an agent cannot tell whether its tab has the flags. Done when (a) has a unit test failing first, and (b) and (c) are covered by docs tests failing first, with Start here kept under 3,000 bytes. 06, 38, 41 and the general notes stay in the run file (41 is the recorded decision from 177).
 
+273. **A comment on an option in a row goes under it, not under its neighbour (comparing beats describing; recognising beats recalling).** (Filed by build-A from a headless walk at 1440.) The agent answers with options A, B and C in a row; the person selects A and presses C. The spot right of A is option B, so `createComment` slides the card down until it is clear, and it lands under B (x 905, y 630), its arrow running back to A's corner: it reads as a comment on B, though the space under A is empty. `commentSpot` (#289, #292) prefers right whenever that spot is in view, however far it slid. Done when a card whose right spot slid down past the bottom of every target (so it no longer sits beside them) goes under the targets when that spot is in view, beside as before otherwise, agents' placement unchanged, from the pure rule with unit tests failing first, and a browser check at 1440 (a row of three options, comment on A and on C) failing before and passing after, with screenshots.
+
 ## Claims
+- 273 | claude/sprint-comment-under-option | 2026-12-02T13:56Z (build-A)
 - 272 | claude/sprint-friction-270 | 2026-12-02T14:15Z (build-B)
 
 ## Done
