@@ -121,7 +121,7 @@ import { CoverLayer, RecallLine } from "./learning/recall-ui";
 import { BoardOverview } from "./overview-ui";
 import { foldVisibility, foldedForAgent, hiddenFromAgents } from "./fold";
 import { endFocus, focusAtom, focusRect, focusable, startFocus } from "./focus";
-import { firstTabStop, keepThreadsTogether, keyboardCardSpot, KEY_CARD_BELOW, selectionAnnouncement, stopAnnouncement } from "./keyboard-nav";
+import { firstTabStop, keepThreadsTogether, keyboardAnchor, keyboardCardSpot, KEY_CARD_BELOW, selectionAnnouncement, stopAnnouncement } from "./keyboard-nav";
 import { useDialogFocus, useMenuKeys } from "./focus-keys";
 import { localMcpConfig } from "./mcp-config";
 import "tldraw/tldraw.css";
@@ -907,7 +907,7 @@ function Shell() {
     const near = lastSelected.current && editor.getShape(lastSelected.current) ? boxOf(lastSelected.current) : undefined;
     // Room under the card for a second line of words and the ask's state line, which go under it in a
     // window too narrow for the line to go beside (item 212).
-    const spot = keyboardCardSpot(view, others, { w: 300, h: 72 }, near && near.y + near.h < view.y + view.h ? near : undefined, KEY_CARD_BELOW);
+    const spot = keyboardCardSpot(view, others, { w: 300, h: 72 }, keyboardAnchor(near, view), KEY_CARD_BELOW);
     const id = createShapeId();
     editor.markHistoryStoppingPoint("write a thought");
     // Narrowed to fit a narrow window (item 212); the card grows taller to fit its words.

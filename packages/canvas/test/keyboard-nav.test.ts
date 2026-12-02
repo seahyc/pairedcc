@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { firstTabStop, keepThreadsTogether, keyboardCardSpot, KEY_CARD_BELOW, selectionAnnouncement, stopAnnouncement, type Box } from "../src/keyboard-nav";
+import { firstTabStop, keepThreadsTogether, keyboardAnchor, keyboardCardSpot, KEY_CARD_BELOW, selectionAnnouncement, stopAnnouncement, type Box } from "../src/keyboard-nav";
 
 const view: Box = { x: 0, y: 0, w: 1200, h: 800 };
 const size = { w: 300, h: 72 };
@@ -146,5 +146,37 @@ describe("keyboard card spot in a narrow or full view (item 212)", () => {
   });
   it("leaves a wide view as it was: the full 300 px card", () => {
     expect(keyboardCardSpot(view, [], size).w).toBeUndefined();
+  });
+});
+
+describe("keyboardAnchor (item 242)", () => {
+  const view: Box = { x: 72, y: 104, w: 294, h: 470 };
+  it("keeps the last card while any of it is in view, though its bottom is below the view", () => {
+    const near: Box = { x: 80, y: 482, w: 286, h: 106 };
+    expect(keyboardAnchor(near, view)).toEqual(near);
+  });
+  it("keeps a card wholly in view", () => {
+    const near: Box = { x: 100, y: 200, w: 286, h: 100 };
+    expect(keyboardAnchor(near, view)).toEqual(near);
+  });
+  it("drops a card wholly off screen, below, above or beside the view", () => {
+    expect(keyboardAnchor({ x: 80, y: 600, w: 286, h: 106 }, view)).toBeUndefined();
+    expect(keyboardAnchor({ x: 80, y: -200, w: 286, h: 100 }, view)).toBeUndefined();
+    expect(keyboardAnchor({ x: 500, y: 200, w: 286, h: 100 }, view)).toBeUndefined();
+    expect(keyboardAnchor(undefined, view)).toBeUndefined();
+  });
+  it("on a phone's full first board, the next thought goes just under the last one", () => {
+    // The first board's cards and the first thought fill the visible board, as at 390 x 664.
+    const others: Box[] = [
+      { x: 110, y: 184, w: 264, h: 40 },
+      { x: 110, y: 262, w: 264, h: 40 },
+      { x: 110, y: 314, w: 264, h: 197 },
+      { x: 80, y: 482 + 61, w: 286, h: 106 },
+    ];
+    const phoneView: Box = { x: 72, y: 165, w: 294, h: 470 };
+    const near = others[3];
+    const spot = keyboardCardSpot(phoneView, others, { w: 300, h: 72 }, keyboardAnchor(near, phoneView), KEY_CARD_BELOW);
+    expect(spot.y).toBeGreaterThanOrEqual(near.y + near.h);
+    expect(Math.abs(spot.x - near.x)).toBeLessThanOrEqual(40);
   });
 });

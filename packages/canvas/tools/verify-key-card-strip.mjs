@@ -5,6 +5,9 @@
 // before the pan had moved and panned again by its own rule, which leaves the strip out: the card
 // ended at screen x 16, its first words hidden behind the strip. A desktop window, where the
 // first thoughts go in open space, must be placed and framed as before.
+// Item 242: on a phone the next thought goes under the last one, which stays in view, instead of
+// beside the whole board (the last card used to be dropped as the anchor once its bottom edge
+// slipped below the view).
 //
 //   cd <a directory where playwright is installed> && node <repo>/packages/canvas/tools/verify-key-card-strip.mjs <screenshot dir>
 //
@@ -55,8 +58,9 @@ for (const [name, opts] of cases) {
   await p.waitForFunction(() => window.paired?.read().objects.length >= 3, null, { timeout: 30000 });
   await p.waitForTimeout(1200);
   await p.evaluate(() => { window.__pairedEditor.selectNone(); });
+  let last;
   for (const [i, text] of thoughts.entries()) {
-    const before = await p.evaluate(() => ({ ids: window.__pairedEditor.getCurrentPageShapes().map((s) => s.id), cam: window.__pairedEditor.getCamera() }));
+    const before = await p.evaluate((last) => ({ last, ids: window.__pairedEditor.getCurrentPageShapes().map((s) => s.id), cam: window.__pairedEditor.getCamera() }), last);
     await p.keyboard.press('n');
     await p.waitForTimeout(250);
     await p.keyboard.press('Enter');
@@ -68,14 +72,20 @@ for (const [name, opts] of cases) {
       const e = window.__pairedEditor;
       const box = (id) => { const b = e.getShapePageBounds(id); const a = e.pageToScreen({ x: b.x, y: b.y }), z = e.pageToScreen({ x: b.maxX, y: b.maxY }); return { x: a.x, y: a.y, w: z.x - a.x, h: z.y - a.y }; };
       const made = e.getCurrentPageShapes().find((s) => !before.ids.includes(s.id) && s.type === 'card');
+      const prev = before.last && e.getShape(before.last) ? box(before.last) : undefined;
       const r = document.querySelector('.tool-strip')?.getBoundingClientRect();
       const cam = e.getCamera();
-      return { made: made && box(made.id), page: made && { x: made.x, y: made.y }, strip: r && { x: r.x, y: r.y, w: r.width, h: r.height }, win: { w: innerWidth, h: innerHeight }, moved: Math.hypot(cam.x - before.cam.x, cam.y - before.cam.y) > 0.5 || cam.z !== before.cam.z };
+      return { id: made?.id, prev, made: made && box(made.id), page: made && { x: made.x, y: made.y }, strip: r && { x: r.x, y: r.y, w: r.width, h: r.height }, win: { w: innerWidth, h: innerHeight }, moved: Math.hypot(cam.x - before.cam.x, cam.y - before.cam.y) > 0.5 || cam.z !== before.cam.z };
     }, before);
     if (!got.made) { check(`${name}, thought ${i + 1}: a card is written`, false); continue; }
     check(`${name}, thought ${i + 1}: the card is clear of the tool strip`, !!got.strip && !overlaps(got.made, got.strip), `card ${fmt(got.made)}, strip ${fmt(got.strip)}`);
     check(`${name}, thought ${i + 1}: the card is wholly in the window`, got.made.x >= 0 && got.made.y >= 0 && got.made.x + got.made.w <= got.win.w && got.made.y + got.made.h <= got.win.h, `card ${fmt(got.made)} in ${got.win.w}×${got.win.h}`);
     // On a desktop the first board leaves open space in view: those cards go there, the view still.
+    if (name === 'phone' && got.prev) {
+      check(`phone, thought ${i + 1}: it goes under the last thought`, got.made.y >= got.prev.y + got.prev.h && Math.abs(got.made.x - got.prev.x) <= 40, `card ${fmt(got.made)}, last ${fmt(got.prev)}`);
+      check(`phone, thought ${i + 1}: the last thought is still wholly in the window`, got.prev.x >= 0 && got.prev.y >= 0 && got.prev.x + got.prev.w <= got.win.w && got.prev.y + got.prev.h <= got.win.h, `last ${fmt(got.prev)}`);
+    }
+    last = got.id;
     if (name === 'desktop') check(`desktop, thought ${i + 1}: written in open space, the view does not move`, !got.moved, `page ${Math.round(got.page.x)},${Math.round(got.page.y)}`);
     await p.evaluate(() => { window.__pairedEditor.selectNone(); });
     await p.screenshot({ path: `${out}/key-card-strip-${name.replace(/\W/g, '-')}-${i + 1}.png` });
