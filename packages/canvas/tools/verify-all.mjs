@@ -188,6 +188,7 @@ const CHECKS = [
   { name: 'board-taps', file: 'verify-board-taps.ts', args: (d) => [d] },
   { name: 'fold-room', file: 'verify-fold-room.ts', args: (d) => [d] },
   { name: 'fold-outline', file: 'verify-fold-outline.ts', args: (d) => [d] },
+  { name: 'fold-lines', file: 'verify-fold-lines.mjs', args: (d) => [d] },
   { name: 'check-taps', file: 'verify-check-taps.ts', args: (d) => [d] },
 ].filter((c) => existsSync(join(dirname(fileURLToPath(import.meta.url)), c.file)));
 const SKIPPED = [

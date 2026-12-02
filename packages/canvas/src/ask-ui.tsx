@@ -4,6 +4,7 @@ import { atom, startEditingShapeWithRichText, useEditor, useValue, type Editor, 
 import { agentActivity, agentListeners, agentLink, announceAsk, chatAgentActivity } from "./agent-client";
 import { visibleBoard } from "./comment-spot";
 import { askDirect, askOf, createAsk, describeAsk, retryAsk, shouldSend, writtenByPerson } from "./asks";
+import { textLines } from "./text-lines";
 import { announceState, askAnnouncement, askStatusLine, isQuestion, liveText, optionsInLatestRound, retryLabel, BAR_MARGIN, placeBar, statusRoom, statusSpot, statusWidth, STATUS_ROOM } from "./ask-rules";
 import { sourceOf } from "./import-meta";
 import { bringCited, citedBy, selectedRecords, sideBySide } from "./import-board";
@@ -23,6 +24,8 @@ import { heldByGuess } from "./learning/check";
 const Kbd = ({ children }: { children: string }) => (TOUCH ? null : <kbd>{children}</kbd>);
 
 const textOf = (s: TLShape) => ("richText" in s.props ? richTextPlain(s.props.richText).trim() : "");
+/** Its text with its line breaks, for the folded line to keep lines apart (item 258). */
+const linesOf = (s: TLShape) => ("richText" in s.props ? textLines(s.props.richText) : "");
 const short = (text: string, max = 28) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
 /** "your card “Charge per seat…” + 1 more + frame “Pricing”": what the agent was handed. */
@@ -144,7 +147,7 @@ export function AskLayer() {
         // Not finished while the person left something open on it (item 220).
         const finished = threadFinished(s.meta, answers.map((r) => r.meta), threadBlocked(editor, s));
         if (isFoldedNow(editor, s))
-          return [{ id: s.id, ask, tight: false, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: lineOf(s)?.w ?? b.w, given: "", held: false, outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(textOf(s), answers.map((r) => ({ text: textOf(r), meta: r.meta })), !threadFinished(s.meta, answers.map((r) => r.meta)), attachmentsOf(editor, s).comments), unfolded: false, gone: false }];
+          return [{ id: s.id, ask, tight: false, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: lineOf(s)?.w ?? b.w, given: "", held: false, outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(linesOf(s), answers.map((r) => ({ text: linesOf(r), meta: r.meta })), !threadFinished(s.meta, answers.map((r) => r.meta)), attachmentsOf(editor, s).comments), unfolded: false, gone: false }];
         const focused = selected.has(s.id) || answers.some((r) => selected.has(r.id)) || ask.state === "working";
         const view = focused || anyLeftOut || anyPinned ? describeAsk(editor, s) : undefined;
         const pinnedIds = view?.pinned?.map((p) => p.id) ?? [];
