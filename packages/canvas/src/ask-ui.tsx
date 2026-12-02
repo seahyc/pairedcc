@@ -4,7 +4,7 @@ import { atom, startEditingShapeWithRichText, useEditor, useValue, type Editor, 
 import { agentActivity, agentListeners, agentLink, announceAsk, chatAgentActivity } from "./agent-client";
 import { visibleBoard } from "./comment-spot";
 import { askDirect, askOf, createAsk, describeAsk, retryAsk, shouldSend, writtenByPerson } from "./asks";
-import { announceState, askAnnouncement, askStatusLine, isQuestion, liveText, optionsInLatestRound, retryLabel, BAR_MARGIN, placeBar, statusRoom, statusSpot, statusWidth, STATUS_ROOM } from "./ask-rules";
+import { announceState, askAnnouncement, askStatusLine, isQuestion, liveText, optionsInLatestRound, retryLabel, BAR_MARGIN, placeBar, statusRoom, statusSpot, statusWidth, STATUS_ROOM, ownAnswersInWay, fullLineSpot } from "./ask-rules";
 import { sourceOf } from "./import-meta";
 import { bringCited, citedBy, selectedRecords, sideBySide } from "./import-board";
 import { richTextPlain, shapeName } from "./operations";
@@ -167,11 +167,12 @@ export function AskLayer() {
         const base = [givenLabel(editor, ask.contextIds.filter((id) => id !== s.id)), groupSaid].filter(Boolean).join(" + ");
         // Something written close under the question (the next question, say) leaves the state
         // line no room for a second line: it keeps to one, and never runs over that card.
-        const near = editor.getCurrentPageShapes().filter((o) => o.id !== s.id && o.type !== "arrow" && o.type !== "frame" && o.meta.replyTo !== s.id).flatMap((o) => editor.getShapePageBounds(o) ?? []);
+        // Its own answers too while it is asked again: an earlier answer still sits under it (item 252).
+        const near = editor.getCurrentPageShapes().filter((o) => o.id !== s.id && o.type !== "arrow" && o.type !== "frame" && (o.meta.replyTo !== s.id || (ownAnswersInWay(ask.state) && !editor.isShapeHidden(o)))).flatMap((o) => editor.getShapePageBounds(o) ?? []);
         const tight = statusRoom(b, near, statusWidth(b.w)) < STATUS_ROOM;
         // A line that is never cut short goes beside the question rather than over that card, when
         // that is on screen (only then is the view read, so panning does not recompute every ask).
-        const full = tight ? statusSpot(b, near, statusWidth(b.w), editor.getViewportPageBounds()) : undefined;
+        const full = fullLineSpot(b, near, statusWidth(b.w), editor.getViewportPageBounds());
         return [{ id: s.id, ask, tight, full, question: textOf(s), answers: optionsInLatestRound(answers.map((r) => ({ answeredAt: typeof r.meta.answeredAt === "number" ? r.meta.answeredAt : undefined, at: typeof r.meta.createdAt === "number" ? r.meta.createdAt : undefined }))), x: b.x, y: b.maxY, w: b.w, given: givenWith(base, pins, kept), held: heldByGuess(answers, (id) => { const p = editor.getShape(id as TLShapeId); return p && { type: p.type, status: "status" in p.props ? p.props.status : undefined, meta: p.meta }; }), outlines, group, finished, fold: undefined as ReturnType<typeof foldLine> | undefined, unfolded: foldChoice(s.meta) === "open" && answers.length > 0, gone: ask.state === "answered" && answers.length === 0 }];
       });
     },
