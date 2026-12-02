@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { atom, startEditingShapeWithRichText, useEditor, useValue, type Editor, type TLShape, type TLShapeId } from "tldraw";
 import { agentActivity, agentListeners, agentLink, announceAsk, chatAgentActivity } from "./agent-client";
-import { visibleBoard } from "./comment-spot";
+import { visibleBoard, visibleBoardWidth } from "./comment-spot";
 import { askDirect, askOf, createAsk, describeAsk, retryAsk, shouldSend, writtenByPerson } from "./asks";
 import { textLines } from "./text-lines";
 import { announceState, askAnnouncement, askStatusLine, isQuestion, liveText, optionsInLatestRound, retryLabel, BAR_MARGIN, placeBar, statusRoom, statusSpot, statusWidth, STATUS_ROOM, ownAnswersInWay, fullLineSpot } from "./ask-rules";
@@ -14,7 +14,7 @@ import { isLeftOut, isPinned, leftOutLabel, pinnedLabel, toggleLeftOut, togglePi
 import { toggleSettled } from "./settled";
 import { unclipFromFrame } from "./frame-edge";
 import { tapHandlers, type TapStore } from "./tap";
-import { attachmentsOf, FOLD_LINE_H, foldChoice, foldLandingShift, foldLine, foldVisibility, foldWidth, isFoldedNow, outlinesShown, threadAsk, threadBlocked, threadFinished, toggleFold } from "./fold";
+import { attachmentsOf, FOLD_LINE_H, foldChoice, foldFit, foldLandingShift, foldLine, foldVisibility, foldWidth, isFoldedNow, outlinesShown, threadAsk, threadBlocked, threadFinished, toggleFold } from "./fold";
 import { prototypeEnabled } from "./prototype-flags";
 import { TOUCH, keys } from "./keys";
 import { checkable, startCheck } from "./learning/check-ui";
@@ -118,6 +118,7 @@ export function AskLayer() {
       const anyPinned = editor.getCurrentPageShapes().some((s) => isPinned(s.meta));
       // What a folded line must stop short of: collected on the first folded thread, once per page.
       let neighbours: Neighbour[] | undefined;
+      let visibleW: number | undefined;
       // Each folded thread's line on the page, measured once: drawn there, and outlined there in
       // place of its folded-away cards when another ask was given them (item 208).
       const lines = new Map<string, { x: number; y: number; w: number; h: number } | undefined>();
@@ -125,7 +126,8 @@ export function AskLayer() {
         if (!lines.has(ask.id)) {
           const b = editor.getShapePageBounds(ask);
           const answers = editor.getCurrentPageShapes().filter((r) => r.meta.replyTo === ask.id);
-          lines.set(ask.id, b && isFoldedNow(editor, ask) ? { x: b.x, y: b.y, w: foldWidth(b, answers.flatMap((r) => editor.getShapePageBounds(r) ?? []), foldNeighbours(editor, (neighbours ??= pageBoxes(editor)), ask, b, answers)), h: FOLD_LINE_H } : undefined);
+          // Never wider than the visible board, so on a phone it ends inside the window (item 267).
+          lines.set(ask.id, b && isFoldedNow(editor, ask) ? { x: b.x, y: b.y, w: foldFit(foldWidth(b, answers.flatMap((r) => editor.getShapePageBounds(r) ?? []), foldNeighbours(editor, (neighbours ??= pageBoxes(editor)), ask, b, answers)), (visibleW ??= visibleBoardWidth(editor)), b.w), h: FOLD_LINE_H } : undefined);
         }
         return lines.get(ask.id);
       };
