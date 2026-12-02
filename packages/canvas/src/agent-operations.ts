@@ -53,7 +53,7 @@ import { coveredBy, placedFor, placedWhy, placedWords, shotScale } from "./place
 import { agentStyle, collectMarks, collectFeedback, collectLooseNotes, authorOf, humanStyle, HUMAN, resolveMark } from "./scratchbook";
 import { answerAsk, levelOptionLines, listAsks, setAskStatus } from "./asks";
 import { earlierQuestionOf } from "./reworded";
-import { feedbackCounts, feedbackMarkdown, filterFeedback, replyRefusal } from "./feedback";
+import { feedbackCounts, feedbackHeading, feedbackMarkdown, filterFeedback, replyRefusal } from "./feedback";
 import { importForAgent } from "./import-board";
 import { fitInView } from "./reframe";
 
@@ -643,7 +643,7 @@ export function readFeedback(editor: Editor, value: unknown = {}) {
   const input = feedbackInput.parse(value);
   const all = collectFeedback(editor, { allPages: input.allPages });
   const items = filterFeedback(all, input.status);
-  const title = editor.getPages().map((p) => p.name).join(", ");
+  const title = feedbackHeading(editor.getPages(), editor.getCurrentPageId(), input.allPages);
   return {
     board: { currentPageId: editor.getCurrentPageId(), pages: editor.getPages().map((p) => ({ id: p.id, name: p.name })) },
     counts: feedbackCounts(all),

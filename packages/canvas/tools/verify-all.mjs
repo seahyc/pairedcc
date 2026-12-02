@@ -178,6 +178,7 @@ const CHECKS = [
   { name: 'ask-queue', file: 'verify-ask-queue.mjs', args: (d) => [d] },
   { name: 'recall', file: 'verify-recall.mjs', args: (d) => [d] },
   { name: 'friction-249', file: 'verify-friction-249.mjs', args: (d) => [d] },
+  { name: 'friction-272', file: 'verify-friction-272.mjs', args: (d) => [d] },
   { name: 'recall-readable', file: 'verify-recall-readable.mjs', args: (d) => [d] },
   { name: 'reframe-floor', file: 'verify-reframe-floor.mjs', args: (d) => [d] },
   { name: 'spark-clear', file: 'verify-spark-clear.mjs', args: (d) => [d] },
