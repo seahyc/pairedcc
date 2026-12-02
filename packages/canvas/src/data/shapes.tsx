@@ -16,6 +16,8 @@ import {
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { revision, shapeName } from "../operations";
 import { flagLayout, SELECTION_BAR_ROOM } from "./flag-layout";
+import { rewordedReason } from "../ask-rules";
+import { earlierQuestionOf } from "../reworded";
 import {
   aggregate,
   chartStateSchema,
@@ -297,15 +299,17 @@ export function DataLayer() {
       return editor.getCurrentPageShapes().flatMap((s) => {
         if (s.type === "chart") return [];
         const stale = staleness(editor, s);
-        if (!stale.length || editor.isShapeHidden(s)) return [];
-        const b = stale.length ? editor.getShapePageBounds(s) : undefined;
+        // An answer whose question the person has since reworded answered other words (item 251).
+        const earlier = stale.length ? undefined : earlierQuestionOf(editor, s);
+        if ((!stale.length && earlier === undefined) || editor.isShapeHidden(s)) return [];
+        const b = editor.getShapePageBounds(s);
         if (!b) return [];
         const nameOf = (id: string) => {
           const shape = editor.getShape(id as TLShapeId);
           // A result still hidden behind a learning prompt is not named before the person answers.
           return shape && !editor.isShapeHidden(shape) ? shapeName(shape) : undefined;
         };
-        const reason = staleReason(stale, nameOf);
+        const reason = earlier !== undefined ? rewordedReason(earlier) : staleReason(stale, nameOf);
         // Placed by the flag's drawn size, which follows its text (see flag-layout.ts).
         const layout = { ...flagLayout(b, viewport, zoom, selected.has(s.id), `stale · ${reason}`), zoom };
         return [{ id: s.id, x: b.x, y: b.y, w: b.w, h: b.h, name: shapeName(s), reason, open: selected.has(s.id), ...layout }];
@@ -333,11 +337,13 @@ export function DataLayer() {
             // Focused, it shifts by these to stay inside the view (style.css applies them).
             ["--focus-x" as string]: `${i.focusX}px`,
             ["--focus-y" as string]: `${i.focusY}px`,
+            // Opened or focused, never wider than the view (a phone is narrower than 420 px: item 246).
+            ["--open-max" as string]: `${i.openMaxW}px`,
             transform: !i.open
               ? `translate(${i.x + i.w}px, ${i.flagY}px) translateX(-100%)`
               : i.openBelow
-                ? `translate(${i.x}px, ${i.y + i.h + 8}px)`
-                : `translate(${i.x}px, ${i.y - (8 + SELECTION_BAR_ROOM) / i.zoom}px) translateY(-100%)`,
+                ? `translate(${i.openX}px, ${i.y + i.h + 8}px)`
+                : `translate(${i.openX}px, ${i.y - (8 + SELECTION_BAR_ROOM) / i.zoom}px) translateY(-100%)`,
           }}
         >
           stale · {i.reason}

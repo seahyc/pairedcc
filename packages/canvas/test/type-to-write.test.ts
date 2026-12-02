@@ -5,7 +5,7 @@ const key = (k: string, mods: Partial<{ metaKey: boolean; ctrlKey: boolean; altK
   key: k, metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, isComposing: false, ...mods,
 });
 
-describe("pressing N and typing writes the thought (item 245)", () => {
+describe("pressing N and typing writes the thought (item 247)", () => {
   it("a letter, digit or mark with the Write tool armed starts a card", () => {
     for (const k of ["S", "s", "h", "c", "n", "7", "¿", "é", "你", "😀"]) expect(startsCardByTyping(key(k), "card"), k).toBe(true);
   });
@@ -28,7 +28,7 @@ describe("pressing N and typing writes the thought (item 245)", () => {
   });
 });
 
-describe("keys typed while the new card opens are kept (item 245)", () => {
+describe("keys typed while the new card opens are kept (item 247)", () => {
   it("adds letters and spaces in order", () => {
     expect(typedWhileOpening("S", key("h"))).toBe("Sh");
     expect(typedWhileOpening("Sh", key(" "))).toBe("Sh ");

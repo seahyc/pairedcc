@@ -49,9 +49,10 @@ import { notePlace, noteWidth } from "./note-place";
 import { createBlockers, createPlace, homeFrame } from "./create-spot";
 import { commentSpot, underStart } from "./comment-spot";
 import { windowControls } from "./window-controls";
-import { coveredBy, placedFor, placedWords, shotScale } from "./placed";
+import { coveredBy, placedFor, placedWhy, placedWords, shotScale } from "./placed";
 import { agentStyle, collectMarks, collectFeedback, collectLooseNotes, authorOf, humanStyle, HUMAN, resolveMark } from "./scratchbook";
 import { answerAsk, levelOptionLines, listAsks, setAskStatus } from "./asks";
+import { earlierQuestionOf } from "./reworded";
 import { feedbackCounts, feedbackMarkdown, filterFeedback, replyRefusal } from "./feedback";
 import { importForAgent } from "./import-board";
 import { fitInView } from "./reframe";
@@ -530,7 +531,11 @@ export function annotateObject(editor: Editor, value: unknown) {
   });
   // Where the note went relative to its object, so an agent need not read coordinates (item 163 a).
   const note = editor.getShapePageBounds(id);
-  return { ...describeObject(editor, id), ...(note ? { placed: placedWords(note, bounds) } : {}) };
+  // What it recorded as its inputs, so an agent need not read the note to check (item 241 c).
+  const where = note ? placedWords(note, bounds) : undefined;
+  // When it is not on the side asked for (under by default), why (item 249 c). Not for a chosen spot.
+  const why = where && !chosen ? placedWhy(input.side, where) : undefined;
+  return { ...describeObject(editor, id), ...(where ? { placed: where } : {}), ...(why ? { why } : {}), ...(inputs ? { inputs } : {}) };
 }
 type Rect = { x: number; y: number; w: number; h: number };
 const hits = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -687,6 +692,8 @@ export function readCanvas(editor: Editor, value: unknown = {}) {
         author: authorOf(s),
         ...(s.type === "card" ? { style: cardStyle((s.props as { tone?: unknown }).tone) } : {}),
         ...(s.meta.settled === true ? { settled: true } : {}),
+        // An answer to words the person has since reworded: not an answer to the question as it stands (item 251).
+        ...(earlierQuestionOf(editor, s) !== undefined ? { answeredEarlier: earlierQuestionOf(editor, s) } : {}),
         // A finished thread the person has out of view as one line: still theirs, still in context.
         ...(foldedForAgent(editor, s) ? { folded: true } : {}),
         // Folded only to make room for four more recent unfinished threads: nothing was decided.
@@ -888,6 +895,7 @@ export async function executeCommand(
         ...result,
         ...(s.type === "card" ? { style: cardStyle((s.props as { tone?: unknown }).tone) } : {}),
         meta: s.meta,
+        ...(earlierQuestionOf(editor, s) !== undefined ? { answeredEarlier: earlierQuestionOf(editor, s) } : {}),
         ...dataFields(editor, s, true),
         ...primitiveFields(editor, s),
         ...(asset && includeAsset ? { asset } : {}),
@@ -910,7 +918,7 @@ export async function executeCommand(
         type: s.type,
         meta: { ...s.meta, createdBy: actor, ...(inputs ? { inputs } : {}) },
       });
-      return { ...describeObject(editor, id), ...(placed ? { placed } : {}) };
+      return { ...describeObject(editor, id), ...(placed ? { placed } : {}), ...(inputs ? { inputs } : {}) };
     }
     case "update": {
       // The person's words stay theirs; checked before anything is written.
