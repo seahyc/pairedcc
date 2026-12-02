@@ -493,7 +493,7 @@ export function SelectionBar({ asking, setAsking, onComment, onNotice, keepInVie
 
   // The Ask box asks for 430 px; the bar is as wide as its buttons. Both narrow to the window.
   // The Ask box keeps its usual place; the bar is lifted by its real height when its buttons wrap.
-  const placed = placeBar(state, measured || 380, viewWidth, state.editing ? undefined : measuredHeight || undefined, barObstacles(editor));
+  const placed = placeBar(state, measured || 380, viewWidth, state.editing ? undefined : measuredHeight || undefined, { ...barObstacles(editor), dock: !state.editing });
   const { left, width } = placed;
   // A selection taller than the screen (two records far apart) keeps the bar on screen
   // instead of pushing it out of reach.

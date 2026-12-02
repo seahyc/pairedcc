@@ -411,7 +411,7 @@ export function placeBar(
   barWidth: number,
   viewWidth: number,
   barHeight = BAR_ROW,
-  around?: { obstacles: ScreenBox[]; viewHeight: number; controls?: ScreenBox[] },
+  around?: { obstacles: ScreenBox[]; viewHeight: number; controls?: ScreenBox[]; dock?: boolean },
 ) {
   const width = Math.min(barWidth, viewWidth - 2 * BAR_MARGIN);
   const right = viewWidth - width - BAR_MARGIN;
@@ -434,7 +434,8 @@ export function placeBar(
   const clear = (c: { left: number; top: number }) =>
     !around.obstacles.some((o) => o.x < c.left + width && c.left < o.maxX && o.y < c.top + height && c.top < o.maxY);
   const near = candidates.find((c) => inside(c) && clear(c));
-  if (near || viewWidth >= DOCK_BELOW) return near ?? fallback;
+  // Never while the person writes: a phone's keyboard may cover the bottom of the window.
+  if (near || viewWidth >= DOCK_BELOW || around.dock === false) return near ?? fallback;
   // A phone with nothing clear next to the selection (options about 20 px apart): the bar docks
   // just above the bottom controls, if that strip is clear (item 274).
   const controls = around.controls ?? [];

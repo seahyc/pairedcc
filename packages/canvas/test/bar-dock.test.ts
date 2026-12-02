@@ -33,4 +33,8 @@ describe("placeBar docks on a phone when nothing near is clear (item 274)", () =
     const bar = placeBar(optionB, 374, 390, 70, { obstacles: [optionA], viewHeight: 844, controls: [zoomBar] });
     expect(bar.top).toBe(462 + 12);
   });
+  it("never docks while the person is writing: a phone's keyboard may cover the bottom", () => {
+    const bar = placeBar(optionB, 374, 390, 70, { obstacles: [optionA, optionC], viewHeight: 844, controls: [zoomBar, undoBar], dock: false });
+    expect(bar).toEqual(placeBar(optionB, 374, 390, 70));
+  });
 });
