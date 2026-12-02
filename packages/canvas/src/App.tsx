@@ -882,14 +882,14 @@ function Shell() {
     startEditingShapeWithRichText(editor, fresh.id, { selectAll: true });
   }, [editor, currentTool]);
   /** Pan just enough that a page-space box clears the chrome and the window edges. */
-  function keepInView(box: { x: number; y: number; maxX: number; maxY: number }) {
+  function keepInView(box: { x: number; y: number; maxX: number; maxY: number }, opts: { animate?: boolean } = {}) {
     const from = editor.pageToScreen({ x: box.x, y: box.y }), to = editor.pageToScreen({ x: box.maxX, y: box.maxY });
     const left = document.querySelector(".editor-chrome.left-closed") ? 80 : 310;
     const right = window.innerWidth - (document.querySelector(".editor-chrome.right-closed") ? 24 : 260), top = 104, bottom = window.innerHeight - 90;
     const dx = to.x > right ? Math.max(right - to.x, left - from.x) : from.x < left ? left - from.x : 0;
     const dy = to.y > bottom ? Math.max(bottom - to.y, top - from.y) : from.y < top ? top - from.y : 0;
     const camera = editor.getCamera();
-    if (dx || dy) editor.setCamera({ x: camera.x + dx / camera.z, y: camera.y + dy / camera.z, z: camera.z }, { animation: { duration: 160 } });
+    if (dx || dy) editor.setCamera({ x: camera.x + dx / camera.z, y: camera.y + dy / camera.z, z: camera.z }, opts.animate === false ? {} : { animation: { duration: 160 } });
   }
   /** The part of the board the person can see, in page space, clear of the chrome. */
   function visiblePage() {
@@ -913,9 +913,12 @@ function Shell() {
     editor.createShape({ id, type: "card", x: spot.x, y: spot.y, props: { tone: "human", ...(spot.w ? { w: spot.w } : {}) } });
     editor.setCurrentTool("select");
     editor.select(id);
-    // With no clear room in view, the spot is just outside it: bring it in (item 212).
+    // With no clear room in view, the spot is just outside it: bring it in (item 212), at once, so
+    // the card is already in view when writing starts. Animated, the pan was still under way when
+    // the write-in-view effect (item 202) measured the card, and that effect's own pan, which
+    // leaves the tool strip out, replaced it: on a phone the card ended under the strip (item 239).
     const made = editor.getShapePageBounds(id);
-    if (made) keepInView(made);
+    if (made) keepInView(made, { animate: false });
     startEditingShapeWithRichText(editor, id, { selectAll: true });
   }
   /**
