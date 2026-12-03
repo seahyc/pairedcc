@@ -73,7 +73,7 @@ import {
 import { agentLink, agentListeners, connectAgentAccess } from "./agent-client";
 import { convergeForPerson, createComment, createFor, HUMAN_CARD_W } from "./agent-operations";
 import { visibleBoard } from "./comment-spot";
-import { pasteFit, pasteShift, pasteSpot } from "./paste-spot";
+import { pasteFit, pasteShift, pasteSpot, pasteTextWidth } from "./paste-spot";
 import { panToShow } from "./duplicate-spot";
 import { createBlockers } from "./create-spot";
 import { foldLineBoxes, shownBoxes, writeAnchor, writeBlockers, writeSpot } from "./write-spot";
@@ -2128,13 +2128,19 @@ function App() {
       const done = defaultHandleExternalTextContent(editor, content);
       const fresh = editor.getCurrentPageShapes().filter((s) => !before.has(s.id) && s.type === "text");
       if (fresh.length === 1) {
-        const shape = fresh[0], b = editor.getShapePageBounds(shape);
+        // No wider than the visible board, so no line runs past a phone's edge (item 291).
+        const view = visibleBoard(editor), wide = editor.getShapePageBounds(fresh[0]);
+        const props = fresh[0].props as { w?: number; scale?: number; autoSize?: boolean };
+        const scale = typeof props.scale === "number" ? props.scale : 1;
+        if (wide && typeof props.w === "number" && pasteTextWidth(wide.w, view) < wide.w)
+          editor.updateShape({ id: fresh[0].id, type: "text", props: { autoSize: false, w: pasteTextWidth(wide.w, view) / scale } });
+        const shape = editor.getShape(fresh[0].id) ?? fresh[0], b = editor.getShapePageBounds(shape);
         if (b) {
           const others = editor.getCurrentPageShapes().flatMap((s) => {
             const o = s.id === shape.id || editor.isShapeHidden(s) ? undefined : editor.getShapePageBounds(s);
             return o ? [{ type: s.type, bounds: { x: o.x, y: o.y, w: o.w, h: o.h } }] : [];
           });
-          const spot = pasteSpot({ x: b.x, y: b.y, w: b.w, h: b.h }, visibleBoard(editor), createBlockers(others, "text", b.center));
+          const spot = pasteSpot({ x: b.x, y: b.y, w: b.w, h: b.h }, view, createBlockers(others, "text", b.center));
           if (spot.x !== b.x || spot.y !== b.y) editor.updateShape({ id: shape.id, type: "text", x: shape.x + spot.x - b.x, y: shape.y + spot.y - b.y });
         }
       }
