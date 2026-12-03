@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FolderOpen, History, X } from "lucide-react";
 import type { BoardSummary, RevisionSummary } from "./board-sync";
 import { boardHistory } from "./board-sync-browser";
 import { useDialogFocus } from "./focus-keys";
 import { boardLabel, historyRows, restoreName, sizeLabel, whenLabel } from "./history";
-import { DESCRIBE_MAX_BYTES, versionLines, type BoardRecords } from "./history-changes";
+import { versionLines, versionsToFetch, type BoardRecords } from "./history-changes";
 
 // "Earlier versions": the board's kept revisions, each restorable. A restore saves the
 // board as it is now first, so it is always one more restore away.
@@ -15,36 +15,71 @@ type State =
   | { kind: "ready"; revisions: RevisionSummary[]; busy?: number; done?: string; error?: string };
 
 /**
- * What changed in each kept version (item 297): fetched newest first, a few at a time, once the
- * list is shown, so the rows can be restored while their words are still arriving. A version
- * too large to fetch just for this, or one that fails, simply has no line.
+ * What changed in each kept version (item 297), for the rows in view only (item 299): each row
+ * in the list's window, and the version kept before it (its line compares with it), fetched a few
+ * at a time; more as the list scrolls. Rows can be restored while their words are still on the
+ * way. A version too large to fetch just for this, or one that fails, simply has no line. Kept
+ * versions never change, so what was fetched is kept while the dialog is open, across a restore.
  */
-function useVersionLines(revisions: RevisionSummary[] | undefined) {
+function useVersionLines(revisions: RevisionSummary[] | undefined, list: HTMLOListElement | null) {
   const [lines, setLines] = useState<Map<number, string>>(new Map());
+  const [inView, setInView] = useState<Set<number>>(new Set());
+  const snapshots = useRef(new Map<number, BoardRecords>());
+  const requested = useRef(new Set<number>());
+  const queue = useRef<number[]>([]);
+  const running = useRef(0);
+  const latest = useRef(revisions);
+  latest.current = revisions;
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
+  // Which rows are in the list's window, by revision.
+  useEffect(() => {
+    if (!list || !revisions?.length) return;
+    const shown = new Set<number>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const revision = Number((e.target as HTMLElement).dataset.revision);
+          if (e.isIntersecting) shown.add(revision);
+          else shown.delete(revision);
+        }
+        setInView(new Set(shown));
+      },
+      { root: list },
+    );
+    list.querySelectorAll<HTMLElement>("li[data-revision]").forEach((li) => observer.observe(li));
+    return () => observer.disconnect();
+  }, [list, revisions]);
   useEffect(() => {
     if (!revisions?.length) return;
-    let live = true;
-    const snapshots = new Map<number, BoardRecords>();
-    const queue = [...revisions].sort((a, b) => b.revision - a.revision).filter((r) => r.sizeBytes <= DESCRIBE_MAX_BYTES);
+    setLines(versionLines(revisions, snapshots.current));
+    const next = versionsToFetch(revisions, inView, requested.current);
+    next.forEach((r) => requested.current.add(r));
+    queue.current.push(...next);
     const worker = async () => {
-      for (let next = queue.shift(); next && live; next = queue.shift()) {
-        const got = await boardHistory.revision(next.revision).catch(() => null);
-        if (!live) return;
-        if (got) snapshots.set(next.revision, got.snapshot);
-        setLines(versionLines(revisions, snapshots));
+      running.current++;
+      for (let r = queue.current.shift(); r !== undefined && live.current; r = queue.current.shift()) {
+        const got = await boardHistory.revision(r).catch(() => null);
+        if (!live.current) break;
+        if (got) snapshots.current.set(r, got.snapshot);
+        if (latest.current) setLines(versionLines(latest.current, snapshots.current));
       }
+      running.current--;
     };
-    void Promise.all([worker(), worker(), worker()]);
-    return () => {
-      live = false;
-    };
-  }, [revisions]);
+    while (running.current < 3 && queue.current.length) void worker();
+  }, [revisions, inView]);
   return lines;
 }
 
 export function HistoryDialog({ onClose, where }: { onClose: () => void; where: string }) {
   const [state, setState] = useState<State>({ kind: "loading" });
-  const lines = useVersionLines(state.kind === "ready" ? state.revisions : undefined);
+  const [list, setList] = useState<HTMLOListElement | null>(null);
+  const lines = useVersionLines(state.kind === "ready" ? state.revisions : undefined, list);
   const load = (done?: string) =>
     boardHistory.revisions().then(
       (revisions) =>
@@ -82,9 +117,9 @@ export function HistoryDialog({ onClose, where }: { onClose: () => void; where: 
           <>
             {state.done && <p className="history-status done" role="status">{state.done}</p>}
             {state.error && <p className="history-status failed" role="alert">{state.error}</p>}
-            <ol className="history-list">
+            <ol className="history-list" ref={setList}>
               {historyRows(state.revisions, new Date()).map((row) => (
-                <li key={row.revision} className={row.current ? "current" : ""}>
+                <li key={row.revision} data-revision={row.revision} className={row.current ? "current" : ""}>
                   <span className="history-when">{row.label}</span>
                   <span className="history-change">{lines.get(row.revision) ?? "\u00a0"}</span>
                   <span className="history-detail">{row.detail}</span>
