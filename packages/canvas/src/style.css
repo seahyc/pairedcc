@@ -1706,6 +1706,13 @@ kbd {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Item 284: as many lines as fit above what is under the question (its answers leave two); the whole line is its title. */
+.ask-status .ask-status-text--clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  min-width: 0;
+  overflow: hidden;
+}
 .ask-status button {
   pointer-events: all;
   flex: none;

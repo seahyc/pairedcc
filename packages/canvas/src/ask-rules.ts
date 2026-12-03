@@ -70,6 +70,20 @@ export const OPTION_GAP = 20;
 /** Room under the ask for its status line. */
 export const STATUS_ROOM = 46;
 
+/** One line of an ask's state line on the board (12.5 px type at 1.35 line height, page units). */
+export const STATUS_LINE_H = 12.5 * 1.35;
+
+/**
+ * How many lines an ask's state line may take when something sits `room` under its question (from
+ * `statusRoom`), or undefined when nothing does. The line starts 6 px under the question; each line
+ * it keeps ends above what is under it, and it keeps at least one (item 284: an answered question's
+ * own answers sit STATUS_ROOM under it, room for two).
+ */
+export function statusLinesFit(room: number) {
+  if (!Number.isFinite(room)) return undefined;
+  return Math.max(1, Math.floor((room - 6) / STATUS_LINE_H));
+}
+
 /** Narrowest an answer card gets on a small window. */
 export const MIN_ANSWER_W = 200;
 /** Screen room the canvas chrome takes beside an answer: the tool strip on the left, a margin on the right. */
@@ -303,6 +317,32 @@ export function mergeHistory(entries: HistoryEntry[], targetIds: string[]) {
   });
 }
 
+/** One of a card's own answers, as `earlierRounds` needs it. */
+export type OwnAnswer = { id: string; x: number; y: number; answeredAt?: number; answered?: string };
+export type EarlierRound = { asked: string } | { answer: string };
+/**
+ * What a card sent again already had back (item 289): its own answers from before this sending,
+ * oldest round first and each round in reading order, so the agent sees what it offered and what
+ * the person made of it (the marks travel with each answer). When a round answered other words
+ * than the ones before it (the person reworded the question), those words come first. An answer
+ * with no time (an older board) counts as the oldest.
+ */
+export function earlierRounds(answers: readonly OwnAnswer[], ask: { askedAt: number; question: string }): EarlierRound[] {
+  const at = (a: OwnAnswer) => a.answeredAt ?? 0;
+  const before = answers.filter((a) => at(a) < ask.askedAt).sort((a, b) => at(a) - at(b) || a.y - b.y || a.x - b.x);
+  const out: EarlierRound[] = [];
+  let words: string | undefined = ask.question, round: number | undefined;
+  for (const a of before) {
+    if (at(a) !== round) {
+      round = at(a);
+      if (a.answered !== undefined && a.answered !== words) out.push({ asked: a.answered });
+      if (a.answered !== undefined) words = a.answered;
+    }
+    out.push({ answer: a.id });
+  }
+  return out;
+}
+
 /** How recent an answer must be to count as landing now (a board loaded later is not "landing"). */
 export const LANDING_MS = 5_000;
 
@@ -431,9 +471,12 @@ export function placeBar(
   }
   const inside = (c: { left: number; top: number }) =>
     c.left >= minLeft && c.left + width <= viewWidth - BAR_MARGIN && c.top > 52 && c.top + height <= around.viewHeight - BAR_MARGIN;
-  const clear = (c: { left: number; top: number }) =>
-    !around.obstacles.some((o) => o.x < c.left + width && c.left < o.maxX && o.y < c.top + height && c.top < o.maxY);
-  const near = candidates.find((c) => inside(c) && clear(c));
+  const meets = (c: { left: number; top: number }, o: ScreenBox) => o.x < c.left + width && c.left < o.maxX && o.y < c.top + height && c.top < o.maxY;
+  const clear = (c: { left: number; top: number }) => !around.obstacles.some((o) => meets(c, o));
+  // The window's bottom controls (undo, zoom) hide a bar as a card would: a place under them is not
+  // clear (item 290). The tool strip is left out: on a phone the bar may cover it rather than leave.
+  const bottomControls = (around.controls ?? []).filter((c) => c.y > around.viewHeight / 2);
+  const near = candidates.find((c) => inside(c) && clear(c) && !bottomControls.some((o) => meets(c, o)));
   // Never while the person writes: a phone's keyboard may cover the bottom of the window.
   if (near || viewWidth >= DOCK_BELOW || around.dock === false) return near ?? fallback;
   // A phone with nothing clear next to the selection (options about 20 px apart): the bar docks
@@ -441,7 +484,7 @@ export function placeBar(
   const controls = around.controls ?? [];
   const floor = Math.min(around.viewHeight, ...controls.filter((c) => c.y > around.viewHeight / 2).map((c) => c.y));
   const dock = { left, top: floor - BAR_MARGIN - height, width };
-  const offControls = !controls.some((o) => o.x < dock.left + width && dock.left < o.maxX && o.y < dock.top + height && dock.top < o.maxY);
+  const offControls = !controls.some((o) => meets(dock, o));
   return inside(dock) && clear(dock) && offControls ? dock : fallback;
 }
 

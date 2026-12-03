@@ -109,6 +109,31 @@ export function revealPan(view: Box, box: Box) {
   return { dx: axis(view.x, view.w, box.x, box.w), dy: axis(view.y, view.h, box.y, box.h) };
 }
 
+/**
+ * Whether an answer held behind this guess prompt goes under the prompt (item 287): the prompt sits
+ * under its question (a phone, where it would not fit beside), so the answer beside the question
+ * would land past the window's edge, away from the guess it is to be compared with.
+ */
+export function heldUnderPrompt(question: Box, prompt: Box | undefined) {
+  if (!prompt) return false;
+  return prompt.y >= question.y + question.h - 1 && prompt.x < question.x + question.w && question.x < prompt.x + prompt.w;
+}
+
+/**
+ * How far to move the view when a check comes back (item 287): the prompt (what the person
+ * expected or explained) and what it waited for, together when they fit; when too tall for both,
+ * the answer whole at the bottom of the view with as much of the prompt above it as fits; when too
+ * wide, or the answer is itself taller than the view, as `revealPan` on the answer.
+ */
+export function comparePan(view: Box, prompt: Box | undefined, revealed: Box) {
+  if (!prompt) return revealPan(view, revealed);
+  const x = Math.min(prompt.x, revealed.x), y = Math.min(prompt.y, revealed.y);
+  const both = { x, y, w: Math.max(prompt.x + prompt.w, revealed.x + revealed.w) - x, h: Math.max(prompt.y + prompt.h, revealed.y + revealed.h) - y };
+  if (both.w > view.w || revealed.h > view.h) return revealPan(view, revealed);
+  if (both.h <= view.h) return revealPan(view, both);
+  return revealPan(view, { x: both.x, w: both.w, y: revealed.y + revealed.h - view.h, h: view.h });
+}
+
 /** Where the prompt goes on a window with room for it beside what it checks (see checkLayout). */
 export function checkPlacement(answer: Box, others: readonly Box[]) {
   const { x, y } = checkLayout(answer, others);
@@ -150,6 +175,18 @@ export function checkCommitKey(e: KeyLike) {
 export function checkReturn(c: { revealed: readonly string[]; checked: string | undefined; ownSettled: boolean }): string[] {
   if (c.revealed.length) return [...c.revealed];
   return c.ownSettled && c.checked ? [c.checked] : [];
+}
+
+/**
+ * What is brought into view once a check is committed or skipped, to compare (items 198, 286):
+ * the answer the check held; or the settled thought it covered, with the prompt holding what the
+ * person wrote (a covered thought is never hidden, so it is not among what came back); nothing for
+ * a guess committed before its answer came. When both do not fit, the top-left (the thought, on a
+ * phone) is shown first.
+ */
+export function checkCompare(c: { revealed: readonly string[]; checked: string | undefined; ownSettled: boolean; prompt: string }): string[] {
+  if (c.revealed.length) return [...c.revealed];
+  return c.ownSettled && c.checked ? [c.checked, c.prompt] : [];
 }
 
 /**

@@ -5,7 +5,7 @@ import { agentActivity, agentListeners, agentLink, announceAsk, chatAgentActivit
 import { visibleBoard, visibleBoardWidth } from "./comment-spot";
 import { askDirect, askOf, createAsk, describeAsk, retryAsk, shouldSend, writtenByPerson } from "./asks";
 import { textLines } from "./text-lines";
-import { announceState, askAnnouncement, askStatusLine, isQuestion, liveText, optionsInLatestRound, retryLabel, BAR_MARGIN, placeBar, statusRoom, statusSpot, statusWidth, STATUS_ROOM, ownAnswersInWay, fullLineSpot, statusView } from "./ask-rules";
+import { announceState, askAnnouncement, askStatusLine, isQuestion, liveText, optionsInLatestRound, retryLabel, BAR_MARGIN, placeBar, statusRoom, statusLinesFit, statusSpot, statusWidth, STATUS_ROOM, ownAnswersInWay, fullLineSpot, statusView } from "./ask-rules";
 import { sourceOf } from "./import-meta";
 import { bringCited, citedBy, selectedRecords, sideBySide } from "./import-board";
 import { richTextPlain, shapeName } from "./operations";
@@ -150,7 +150,7 @@ export function AskLayer() {
         // Not finished while the person left something open on it (item 220).
         const finished = threadFinished(s.meta, answers.map((r) => r.meta), threadBlocked(editor, s));
         if (isFoldedNow(editor, s))
-          return [{ id: s.id, ask, tight: false, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: lineOf(s)?.w ?? b.w, given: "", held: false, outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(linesOf(s), answers.map((r) => ({ text: linesOf(r), meta: r.meta })), !threadFinished(s.meta, answers.map((r) => r.meta)), attachmentsOf(editor, s).comments), unfolded: false, gone: false }];
+          return [{ id: s.id, ask, tight: false, lines: undefined as number | undefined, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: lineOf(s)?.w ?? b.w, given: "", held: false, outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(linesOf(s), answers.map((r) => ({ text: linesOf(r), meta: r.meta })), !threadFinished(s.meta, answers.map((r) => r.meta)), attachmentsOf(editor, s).comments), unfolded: false, gone: false }];
         const focused = selected.has(s.id) || answers.some((r) => selected.has(r.id)) || ask.state === "working";
         const view = focused || anyLeftOut || anyPinned ? describeAsk(editor, s) : undefined;
         const pinnedIds = view?.pinned?.map((p) => p.id) ?? [];
@@ -176,10 +176,14 @@ export function AskLayer() {
         // Its own answers too while it is asked again: an earlier answer still sits under it (item 252).
         const near = editor.getCurrentPageShapes().filter((o) => o.id !== s.id && o.type !== "arrow" && o.type !== "frame" && (o.meta.replyTo !== s.id || (ownAnswersInWay(ask.state) && !editor.isShapeHidden(o)))).flatMap((o) => editor.getShapePageBounds(o) ?? []);
         const tight = statusRoom(b, near, statusWidth(b.w)) < STATUS_ROOM;
+        // Item 284: what sits under the question, its own answers included, bounds how many lines
+        // the state line keeps; the answers leave room for two, and a longer line is cut, not drawn over them.
+        const own = editor.getCurrentPageShapes().filter((o) => o.meta.replyTo === s.id && o.type !== "arrow" && !editor.isShapeHidden(o)).flatMap((o) => editor.getShapePageBounds(o) ?? []);
+        const lines = statusLinesFit(statusRoom(b, [...near, ...own], statusWidth(b.w)));
         // A line that is never cut short goes beside the question rather than over that card, when
         // that is on screen (only then is the view read, so panning does not recompute every ask).
         const full = fullLineSpot(b, near, statusWidth(b.w), statusView(editor.getViewportPageBounds(), editor.getZoomLevel()));
-        return [{ id: s.id, ask, tight, full, question: textOf(s), answers: optionsInLatestRound(answers.map((r) => ({ answeredAt: typeof r.meta.answeredAt === "number" ? r.meta.answeredAt : undefined, at: typeof r.meta.createdAt === "number" ? r.meta.createdAt : undefined }))), x: b.x, y: b.maxY, w: b.w, given: givenWith(base, pins, kept), held: heldByGuess(answers, (id) => { const p = editor.getShape(id as TLShapeId); return p && { type: p.type, status: "status" in p.props ? p.props.status : undefined, meta: p.meta }; }), outlines, group, finished, fold: undefined as ReturnType<typeof foldLine> | undefined, unfolded: foldChoice(s.meta) === "open" && answers.length > 0, gone: ask.state === "answered" && answers.length === 0 }];
+        return [{ id: s.id, ask, tight, lines, full, question: textOf(s), answers: optionsInLatestRound(answers.map((r) => ({ answeredAt: typeof r.meta.answeredAt === "number" ? r.meta.answeredAt : undefined, at: typeof r.meta.createdAt === "number" ? r.meta.createdAt : undefined }))), x: b.x, y: b.maxY, w: b.w, given: givenWith(base, pins, kept), held: heldByGuess(answers, (id) => { const p = editor.getShape(id as TLShapeId); return p && { type: p.type, status: "status" in p.props ? p.props.status : undefined, meta: p.meta }; }), outlines, group, finished, fold: undefined as ReturnType<typeof foldLine> | undefined, unfolded: foldChoice(s.meta) === "open" && answers.length > 0, gone: ask.state === "answered" && answers.length === 0 }];
       });
     },
     [editor],
@@ -264,6 +268,8 @@ export function AskLayer() {
         // A line that says what to do next (failed, unheard, no agent for this account) is never cut short.
         const whole = "whole" in line && line.whole === true;
         const tight = a.tight && !whole;
+        const clamp = !tight && !whole && a.lines !== undefined ? a.lines : undefined;
+        const cut = tight || clamp !== undefined;
         const beside = whole && a.full?.side === "beside";
         // On a phone, with no room beside, a whole line goes above the question: its bottom at the spot (item 265).
         const above = whole && a.full?.side === "above";
@@ -278,7 +284,7 @@ export function AskLayer() {
             ))}
             <div className={`ask-status ${line.tone}${tight ? " ask-status--tight" : ""}`} data-ask-state={a.ask.state} data-ask-tone={line.tone} data-ask-side={beside ? "beside" : above ? "above" : "under"} style={{ transform: `translate(${spot.x}px, ${spot.y + 6}px)${above ? " translateY(-100%)" : ""}`, maxWidth: statusWidth(a.w) }}>
               {(line.tone === "working" || line.tone === "waiting") && <span className="ask-pulse" />}
-              <span className="ask-status-text" title={tight ? `${line.text}${line.tone !== "done" && line.tone !== "failed" && line.tone !== "nobody" && a.given ? ` · with ${a.given}` : ""}` : undefined}>
+              <span className={`ask-status-text${clamp !== undefined ? " ask-status-text--clamp" : ""}`} style={clamp !== undefined ? { WebkitLineClamp: clamp } : undefined} title={cut ? `${line.text}${line.tone !== "done" && line.tone !== "failed" && line.tone !== "nobody" && a.given ? ` · with ${a.given}` : ""}` : undefined}>
                 {line.tone === "working" || line.tone === "done" ? "✦ " : ""}
                 {line.text}
                 {line.tone !== "done" && line.tone !== "failed" && line.tone !== "nobody" && a.given ? ` · with ${a.given}` : ""}
