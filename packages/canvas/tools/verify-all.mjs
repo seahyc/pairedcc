@@ -211,6 +211,7 @@ const CHECKS = [
   { name: 'overview-lifted', file: 'verify-overview-lifted.ts', args: (d) => [d] },
   { name: 'fold', file: 'verify-fold.mjs', args: (d) => [d] },
   { name: 'fold-comments', file: 'verify-fold-comments.mjs', args: (d) => [d] },
+  { name: 'settle-comment', file: 'verify-settle-comment.mjs', args: (d) => [d] },
   { name: 'focus', file: 'verify-focus.mjs', args: (d) => [d] },
   { name: 'focus-write', file: 'verify-focus-write.mjs', args: (d) => [d] },
   { name: 'thread-limit', file: 'verify-thread-limit.mjs', args: (d) => [d] },
