@@ -262,12 +262,16 @@ function statusLineOf(
     held?: boolean;
     /** Answered, but no answer is left on the board: undone or deleted (item 219). */
     gone?: boolean;
+    /** The answer is a question back the person has not replied to: their turn (item 303). */
+    askedBack?: boolean;
   },
 ) {
   const secs = (from: number, to: number) => `${Math.max(1, Math.round((to - from) / 1000))}s`;
   // Never "answered" over nothing: the person's undo takes the agent's answer back too, and so
   // does deleting it (item 219). Retry asks again.
   if (ask.state === "answered" && opts.gone) return { tone: "failed", text: `${ask.agent ?? "The agent"}'s answer is gone: undone or deleted.`, retry: true };
+  if (ask.state === "answered" && opts.askedBack)
+    return { tone: "done", text: `${ask.agent ?? "Agent"} asked you back in ${secs(ask.askedAt, ask.answeredAt ?? opts.now)} · Reply on its question` };
   if (ask.state === "answered")
     return {
       tone: "done",
@@ -293,6 +297,29 @@ function statusLineOf(
   if (!opts.listeners.length)
     return { tone: "nobody", text: "No agent is listening. Start one: pnpm --filter @pairedcc/canvas agent", retry: true };
   return { tone: "waiting", text: `Waiting for ${opts.listeners[0]} · ${secs(ask.askedAt, opts.now)}` };
+}
+
+/**
+ * Item 303: a card the agent placed under an ask as a question back (`answer` with
+ * `question: true`). Boards from before the mark know it by its name, "Question", under an ask.
+ */
+export function isQuestionBack(meta: Record<string, unknown>) {
+  if (typeof meta.replyTo !== "string" || meta.option !== undefined) return false;
+  return meta.questionBack === true || meta.name === "Question";
+}
+
+/**
+ * Item 303: the agent's question back that waits for the person: in the ask's latest round, with
+ * nothing yet pointed at it (`replied` holds the ids something of the person's points at, as the
+ * pink card Reply or Ask opens beside it does). Undefined once they replied, or when the latest
+ * round is an answer.
+ */
+export function askedBack(replies: readonly { id: string; meta: Record<string, unknown> }[], replied: ReadonlySet<string>) {
+  if (!replies.length) return undefined;
+  const at = Math.max(...replies.map((r) => Number(r.meta.answeredAt) || 0));
+  const latest = replies.filter((r) => (Number(r.meta.answeredAt) || 0) === at);
+  const back = latest.find((r) => isQuestionBack(r.meta));
+  return back && !replied.has(back.id) ? back.id : undefined;
 }
 
 /** The person's judgement on an object, as the board shows it: boxed (picked) or struck through (crossed out). */
