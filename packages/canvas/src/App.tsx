@@ -122,7 +122,7 @@ import { toggleSettled } from "./settled";
 import { CoverLayer, RecallLine } from "./learning/recall-ui";
 import { BoardOverview } from "./overview-ui";
 import { foldVisibility, foldedForAgent, hiddenFromAgents, threadAsk } from "./fold";
-import { endFocus, focusAtom, focusRect, focusable, startFocus } from "./focus";
+import { endFocus, focusAtom, focusRect, focusable, keepWritingInFocus, startFocus } from "./focus";
 import { firstTabStop, keepThreadsTogether, keyboardAnchor, keyboardCardSpot, KEY_CARD_BELOW, selectionAnnouncement, startsCardByTyping, stopAnnouncement, typedWhileOpening } from "./keyboard-nav";
 import { useDialogFocus, useMenuKeys } from "./focus-keys";
 import { localMcpConfig } from "./mcp-config";
@@ -1977,6 +1977,8 @@ function CanvasLayers() {
 function FocusVeil() {
   const editor = useEditor();
   const rect = useValue("focus rect", () => focusRect(editor), [editor]);
+  // A card the person writes during focus is about what is in focus: it joins it (item 281).
+  useEffect(() => keepWritingInFocus(editor), [editor]);
   // The frame or thread in focus is gone (deleted, or another page opened): end the focus, so an
   // undo or a page switch later never brings the veil back unasked.
   useEffect(() => {
