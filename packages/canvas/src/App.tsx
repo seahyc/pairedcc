@@ -17,6 +17,7 @@ import {
   Box,
   type TLComponents,
 } from "tldraw";
+import { deleteAnswersOverrides, deleteWithAnswers } from "./delete-answers";
 import {
   MousePointer2,
   Hand,
@@ -685,7 +686,7 @@ function Shell() {
       if (key === "delete" || key === "backspace") {
         event.preventDefault();
         editor.markHistoryStoppingPoint("delete");
-        editor.deleteShapes(editor.getSelectedShapeIds());
+        deleteWithAnswers(editor, editor.getSelectedShapeIds());
         return;
       }
       if (key === "escape") {
@@ -1699,9 +1700,10 @@ function Shell() {
                 </IconButton>
                 <IconButton
                   label="Delete selection"
-                  onClick={() =>
-                    editor.deleteShapes(editor.getSelectedShapeIds())
-                  }
+                  onClick={() => {
+                    editor.markHistoryStoppingPoint("delete");
+                    deleteWithAnswers(editor, editor.getSelectedShapeIds());
+                  }}
                 >
                   <Trash2 size={16} />
                 </IconButton>
@@ -2363,6 +2365,7 @@ function App() {
           shapeUtils={scratchShapes}
           getShapeVisibility={boardVisibility}
           tools={scratchTools}
+          overrides={deleteAnswersOverrides}
           hideUi
           options={editorOptions}
           components={components}

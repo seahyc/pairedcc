@@ -70,6 +70,20 @@ export const OPTION_GAP = 20;
 /** Room under the ask for its status line. */
 export const STATUS_ROOM = 46;
 
+/** One line of an ask's state line on the board (12.5 px type at 1.35 line height, page units). */
+export const STATUS_LINE_H = 12.5 * 1.35;
+
+/**
+ * How many lines an ask's state line may take when something sits `room` under its question (from
+ * `statusRoom`), or undefined when nothing does. The line starts 6 px under the question; each line
+ * it keeps ends above what is under it, and it keeps at least one (item 284: an answered question's
+ * own answers sit STATUS_ROOM under it, room for two).
+ */
+export function statusLinesFit(room: number) {
+  if (!Number.isFinite(room)) return undefined;
+  return Math.max(1, Math.floor((room - 6) / STATUS_LINE_H));
+}
+
 /** Narrowest an answer card gets on a small window. */
 export const MIN_ANSWER_W = 200;
 /** Screen room the canvas chrome takes beside an answer: the tool strip on the left, a margin on the right. */
@@ -457,9 +471,12 @@ export function placeBar(
   }
   const inside = (c: { left: number; top: number }) =>
     c.left >= minLeft && c.left + width <= viewWidth - BAR_MARGIN && c.top > 52 && c.top + height <= around.viewHeight - BAR_MARGIN;
-  const clear = (c: { left: number; top: number }) =>
-    !around.obstacles.some((o) => o.x < c.left + width && c.left < o.maxX && o.y < c.top + height && c.top < o.maxY);
-  const near = candidates.find((c) => inside(c) && clear(c));
+  const meets = (c: { left: number; top: number }, o: ScreenBox) => o.x < c.left + width && c.left < o.maxX && o.y < c.top + height && c.top < o.maxY;
+  const clear = (c: { left: number; top: number }) => !around.obstacles.some((o) => meets(c, o));
+  // The window's bottom controls (undo, zoom) hide a bar as a card would: a place under them is not
+  // clear (item 290). The tool strip is left out: on a phone the bar may cover it rather than leave.
+  const bottomControls = (around.controls ?? []).filter((c) => c.y > around.viewHeight / 2);
+  const near = candidates.find((c) => inside(c) && clear(c) && !bottomControls.some((o) => meets(c, o)));
   // Never while the person writes: a phone's keyboard may cover the bottom of the window.
   if (near || viewWidth >= DOCK_BELOW || around.dock === false) return near ?? fallback;
   // A phone with nothing clear next to the selection (options about 20 px apart): the bar docks
@@ -467,7 +484,7 @@ export function placeBar(
   const controls = around.controls ?? [];
   const floor = Math.min(around.viewHeight, ...controls.filter((c) => c.y > around.viewHeight / 2).map((c) => c.y));
   const dock = { left, top: floor - BAR_MARGIN - height, width };
-  const offControls = !controls.some((o) => o.x < dock.left + width && dock.left < o.maxX && o.y < dock.top + height && dock.top < o.maxY);
+  const offControls = !controls.some((o) => meets(dock, o));
   return inside(dock) && clear(dock) && offControls ? dock : fallback;
 }
 

@@ -27,9 +27,15 @@ export type OverviewItem = Placed & {
    * nothing else in it has words (item 214).
    */
   hint?: boolean;
-  /** Counted when it holds text: open unless settled. */
+  /** Counted when it holds text: open unless settled (`thoughtCount`). */
   thought: boolean;
   settled: boolean;
+  /** An ask whose thread is finished (`threadFinished`: picked or settled, nothing left open on it): one settled thought (item 283). */
+  decided?: boolean;
+  /** An answer in a finished thread: counted with its question, not on its own (item 283). */
+  inDecided?: boolean;
+  /** Crossed out by the person: neither open nor settled (item 283). */
+  crossed?: boolean;
   /** A card lifted out of a frame so the frame would not cut it off (#155): the id of the frame at this level it belongs to (`liftedFrame`). It is counted in that frame's box. */
   within?: string;
   /** For a frame: how many thoughts inside it are open and settled. */
@@ -117,9 +123,9 @@ export function boardGroups(items: OverviewItem[], limit = OVERVIEW_LIMIT): { gr
         open += m.inside.open;
         settled += m.inside.settled;
       }
-      if (!m.thought || m.hint) continue;
-      if (m.settled) settled++;
-      else open++;
+      const counted = thoughtCount(m);
+      if (counted === "settled") settled++;
+      else if (counted === "open") open++;
     }
     return { id: members[0].id, label: groupLabel(members, name), bounds: { x, y, w, h }, count: members.length, open, settled };
   });
@@ -128,6 +134,17 @@ export function boardGroups(items: OverviewItem[], limit = OVERVIEW_LIMIT): { gr
   // The page's totals count every group, including those past the limit that are not drawn.
   const open = groups.reduce((n, g) => n + g.open, 0), settled = groups.reduce((n, g) => n + g.settled, 0);
   return { groups: groups.slice(0, limit), more: Math.max(0, groups.length - limit), open, settled };
+}
+
+/**
+ * How one thought counts in O (item 283): a decided thread is one settled thought (its question),
+ * not its question and every option open, since the board shows it as one decided line; a
+ * crossed-out card is the person's judgement, neither open nor settled; the board's own hints and
+ * objects without words are not counted. Frames count what they hold by the same rule.
+ */
+export function thoughtCount(t: Pick<OverviewItem, "thought" | "settled" | "hint" | "decided" | "inDecided" | "crossed">): "open" | "settled" | undefined {
+  if (!t.thought || t.hint || t.inDecided || t.crossed) return undefined;
+  return t.settled || t.decided ? "settled" : "open";
 }
 
 /** What a group's counts say, in words. */
