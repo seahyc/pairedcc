@@ -445,7 +445,10 @@ export function placeBar(
   const floor = Math.min(around.viewHeight, ...controls.filter((c) => c.y > around.viewHeight / 2).map((c) => c.y));
   const dock = { left, top: floor - BAR_MARGIN - height, width };
   const offControls = !controls.some((o) => meets(dock, o));
-  return inside(dock) && clear(dock) && offControls ? dock : fallback;
+  // Never over the selection itself: a selection running past the window's bottom (a pasted note)
+  // reaches the dock, and the bar would sit on its own words (item 293).
+  const selected = { x: sel.x, y: sel.y, maxX: sel.right ?? Infinity, maxY: sel.bottom };
+  return inside(dock) && clear(dock) && offControls && !meets(dock, selected) ? dock : fallback;
 }
 
 /** Windows narrower than this (phones) may dock the selection bar at the bottom (item 274). */
