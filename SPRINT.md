@@ -1,4 +1,4 @@
-STATE: PAUSE (quota reserve)
+STATE: DONE (sprint window closed)
 
 # Canvas sprint, 27 Nov to 3 Dec 2026
 
