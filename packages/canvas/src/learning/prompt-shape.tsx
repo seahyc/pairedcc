@@ -18,7 +18,7 @@ import { revision } from "../operations";
 import { tapHandlers, type TapStore } from "../tap";
 import { authorOf } from "../scratchbook";
 import { nextRecall, recallOf, snoozeRecall } from "./recall";
-import { checkCommitKey, checkReturn, comparePan } from "./check";
+import { checkCommitKey, checkCompare, checkReturn, comparePan } from "./check";
 import { commitResponse, hiddenBy, hideRefusal, learnInput, modeCopy, skipPrompt, type PromptProps, type PromptStatus } from "./model";
 
 // PROTOTYPE learning prompt card. Objects with meta.revealAfter = <prompt id> stay
@@ -112,7 +112,8 @@ function answer(editor: Editor, shape: PromptShape, next: PromptProps, byEnter =
     else delete meta.recall;
     editor.store.update(card.id, (record) => ({ ...record, meta }));
   });
-  bringIntoView(editor, revealed, checked ? shape.id : undefined);
+  // What to compare (items 198, 286), panned with the prompt that held it (item 287).
+  bringIntoView(editor, checkCompare({ revealed, checked, ownSettled, prompt: shape.id }) as TLShapeId[], checked ? shape.id : undefined);
   if (!checked) return;
   // The board has the keyboard again, with what came back selected, so P, X, S or C act on it
   // straight away (item 200). editor.focus() alone does nothing while the editor still counts as

@@ -178,6 +178,18 @@ export function checkReturn(c: { revealed: readonly string[]; checked: string | 
 }
 
 /**
+ * What is brought into view once a check is committed or skipped, to compare (items 198, 286):
+ * the answer the check held; or the settled thought it covered, with the prompt holding what the
+ * person wrote (a covered thought is never hidden, so it is not among what came back); nothing for
+ * a guess committed before its answer came. When both do not fit, the top-left (the thought, on a
+ * phone) is shown first.
+ */
+export function checkCompare(c: { revealed: readonly string[]; checked: string | undefined; ownSettled: boolean; prompt: string }): string[] {
+  if (c.revealed.length) return [...c.revealed];
+  return c.ownSettled && c.checked ? [c.checked, c.prompt] : [];
+}
+
+/**
  * Whether any of an ask's answers is held behind the person's open guess (item 201): only then
  * does the question say "held until you commit your guess or skip". An answer the person put away
  * to explain from memory (explain-first Check me) is not behind a guess.
