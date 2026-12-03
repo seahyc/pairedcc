@@ -528,9 +528,10 @@ export function SelectionBar({ asking, setAsking, onComment, onNotice, keepInVie
   };
   const askAboutWriting = () => askSelection(editor, onNotice, keepInView);
   if (state.editing) {
-    if (state.blank) return null;
+    // An empty card says nothing, unless it was started by Ask: then it says it will be asked (item 296).
+    if (state.blank && !state.question) return null;
     // On a touch screen the hint is the way to ask: no keyboard shortcut can be pressed.
-    if (TOUCH)
+    if (TOUCH && !state.blank)
       return (
         <button
           ref={setBar}

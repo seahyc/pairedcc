@@ -130,6 +130,7 @@ const CHECKS = [
   { name: 'status-clear', file: 'verify-status-clear.mjs', args: (d) => [d] },
   { name: 'answer-after-fold', file: 'verify-answer-after-fold.mjs', args: (d) => [d] },
   { name: 'n-types', file: 'verify-n-types.mjs', args: (d) => [d] },
+  { name: 'ask-nothing', file: 'verify-ask-nothing.mjs', args: (d) => [d] },
   { name: 'paste-clear', file: 'verify-paste-clear.mjs', args: (d) => [d] },
   { name: 'paste-image-clear', file: 'verify-paste-image-clear.mjs', args: (d) => [d] },
   { name: 'paste-phone-width', file: 'verify-paste-phone-width.mjs', args: (d) => [d] },
