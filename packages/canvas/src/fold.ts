@@ -523,6 +523,20 @@ export function outlinesShown(items: readonly { id: string; box: Box; line?: { i
   });
 }
 
+/**
+ * Item 304: the cards of a thread that count as what the person was looking at when it folded:
+ * the question, its answers, and what folds with it (`attached`: their comments on its cards and
+ * the replies to those). Looking at a comment under option B is looking at the thread.
+ */
+export function landingMemberIds(askId: string, shapes: readonly { id: string; meta: Meta }[], attached: ReadonlySet<string>) {
+  return [askId, ...shapes.filter((s) => s.id !== askId && (s.meta.replyTo === askId || attached.has(s.id))).map((s) => s.id)];
+}
+
+/** Item 304: nothing selected, or all of it folded with the thread, so the person was on the thread. */
+export function foldedWithSelection(selected: readonly string[], memberIds: readonly string[]) {
+  return selected.every((id) => memberIds.includes(id));
+}
+
 /** Page units kept between a folded line brought into view and the edge of what the person can see. */
 const FOLD_LANDING_AIR = 16;
 
