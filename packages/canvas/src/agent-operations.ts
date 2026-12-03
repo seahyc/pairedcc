@@ -56,6 +56,7 @@ import { earlierQuestionOf } from "./reworded";
 import { feedbackCounts, feedbackHeading, feedbackMarkdown, filterFeedback, replyRefusal } from "./feedback";
 import { importForAgent } from "./import-board";
 import { fitInView } from "./reframe";
+import { nudgeDown } from "./ask-rules";
 
 const cardInput = z.object({
   x: z.number().finite(),
@@ -538,7 +539,6 @@ export function annotateObject(editor: Editor, value: unknown) {
   return { ...describeObject(editor, id), ...(where ? { placed: where } : {}), ...(why ? { why } : {}), ...(inputs ? { inputs } : {}) };
 }
 type Rect = { x: number; y: number; w: number; h: number };
-const hits = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
 /** The boxes of everything a new card must not cover on a page: not frames or arrows. */
 export function othersOnPage(editor: Editor, ignore: Set<string>, pageId: TLPageId = editor.getCurrentPageId()) {
@@ -550,12 +550,7 @@ export function othersOnPage(editor: Editor, ignore: Set<string>, pageId: TLPage
 
 /** Nudge a new card down until it no longer sits on top of something else. */
 export function freeSpot(editor: Editor, box: Rect, ignore: Set<string> = new Set(), pageId: TLPageId = editor.getCurrentPageId()) {
-  const others = othersOnPage(editor, ignore, pageId);
-  const spot = { ...box };
-  // Leave a little air around the new card, and keep going past a tall column of earlier answers.
-  const roomy = () => ({ x: spot.x - 8, y: spot.y - 14, w: spot.w + 16, h: spot.h + 28 });
-  for (let i = 0; i < 60 && others.some((o) => hits(roomy(), o)); i++) spot.y += 28;
-  return spot;
+  return nudgeDown(box, othersOnPage(editor, ignore, pageId));
 }
 
 /**
