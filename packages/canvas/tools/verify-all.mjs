@@ -186,6 +186,7 @@ const CHECKS = [
   { name: 'friction-249', file: 'verify-friction-249.mjs', args: (d) => [d] },
   { name: 'bar-clear', file: 'verify-bar-clear.mjs', args: (d) => [d] },
   { name: 'bar-controls', file: 'verify-bar-controls.mjs', args: (d) => [d] },
+  { name: 'dock-selection', file: 'verify-dock-selection.mjs', args: (d) => [d] },
   { name: 'friction-272', file: 'verify-friction-272.mjs', args: (d) => [d] },
   { name: 'recall-readable', file: 'verify-recall-readable.mjs', args: (d) => [d] },
   { name: 'comment-under-option', file: 'verify-comment-under-option.mjs', args: (d) => [d] },
