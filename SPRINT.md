@@ -1007,6 +1007,8 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 282. (Built, no PR (build-A): branch `claude/sprint-comment-phone-width` holds the change, verify-comment-phone-width (new, in verify-all) 6/7 → 7/7, 5 unit tests failing first, 31 related checks pass, eval all pass. The PR was not opened because line 1 read PAUSE; open it from that branch when the sprint resumes. Unclaimed.) **On a phone, a comment on an option opens under it, not under the next column (comparing beats describing; recognising beats recalling).** (Filed by build-A from a headless walk on a 390 phone with its own board.) The person writes two thoughts, sends both with ⌘↵, the agent answers with options A and B stacked beside them, the person crosses out A, selects B and presses C. B sits at x 406 to 656 with the visible board ending at 680, so `underStart` pulls the 300-wide card left to x 370 to end inside the view; that clips the column of the person's cards (ending at 374), so `freeSpot` slides it 376 px down past them and the view follows, leaving it far from B with a long arrow. Done when a card placed under its targets on a narrow view is no wider than the room from the targets' left edge to the visible board's right edge (never narrower than a floor, and 300 as before when it fits), from a tested pure rule with unit tests failing first, desktop placement unchanged, and a browser check on a phone (the walk above) and at 1440 failing before and passing after, with screenshots.
 
 ## Claims
+- 280 | claude/sprint-key-card-short | 2026-12-03T01:15Z (build-A)
+- 282 | claude/sprint-comment-phone-width | 2026-12-03T01:15Z (build-A)
 - 274 (filed as 273) | claude/sprint-bar-clear | 2026-12-02T14:10Z (build-B)
 
 ## Done
