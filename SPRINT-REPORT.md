@@ -1,8 +1,25 @@
 # Canvas sprint report, 27 Nov to 3 Dec 2026
 
-Last updated 2026-12-02T14:40Z by the review lane. Branch: `claude/sprint-int`.
+Last updated 2026-12-03T15:40Z by the review lane. Branch: `claude/sprint-int`.
 
-## Read first (2 Dec, 14:40Z)
+## Read first (3 Dec, 15:40Z)
+- **`e62fd76` (#335 to #338) is live on paired.cc** (`paired.cc deploy` success 2 Dec 14:54Z).
+- **Released this run, the first release of 3 Dec:** this report's commit (code as `6a0a02c`), carrying #339 to #357. Its deploy status is read on the next run.
+- **Read this first: #339 to #356 were merged on 3 Dec between 02:11Z and 02:44Z without a review record.** A review run merged them, then the sprint paused (02:45Z) before it wrote anything down. This run audited them after the fact: no file outside `packages/canvas`, `docs/canvas` and SPRINT changed apart from the regenerated hosted tool manifest (one description, matching `tool-defs.ts`); nothing touches workflows, deployment files or the document editor, server, SDK, CLI or document MCP server; nothing private or secret in the diff; no question box or starter chips. The full workspace and all 181 browser checks pass on the merged branch (below). I did not re-run each PR's own before/after proof.
+- **What you will notice (#339 to #357):**
+  - Menu → Earlier versions says what changed in each version ("You wrote “Which bread…”", "Verifier answered … with 3 options", "Picked “A · …”") instead of only a time and size (#357, reviewed this run).
+  - Deleting a question also deletes the agent's answers you never touched (picked, settled, edited, commented on); the ones you engaged with stay, and one undo brings everything back (#349). **This is a behaviour change you should try first** (decision below).
+  - O counts a decided thread once, as settled (#346). A question sent again gives the agent its earlier answers and marks (#353). A card written while a thread is in focus joins the focus (#345).
+  - Unfolding a thread pushes down what you wrote in its room since, instead of landing on it (#356). An answer to a question written after a fold sits under its question (#340). The state line on an answered question never runs onto its answers (#348).
+  - N then Enter keeps the column after an answer and in a short window (#343, #350). After Check me on a settled thought, the thought comes into view (#351).
+  - The selection bar keeps clear of your words where it can, never sits under the bottom controls, and on a phone docks above them without covering the selection (#341, #342, #352, #355). On a phone, a comment on an option opens under it (#344), pasted text wraps to the view (#354), and a guess and its answer show together (#347).
+  - #339 re-measured the scorecard: every row passes; the 10k zoomed-out pan reading is noise.
+- **Checks on `6a0a02c`:** full workspace green with Postgres 16 and Redis (canvas 1558, server 149 + 11 skipped, sdk 12, mcp 4, e2e 1). Headless browser suite (verify-all) 181/181 pass or ran (the real-server sync check and the legacy image modes skipped, as listed).
+- **#357 review:** proof reproduced (verify-history-changes 8/22 on the branch before it, 22/22 after; disabling one rule fails 5 unit tests). Sound; merged as-is.
+- **Decisions for you** (details under Decisions needed in `SPRINT.md`): (1) deleting a question takes its untouched answers with it (#349), alternative: keep them and mark them as orphaned; (2) O's "settled" now also covers a picked thread (#346), alternative: a third count "decided"; (3) an agent's free-standing card on a phone can land just below the window without the view moving (item 294 dropped); (4) still open: should rewriting an agent's card make it yours?
+- **Backlog:** filed 299 (Earlier versions fetches every kept revision to describe them; fetch only what is in view) and 300 (a version's Restore button should be announced with its change line), both from reviewing #357. Both, plus #358 to #363, arrived while this run's browser suite ran and are next.
+
+## Earlier (2 Dec, 14:40Z)
 - **Two releases this run, both of 2 Dec.** `5a90f19` (#311 to #334) is **live on paired.cc** (`paired.cc deploy` success 14:39Z). Then #335 to #338 arrived, were reviewed and merged, and went out as this report's commit at about 14:45Z, the third and last release allowed today; its deploy status is read on the next run.
 - **Also merged after the first release (#335 to #338):** a comment on option A of a row goes under A, not under its neighbour B (#335); Enter on a selected card opens it at the end even with the mouse resting on it (#336, from my item 275); spec and AGENT_API brought up to #334 (#337); #323's browser undo check now really checks the person's cards stay put (#338, item 276). Checks on `1a5f5aa`: workspace green (canvas 1466, server 149 + 11 skipped, sdk 12, mcp 4, e2e 1); browser checks comment-under-option, dblclick-caret, paste-image-clear, comment-in-view, write-beside and calm pass.
 - **Sixteen PRs reviewed and merged (#323 to #338); none rejected.** The 03:11Z run's merges (#311 to #322) were never released (the sprint paused before the headless suite finished), so this release carries #311 to #334.
@@ -275,7 +292,7 @@ Last updated 2026-12-02T14:40Z by the review lane. Branch: `claude/sprint-int`.
 | `8177fac` (code as `7e5f412`) | 1 Dec ~14:40Z | `success`, live on paired.cc 2026-12-01T14:53Z | #263 to #289: phone fixes (readable reopen and tour, panels, shortcuts, taps, N then Enter), ⌘D beside and fresh copies, folded threads take their comments, answer-gone line, replies and comments in view, O counts only what was written, agent tasks 47 to 49 |
 | `ee5955d` (code as `576b155`) | 2 Dec ~02:38Z | `success`, live on paired.cc 2026-12-02T02:38Z | #296 to #310: new cards, comments and pasted text land beside what is there; N then typing writes; N then Enter continues the column on a phone; readable framing for imports, O and the queue on a phone; stale flag and recall line fit; held answer keeps the view; annotate echoes inputs; agent task 50 and the 49-task attempt |
 | `5a90f19` (code as `d226f47`) | 2 Dec ~14:36Z | `success`, live on paired.cc 2026-12-02T14:39Z | #311 to #334: pasted images land clear, headings name piles, double-click keeps your words, phone fold and re-ask lines fit, N then Enter after a fold, ✦ off the words, reframe above the bottom bars; agent friction fixes, task 51, 50/50 attempt |
-| this report's commit (code as `1a5f5aa`) | 2 Dec ~14:45Z | read on the next run | #335 to #338: comment on an option goes under it, Enter opens a card at the end, spec sync, paste undo check |
+| `e62fd76` (code as `1a5f5aa`) | 2 Dec ~14:45Z | `success`, live on paired.cc 2026-12-02T14:54Z | #335 to #338: comment on an option goes under it, Enter opens a card at the end, spec sync, paste undo check |
 ## Notes from the 26 Nov review (still relevant)
 - **This run (11:55Z to 13:50Z): 52 PRs reviewed and merged, #40 to #90 and #96; none rejected.**
   Each was merged with the integration branch, then built and tested across the workspace
@@ -485,8 +502,28 @@ Scorecard from `pnpm eval:canvas` at 2026-12-02T14:46Z on `a259a2f`:
 <!-- scorecard:end -->
 
 The scorecard above is the full `pnpm eval:canvas` on `a259a2f` (the code of `1a5f5aa`, #338, plus a claims line), the first run of every row since 29 Nov (`3b26ed2`; performance last on 30 Nov, `00aab30`), so it covers #211 to #338 (item 279). Every row passes. Agent usability is the recorded 50-task attempt of 2 Dec (#332); task 51 (#331) came after it, hence 50/51. **The 10k pan zoomed to fit reads "regressed" (47 → 93.5 ms) and is container noise, not a regression:** two repeat runs of the performance measure alone on the same tree gave 48.2 and 91.7 ms, the sample medians in each run split between about 45 and about 105 ms (30 Nov's recorded run spread from 41 to 98, typical 72.9), and the reading figure at 100% zoom is 16.7 to 16.9 ms in all three runs. The 1k figures are level or better (load 998 ms, pan 16.6, drag with 100 comment arrows 27.3 against 29.5). The 10k load (7968; repeats 6062 and 6692, against 6772) moves within the same noise.
+| this report's commit (code as `6a0a02c`) | 3 Dec ~15:40Z | read on the next run | #339 to #357: earlier versions say what changed; deleting a question takes its untouched answers; O counts a decided thread once; re-asked questions carry earlier answers; unfold pushes down; selection bar placement and phone dock; phone comment, paste and guess fixes; N then Enter column fixes |
 
 ## Merged
+- [#357](https://github.com/seahyc/pairedcc/pull/357) Earlier versions say what changed in each one. Reviewed this run; proof reproduced.
+- [#356](https://github.com/seahyc/pairedcc/pull/356) Unfolding a thread pushes down what was written in its room since. (Merged 3 Dec 02:44Z, no review record; audited.)
+- [#355](https://github.com/seahyc/pairedcc/pull/355) On a phone, the docked selection bar never covers the selection. (Audited, as are all to #339.)
+- [#354](https://github.com/seahyc/pairedcc/pull/354) On a phone, pasted text wraps to the visible board.
+- [#353](https://github.com/seahyc/pairedcc/pull/353) A question sent again gives the agent its earlier answers and marks.
+- [#352](https://github.com/seahyc/pairedcc/pull/352) The selection bar is never placed under the bottom controls.
+- [#351](https://github.com/seahyc/pairedcc/pull/351) After Check me on a settled thought, the thought comes into view.
+- [#350](https://github.com/seahyc/pairedcc/pull/350) N then Enter after an answered question keeps its column.
+- [#349](https://github.com/seahyc/pairedcc/pull/349) Deleting a question takes its untouched answers with it.
+- [#348](https://github.com/seahyc/pairedcc/pull/348) An answered question's state line never runs onto its answers.
+- [#347](https://github.com/seahyc/pairedcc/pull/347) On a phone, a committed guess and its answer show together.
+- [#346](https://github.com/seahyc/pairedcc/pull/346) O counts a decided thread once, as settled.
+- [#345](https://github.com/seahyc/pairedcc/pull/345) A card written while a thread is in focus joins the focus.
+- [#344](https://github.com/seahyc/pairedcc/pull/344) On a phone, a comment on an option opens under it.
+- [#343](https://github.com/seahyc/pairedcc/pull/343) N then Enter in a short window goes under the last thought.
+- [#342](https://github.com/seahyc/pairedcc/pull/342) On a phone, the selection bar docks above the bottom controls.
+- [#341](https://github.com/seahyc/pairedcc/pull/341) The selection bar keeps clear of the board's words when a clear place exists.
+- [#340](https://github.com/seahyc/pairedcc/pull/340) An answer to a question written after a fold sits under its question.
+- [#339](https://github.com/seahyc/pairedcc/pull/339) Scorecard re-measured: every row passes.
 - [#338](https://github.com/seahyc/pairedcc/pull/338) verify-paste-image-clear's undo check confirms the person's objects did not move (test code only).
 - [#337](https://github.com/seahyc/pairedcc/pull/337) Working spec and AGENT_API after #323 to #334.
 - [#336](https://github.com/seahyc/pairedcc/pull/336) Enter on a selected card opens it at the end, wherever the mouse rests.

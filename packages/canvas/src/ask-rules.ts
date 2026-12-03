@@ -777,6 +777,26 @@ export function landingBox(ask: Rect, answers: readonly Rect[], roomHeight: numb
 }
 
 /**
+ * Item 301: how far to move each of an answer's cards (page units) so every row of options sits
+ * `gap` under the drawn row above it. Rows were stacked at the heights the cards estimated when
+ * made; a card drawn shorter leaves a wider gap under it. Cards with the same top are one row and
+ * move together; a row is only pulled up, never pushed down onto what lies below.
+ */
+export function closeRowGaps(cards: readonly { y: number; h: number }[], gap = OPTION_GAP): number[] {
+  const tops = [...new Set(cards.map((c) => Math.round(c.y)))].sort((a, b) => a - b);
+  const shift = new Map<number, number>();
+  let bottom = -Infinity;
+  for (const top of tops) {
+    const row = cards.filter((c) => Math.round(c.y) === top);
+    const target = bottom + gap;
+    const dy = Number.isFinite(bottom) && top - target >= 0.5 ? target - top : 0;
+    shift.set(top, dy);
+    bottom = Math.max(...row.map((c) => c.y + dy + c.h));
+  }
+  return cards.map((c) => shift.get(Math.round(c.y)) ?? 0);
+}
+
+/**
  * How much space each option card needs above one of its dimension lines so that line sits level
  * with the lowest one in its row. `offsets` are where each card's line starts below the card's
  * top and `rows` which row each card is in, in page units; the result is in page units too.

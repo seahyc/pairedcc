@@ -1,7 +1,7 @@
 import type { Editor, TLPageId, TLShape, TLShapeId } from "tldraw";
 import { learningVisibility } from "./learning/prompt-shape";
 import { textLines } from "./text-lines";
-import { followers } from "./follow";
+import { followPause, followers } from "./follow";
 import { returnsOnFold, unfoldPushes, type UnfoldPushed } from "./grow-push";
 import { foldLineBoxes } from "./write-spot";
 
@@ -423,13 +423,34 @@ export function toggleFold(editor: Editor, askId: string) {
   if (next !== "open") editor.setSelectedShapes(editor.getSelectedShapeIds().filter((id) => id !== ask.id && !answers.some((a) => a.id === id)));
 }
 
-const moveDown = (editor: Editor, moves: ReadonlyMap<string, number>) =>
-  editor.updateShapes(
-    [...moves].flatMap(([id, dy]) => {
-      const s = editor.getShape(id as TLShapeId);
-      return s && !s.isLocked ? [{ id: s.id, type: s.type, y: s.y + dy }] : [];
-    }),
-  );
+/**
+ * Item 295: what to do for a thread whose saved state is folded (`folded`) when the person is on
+ * it or not (`on`: one of its objects selected or being written, which shows it, #144), given
+ * whether it already made room (`pushed`). Shown by Tab, it makes room as a pressed line does
+ * (#356); when the person moves on and it folds again, the room is given back; a thread that
+ * stops folding at all stays in view, so what it pushed stays where it is.
+ */
+export function peekStep(s: { folded: boolean; on: boolean; pushed: boolean }): "push" | "return" | "keep" | undefined {
+  if (!s.pushed) return s.folded && s.on ? "push" : undefined;
+  if (!s.folded) return "keep";
+  return s.on ? undefined : "return";
+}
+
+/** Moves each shape down (or up) by its amount. It moves the followers itself, so the drag follower stays out. */
+function moveDown(editor: Editor, moves: ReadonlyMap<string, number>) {
+  const was = followPause.active;
+  followPause.active = true;
+  try {
+    editor.updateShapes(
+      [...moves].flatMap(([id, dy]) => {
+        const s = editor.getShape(id as TLShapeId);
+        return s && !s.isLocked ? [{ id: s.id, type: s.type, y: s.y + dy }] : [];
+      }),
+    );
+  } finally {
+    followPause.active = was;
+  }
+}
 
 /**
  * Pushes down what the thread, shown again, would cover under its folded line (item 292), with the
@@ -468,6 +489,84 @@ function makeRoomToUnfold(editor: Editor, ask: TLShape, answers: readonly TLShap
     if (s) saved[id] = { dy: moves.get(id)!, y: s.y };
   }
   return saved;
+}
+
+/**
+ * Item 295: a folded thread shown because the person is on it (Tab onto its question) makes room
+ * under its line as a pressed line does (#356), and gives it back when it folds again as they move
+ * on. It is only a look, so neither is an undo step; what it pushed is saved on the ask
+ * (`meta.peekPushed`), so a reload while it was open still gives the room back. `paused` is true
+ * while undo or redo replays history. Returns the unregister function.
+ */
+export function makeRoomWhileOn(editor: Editor, paused: () => boolean) {
+  const sweep = () => {
+    if (paused()) return;
+    // Only threads that made room, and the one the person is on, can change.
+    const candidates = new Set<string>();
+    for (const s of editor.getCurrentPageShapes()) if (s.meta.peekPushed && isAsk(s)) candidates.add(s.id);
+    for (const id of [...editor.getSelectedShapeIds(), editor.getEditingShapeId()]) {
+      const s = id ? editor.getShape(id) : undefined;
+      const ask = s && threadAsk(editor, s);
+      if (ask) candidates.add(ask.id);
+    }
+    if (!candidates.size) return;
+    editor.run(() => {
+      for (const id of candidates) {
+        const ask = editor.getShape(id as TLShapeId);
+        if (!ask || !isAsk(ask)) continue;
+        const answers = answersOf(editor, ask);
+        const folded = foldedShown(ask.meta, answers.map((a) => a.meta), false, threadBlocked(editor, ask)) || crowded(editor, ask);
+        const step = peekStep({ folded, on: !isFoldedNow(editor, ask), pushed: Boolean(ask.meta.peekPushed) });
+        if (!step) continue;
+        const meta = { ...ask.meta };
+        if (step === "push") {
+          const pushed = makeRoomToUnfold(editor, ask, answers);
+          if (!Object.keys(pushed).length) continue;
+          meta.peekPushed = pushed;
+        } else {
+          if (step === "return") {
+            const now = new Map<string, number>();
+            for (const pid of Object.keys(meta.peekPushed as object)) {
+              const p = editor.getShape(pid as TLShapeId);
+              if (p) now.set(pid, p.y);
+            }
+            moveDown(editor, returnsOnFold(meta.peekPushed, now));
+          }
+          delete meta.peekPushed;
+        }
+        editor.store.update(ask.id, (record) => ({ ...record, meta }));
+      }
+    }, { history: "ignore" });
+  };
+  // Run after the change that set it off, outside its transaction: moves made inside another
+  // change's side effects reach the drag follower after followPause is lifted, and a selected card's
+  // answers would move twice.
+  let queued = false;
+  const soon = () => {
+    if (queued) return;
+    queued = true;
+    queueMicrotask(() => {
+      queued = false;
+      sweep();
+    });
+  };
+  const off = editor.sideEffects.registerAfterChangeHandler("instance_page_state", (previous, next) => {
+    if (previous.editingShapeId !== next.editingShapeId || previous.selectedShapeIds !== next.selectedShapeIds) soon();
+  });
+  // A board reloaded while a thread was open for a look gives its room back: the board arrives
+  // after this is registered, so a sweep follows any ask that comes in having made room.
+  // Loading a board puts its records without side effects, so the store's own listener is used.
+  const offCreate = editor.store.listen(
+    ({ changes }) => {
+      for (const r of Object.values(changes.added)) if (r.typeName === "shape" && (r as TLShape).meta.peekPushed) return soon();
+    },
+    { scope: "document" },
+  );
+  sweep();
+  return () => {
+    off();
+    offCreate();
+  };
 }
 
 /**
@@ -521,6 +620,20 @@ export function outlinesShown(items: readonly { id: string; box: Box; line?: { i
     seen.add(shown.id);
     return [{ id: shown.id, x: shown.box.x, y: shown.box.y, w: shown.box.w, h: shown.box.h }];
   });
+}
+
+/**
+ * Item 304: the cards of a thread that count as what the person was looking at when it folded:
+ * the question, its answers, and what folds with it (`attached`: their comments on its cards and
+ * the replies to those). Looking at a comment under option B is looking at the thread.
+ */
+export function landingMemberIds(askId: string, shapes: readonly { id: string; meta: Meta }[], attached: ReadonlySet<string>) {
+  return [askId, ...shapes.filter((s) => s.id !== askId && (s.meta.replyTo === askId || attached.has(s.id))).map((s) => s.id)];
+}
+
+/** Item 304: nothing selected, or all of it folded with the thread, so the person was on the thread. */
+export function foldedWithSelection(selected: readonly string[], memberIds: readonly string[]) {
+  return selected.every((id) => memberIds.includes(id));
 }
 
 /** Page units kept between a folded line brought into view and the edge of what the person can see. */
