@@ -997,12 +997,14 @@ p {
   stroke: #c8125a;
   stroke-width: 3;
 }
+/* In the corner the card's padding leaves, so a full first line never runs under it (item 263). */
 .scratch-spark {
   position: absolute;
-  top: 10px;
-  right: 12px;
+  top: 2px;
+  right: 2px;
   color: #3a2fd0;
-  font-size: 16px;
+  font-size: 12px;
+  line-height: 1;
 }
 .scratch-spark.inline {
   top: 1px;

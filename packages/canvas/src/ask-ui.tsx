@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { atom, startEditingShapeWithRichText, useEditor, useValue, type Editor, type TLShape, type TLShapeId } from "tldraw";
 import { agentActivity, agentListeners, agentLink, announceAsk, chatAgentActivity } from "./agent-client";
-import { visibleBoard } from "./comment-spot";
+import { visibleBoard, visibleBoardWidth } from "./comment-spot";
 import { askDirect, askOf, createAsk, describeAsk, retryAsk, shouldSend, writtenByPerson } from "./asks";
 import { textLines } from "./text-lines";
-import { announceState, askAnnouncement, askStatusLine, isQuestion, liveText, optionsInLatestRound, retryLabel, BAR_MARGIN, placeBar, statusRoom, statusSpot, statusWidth, STATUS_ROOM, ownAnswersInWay, fullLineSpot } from "./ask-rules";
+import { announceState, askAnnouncement, askStatusLine, isQuestion, liveText, optionsInLatestRound, retryLabel, BAR_MARGIN, placeBar, statusRoom, statusSpot, statusWidth, STATUS_ROOM, ownAnswersInWay, fullLineSpot, statusView } from "./ask-rules";
 import { sourceOf } from "./import-meta";
 import { bringCited, citedBy, selectedRecords, sideBySide } from "./import-board";
 import { richTextPlain, shapeName } from "./operations";
@@ -14,7 +14,7 @@ import { isLeftOut, isPinned, leftOutLabel, pinnedLabel, toggleLeftOut, togglePi
 import { toggleSettled } from "./settled";
 import { unclipFromFrame } from "./frame-edge";
 import { tapHandlers, type TapStore } from "./tap";
-import { attachmentsOf, FOLD_LINE_H, foldChoice, foldLandingShift, foldLine, foldVisibility, foldWidth, isFoldedNow, outlinesShown, threadAsk, threadBlocked, threadFinished, toggleFold } from "./fold";
+import { attachmentsOf, FOLD_LINE_H, foldChoice, foldFit, foldLandingShift, foldLine, foldVisibility, foldWidth, isFoldedNow, outlinesShown, threadAsk, threadBlocked, threadFinished, toggleFold } from "./fold";
 import { prototypeEnabled } from "./prototype-flags";
 import { TOUCH, keys } from "./keys";
 import { checkable, startCheck } from "./learning/check-ui";
@@ -119,6 +119,7 @@ export function AskLayer() {
       const anyPinned = editor.getCurrentPageShapes().some((s) => isPinned(s.meta));
       // What a folded line must stop short of: collected on the first folded thread, once per page.
       let neighbours: Neighbour[] | undefined;
+      let visibleW: number | undefined;
       // Each folded thread's line on the page, measured once: drawn there, and outlined there in
       // place of its folded-away cards when another ask was given them (item 208).
       const lines = new Map<string, { x: number; y: number; w: number; h: number } | undefined>();
@@ -126,7 +127,8 @@ export function AskLayer() {
         if (!lines.has(ask.id)) {
           const b = editor.getShapePageBounds(ask);
           const answers = editor.getCurrentPageShapes().filter((r) => r.meta.replyTo === ask.id);
-          lines.set(ask.id, b && isFoldedNow(editor, ask) ? { x: b.x, y: b.y, w: foldWidth(b, answers.flatMap((r) => editor.getShapePageBounds(r) ?? []), foldNeighbours(editor, (neighbours ??= pageBoxes(editor)), ask, b, answers)), h: FOLD_LINE_H } : undefined);
+          // Never wider than the visible board, so on a phone it ends inside the window (item 267).
+          lines.set(ask.id, b && isFoldedNow(editor, ask) ? { x: b.x, y: b.y, w: foldFit(foldWidth(b, answers.flatMap((r) => editor.getShapePageBounds(r) ?? []), foldNeighbours(editor, (neighbours ??= pageBoxes(editor)), ask, b, answers)), (visibleW ??= visibleBoardWidth(editor)), b.w), h: FOLD_LINE_H } : undefined);
         }
         return lines.get(ask.id);
       };
@@ -176,7 +178,7 @@ export function AskLayer() {
         const tight = statusRoom(b, near, statusWidth(b.w)) < STATUS_ROOM;
         // A line that is never cut short goes beside the question rather than over that card, when
         // that is on screen (only then is the view read, so panning does not recompute every ask).
-        const full = fullLineSpot(b, near, statusWidth(b.w), editor.getViewportPageBounds());
+        const full = fullLineSpot(b, near, statusWidth(b.w), statusView(editor.getViewportPageBounds(), editor.getZoomLevel()));
         return [{ id: s.id, ask, tight, full, question: textOf(s), answers: optionsInLatestRound(answers.map((r) => ({ answeredAt: typeof r.meta.answeredAt === "number" ? r.meta.answeredAt : undefined, at: typeof r.meta.createdAt === "number" ? r.meta.createdAt : undefined }))), x: b.x, y: b.maxY, w: b.w, given: givenWith(base, pins, kept), held: heldByGuess(answers, (id) => { const p = editor.getShape(id as TLShapeId); return p && { type: p.type, status: "status" in p.props ? p.props.status : undefined, meta: p.meta }; }), outlines, group, finished, fold: undefined as ReturnType<typeof foldLine> | undefined, unfolded: foldChoice(s.meta) === "open" && answers.length > 0, gone: ask.state === "answered" && answers.length === 0 }];
       });
     },
@@ -263,7 +265,9 @@ export function AskLayer() {
         const whole = "whole" in line && line.whole === true;
         const tight = a.tight && !whole;
         const beside = whole && a.full?.side === "beside";
-        const spot = beside && a.full ? { x: a.full.x, y: a.full.y - 6 } : { x: a.x, y: a.y };
+        // On a phone, with no room beside, a whole line goes above the question: its bottom at the spot (item 265).
+        const above = whole && a.full?.side === "above";
+        const spot = (beside || above) && a.full ? { x: a.full.x, y: a.full.y - 6 } : { x: a.x, y: a.y };
         return (
           <div key={a.id}>
             {a.group && (
@@ -272,7 +276,7 @@ export function AskLayer() {
             {a.outlines.map((o) => (
               <div key={o.id} className="ask-given" style={{ transform: `translate(${o.x - 6}px, ${o.y - 6}px)`, width: o.w + 12, height: o.h + 12 }} />
             ))}
-            <div className={`ask-status ${line.tone}${tight ? " ask-status--tight" : ""}`} data-ask-state={a.ask.state} data-ask-tone={line.tone} data-ask-side={beside ? "beside" : "under"} style={{ transform: `translate(${spot.x}px, ${spot.y + 6}px)`, maxWidth: statusWidth(a.w) }}>
+            <div className={`ask-status ${line.tone}${tight ? " ask-status--tight" : ""}`} data-ask-state={a.ask.state} data-ask-tone={line.tone} data-ask-side={beside ? "beside" : above ? "above" : "under"} style={{ transform: `translate(${spot.x}px, ${spot.y + 6}px)${above ? " translateY(-100%)" : ""}`, maxWidth: statusWidth(a.w) }}>
               {(line.tone === "working" || line.tone === "waiting") && <span className="ask-pulse" />}
               <span className="ask-status-text" title={tight ? `${line.text}${line.tone !== "done" && line.tone !== "failed" && line.tone !== "nobody" && a.given ? ` · with ${a.given}` : ""}` : undefined}>
                 {line.tone === "working" || line.tone === "done" ? "✦ " : ""}
