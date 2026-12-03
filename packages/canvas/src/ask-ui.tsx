@@ -5,7 +5,7 @@ import { agentActivity, agentListeners, agentLink, announceAsk, chatAgentActivit
 import { visibleBoard, visibleBoardWidth } from "./comment-spot";
 import { askDirect, askOf, createAsk, describeAsk, retryAsk, shouldSend, writtenByPerson } from "./asks";
 import { textLines } from "./text-lines";
-import { announceState, askAnnouncement, askStatusLine, isQuestion, liveText, optionsInLatestRound, retryLabel, BAR_MARGIN, placeBar, statusRoom, statusSpot, statusWidth, STATUS_ROOM, ownAnswersInWay, fullLineSpot, statusView } from "./ask-rules";
+import { announceState, askAnnouncement, askStatusLine, isQuestion, liveText, optionsInLatestRound, retryLabel, BAR_MARGIN, placeBar, statusRoom, statusLinesFit, statusSpot, statusWidth, STATUS_ROOM, ownAnswersInWay, fullLineSpot, statusView } from "./ask-rules";
 import { sourceOf } from "./import-meta";
 import { bringCited, citedBy, selectedRecords, sideBySide } from "./import-board";
 import { richTextPlain, shapeName } from "./operations";
@@ -19,6 +19,7 @@ import { prototypeEnabled } from "./prototype-flags";
 import { TOUCH, keys } from "./keys";
 import { checkable, startCheck } from "./learning/check-ui";
 import { heldByGuess } from "./learning/check";
+import { windowControlBoxes } from "./window-controls";
 
 /** A key cap, left out on a touch screen where it names a key nobody has. */
 const Kbd = ({ children }: { children: string }) => (TOUCH ? null : <kbd>{children}</kbd>);
@@ -149,7 +150,7 @@ export function AskLayer() {
         // Not finished while the person left something open on it (item 220).
         const finished = threadFinished(s.meta, answers.map((r) => r.meta), threadBlocked(editor, s));
         if (isFoldedNow(editor, s))
-          return [{ id: s.id, ask, tight: false, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: lineOf(s)?.w ?? b.w, given: "", held: false, outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(linesOf(s), answers.map((r) => ({ text: linesOf(r), meta: r.meta })), !threadFinished(s.meta, answers.map((r) => r.meta)), attachmentsOf(editor, s).comments), unfolded: false, gone: false }];
+          return [{ id: s.id, ask, tight: false, lines: undefined as number | undefined, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: lineOf(s)?.w ?? b.w, given: "", held: false, outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(linesOf(s), answers.map((r) => ({ text: linesOf(r), meta: r.meta })), !threadFinished(s.meta, answers.map((r) => r.meta)), attachmentsOf(editor, s).comments), unfolded: false, gone: false }];
         const focused = selected.has(s.id) || answers.some((r) => selected.has(r.id)) || ask.state === "working";
         const view = focused || anyLeftOut || anyPinned ? describeAsk(editor, s) : undefined;
         const pinnedIds = view?.pinned?.map((p) => p.id) ?? [];
@@ -175,10 +176,14 @@ export function AskLayer() {
         // Its own answers too while it is asked again: an earlier answer still sits under it (item 252).
         const near = editor.getCurrentPageShapes().filter((o) => o.id !== s.id && o.type !== "arrow" && o.type !== "frame" && (o.meta.replyTo !== s.id || (ownAnswersInWay(ask.state) && !editor.isShapeHidden(o)))).flatMap((o) => editor.getShapePageBounds(o) ?? []);
         const tight = statusRoom(b, near, statusWidth(b.w)) < STATUS_ROOM;
+        // Item 284: what sits under the question, its own answers included, bounds how many lines
+        // the state line keeps; the answers leave room for two, and a longer line is cut, not drawn over them.
+        const own = editor.getCurrentPageShapes().filter((o) => o.meta.replyTo === s.id && o.type !== "arrow" && !editor.isShapeHidden(o)).flatMap((o) => editor.getShapePageBounds(o) ?? []);
+        const lines = statusLinesFit(statusRoom(b, [...near, ...own], statusWidth(b.w)));
         // A line that is never cut short goes beside the question rather than over that card, when
         // that is on screen (only then is the view read, so panning does not recompute every ask).
         const full = fullLineSpot(b, near, statusWidth(b.w), statusView(editor.getViewportPageBounds(), editor.getZoomLevel()));
-        return [{ id: s.id, ask, tight, full, question: textOf(s), answers: optionsInLatestRound(answers.map((r) => ({ answeredAt: typeof r.meta.answeredAt === "number" ? r.meta.answeredAt : undefined, at: typeof r.meta.createdAt === "number" ? r.meta.createdAt : undefined }))), x: b.x, y: b.maxY, w: b.w, given: givenWith(base, pins, kept), held: heldByGuess(answers, (id) => { const p = editor.getShape(id as TLShapeId); return p && { type: p.type, status: "status" in p.props ? p.props.status : undefined, meta: p.meta }; }), outlines, group, finished, fold: undefined as ReturnType<typeof foldLine> | undefined, unfolded: foldChoice(s.meta) === "open" && answers.length > 0, gone: ask.state === "answered" && answers.length === 0 }];
+        return [{ id: s.id, ask, tight, lines, full, question: textOf(s), answers: optionsInLatestRound(answers.map((r) => ({ answeredAt: typeof r.meta.answeredAt === "number" ? r.meta.answeredAt : undefined, at: typeof r.meta.createdAt === "number" ? r.meta.createdAt : undefined }))), x: b.x, y: b.maxY, w: b.w, given: givenWith(base, pins, kept), held: heldByGuess(answers, (id) => { const p = editor.getShape(id as TLShapeId); return p && { type: p.type, status: "status" in p.props ? p.props.status : undefined, meta: p.meta }; }), outlines, group, finished, fold: undefined as ReturnType<typeof foldLine> | undefined, unfolded: foldChoice(s.meta) === "open" && answers.length > 0, gone: ask.state === "answered" && answers.length === 0 }];
       });
     },
     [editor],
@@ -263,6 +268,8 @@ export function AskLayer() {
         // A line that says what to do next (failed, unheard, no agent for this account) is never cut short.
         const whole = "whole" in line && line.whole === true;
         const tight = a.tight && !whole;
+        const clamp = !tight && !whole && a.lines !== undefined ? a.lines : undefined;
+        const cut = tight || clamp !== undefined;
         const beside = whole && a.full?.side === "beside";
         // On a phone, with no room beside, a whole line goes above the question: its bottom at the spot (item 265).
         const above = whole && a.full?.side === "above";
@@ -277,7 +284,7 @@ export function AskLayer() {
             ))}
             <div className={`ask-status ${line.tone}${tight ? " ask-status--tight" : ""}`} data-ask-state={a.ask.state} data-ask-tone={line.tone} data-ask-side={beside ? "beside" : above ? "above" : "under"} style={{ transform: `translate(${spot.x}px, ${spot.y + 6}px)${above ? " translateY(-100%)" : ""}`, maxWidth: statusWidth(a.w) }}>
               {(line.tone === "working" || line.tone === "waiting") && <span className="ask-pulse" />}
-              <span className="ask-status-text" title={tight ? `${line.text}${line.tone !== "done" && line.tone !== "failed" && line.tone !== "nobody" && a.given ? ` · with ${a.given}` : ""}` : undefined}>
+              <span className={`ask-status-text${clamp !== undefined ? " ask-status-text--clamp" : ""}`} style={clamp !== undefined ? { WebkitLineClamp: clamp } : undefined} title={cut ? `${line.text}${line.tone !== "done" && line.tone !== "failed" && line.tone !== "nobody" && a.given ? ` · with ${a.given}` : ""}` : undefined}>
                 {line.tone === "working" || line.tone === "done" ? "✦ " : ""}
                 {line.text}
                 {line.tone !== "done" && line.tone !== "failed" && line.tone !== "nobody" && a.given ? ` · with ${a.given}` : ""}
@@ -379,6 +386,32 @@ export function AutoAsk({ keepInView }: { keepInView: (box: Box) => void }) {
  * The next step, shown at the moment it is possible: a small bar on the selection with
  * Ask, Pick, Cross out and Comment. Ask sends what is written; there is no question box.
  */
+// Shapes the bar may sit over without hiding anyone's words: lines, strokes and the frames that hold things.
+const BAR_SEE_THROUGH = new Set(["arrow", "frame", "draw", "line", "highlight", "group"]);
+// Small grey labels (a caption, an import's "3 records from paste" line): covering one for a moment
+// costs less than taking the room under the selection, where its suggestions go.
+const BAR_OVER_LABELS = new Set(["caption", "sourceNote"]);
+
+/** What the selection bar should not cover, in screen pixels: the board's other objects in view and the asks' state lines (item 273). */
+function barObstacles(editor: Editor) {
+  const selected = new Set<string>(editor.getSelectedShapeIds());
+  const view = editor.getViewportPageBounds();
+  const obstacles: { x: number; y: number; maxX: number; maxY: number }[] = [];
+  for (const s of editor.getCurrentPageShapes()) {
+    if (selected.has(s.id) || BAR_SEE_THROUGH.has(s.type) || editor.isShapeHidden(s)) continue;
+    if (BAR_OVER_LABELS.has(String((s.props as { tone?: unknown }).tone))) continue;
+    const b = editor.getShapePageBounds(s);
+    if (!b || b.maxX < view.x || b.x > view.maxX || b.maxY < view.y || b.y > view.maxY) continue;
+    const a = editor.pageToScreen({ x: b.x, y: b.y }), z = editor.pageToScreen({ x: b.maxX, y: b.maxY });
+    obstacles.push({ x: a.x, y: a.y, maxX: z.x, maxY: z.y });
+  }
+  for (const el of document.querySelectorAll(".ask-status")) {
+    const r = el.getBoundingClientRect();
+    if (r.width && r.height) obstacles.push({ x: r.left, y: r.top, maxX: r.right, maxY: r.bottom });
+  }
+  return { obstacles, viewHeight: window.innerHeight, controls: windowControlBoxes() };
+}
+
 export function SelectionBar({ asking, setAsking, onComment, onNotice, keepInView }: {
   asking: boolean;
   setAsking: (open: boolean) => void;
@@ -404,6 +437,7 @@ export function SelectionBar({ asking, setAsking, onComment, onNotice, keepInVie
         x: Math.round(from.x),
         y: Math.round(from.y),
         bottom: Math.round(to.y),
+        right: Math.round(to.x),
         editing: Boolean(editor.getEditingShapeId()),
         picked: shapes.every((s) => s.meta.mark === "picked"),
         rejected: shapes.every((s) => s.meta.mark === "rejected"),
@@ -469,7 +503,7 @@ export function SelectionBar({ asking, setAsking, onComment, onNotice, keepInVie
 
   // The Ask box asks for 430 px; the bar is as wide as its buttons. Both narrow to the window.
   // The Ask box keeps its usual place; the bar is lifted by its real height when its buttons wrap.
-  const placed = placeBar(state, measured || 380, viewWidth, state.editing ? undefined : measuredHeight || undefined);
+  const placed = placeBar(state, measured || 380, viewWidth, state.editing ? undefined : measuredHeight || undefined, { ...barObstacles(editor), dock: !state.editing });
   const { left, width } = placed;
   // A selection taller than the screen (two records far apart) keeps the bar on screen
   // instead of pushing it out of reach.
