@@ -7,14 +7,14 @@ import { HUMAN, authorOf, inkTargets, resolveMark } from "./scratchbook";
 import { hasCommentRow } from "./feedback";
 import { atomic, createCard, createComment } from "./agent-operations";
 import { foldLineBoxes } from "./write-spot";
-import { ANSWER_CHROME, BESIDE_GAP, answerObstacles, nudgeDown, slideBelow, OPTION_GAP, answerLayout, answerTexts, levelGaps, levelPadsOf, readsAsAnswerTo, slideRight, optionRichText, pickAnswerSpot, capWords, isQuestion, besideFor, describeImage, inkText, markOf, mergeHistory, type AskMark, type HistoryEntry, withPenMarks } from "./ask-rules";
+import { ANSWER_CHROME, BESIDE_GAP, answerObstacles, nudgeDown, slideBelow, OPTION_GAP, answerLayout, answerTexts, levelGaps, levelPadsOf, readsAsAnswerTo, slideRight, optionRichText, pickAnswerSpot, capWords, isQuestion, besideFor, describeImage, inkText, markOf, mergeHistory, earlierRounds, type AskMark, type HistoryEntry, withPenMarks } from "./ask-rules";
 import { cardLook, cardTextWidth, type CardTone } from "./card-shape";
 import { sourceAuthor, sourceOf, sourceText } from "./import-meta";
 import { isLeftOut, isPinned, keepForAgent, pinnedFor } from "./leave-out";
 import { followers } from "./follow";
 import { foldVisibility, hiddenFromAgents } from "./fold";
 import { reviewDate } from "./learning/recall";
-import { holdingPrompt, isOpenCheckPrompt } from "./learning/check";
+import { heldUnderPrompt, holdingPrompt, isOpenCheckPrompt } from "./learning/check";
 import { unclipFromFrame } from "./frame-edge";
 import { clusterAround, relation } from "./arrangement";
 import { arrangementLine, checkArrangement } from "./regroup";
@@ -404,6 +404,36 @@ function whereFrom(editor: Editor, target: TLShape, host: TLShape): { relation?:
   return { relation: relation({ id: target.id, x: a.x, y: a.y, w: a.w, h: a.h }, { id: host.id, x: b.x, y: b.y, w: b.w, h: b.h }) };
 }
 
+/**
+ * A card sent again already had answers (item 289): they are given, with the person's marks, so
+ * the agent sees what it offered and does not offer a crossed-out idea again. Left-out and hidden
+ * answers stay withheld, as everywhere else in an ask.
+ */
+function ownEarlier(editor: Editor, shape: TLShape, ask: { askedAt: number }, keep: Keep): HistoryEntry[] {
+  const pageId = editor.getAncestorPageId(shape);
+  if (!pageId) return [];
+  const answers = keep(
+    [...editor.getPageShapeIds(pageId)]
+      .flatMap((id) => editor.getShape(id) ?? [])
+      .filter((s) => s.meta.replyTo === shape.id && !askOf(s) && !hiddenFromAgents(editor, s)),
+  );
+  const byId = new Map(answers.map((s) => [s.id as string, s]));
+  const rounds = earlierRounds(
+    answers.map((s) => {
+      const b = editor.getShapePageBounds(s);
+      return {
+        id: s.id,
+        x: b?.x ?? s.x,
+        y: b?.y ?? s.y,
+        ...(typeof s.meta.answeredAt === "number" ? { answeredAt: s.meta.answeredAt } : {}),
+        ...(typeof s.meta.answered === "string" ? { answered: s.meta.answered } : {}),
+      };
+    }),
+    { askedAt: ask.askedAt, question: textOf(shape) },
+  );
+  return rounds.map((r) => ("asked" in r ? { who: `${HUMAN} asked`, said: clip(r.asked, 600) } : said(editor, byId.get(r.answer)!, 600, keep)));
+}
+
 /** Everything an agent is given for one ask: exactly what the board shows as its context. */
 export function describeAsk(editor: Editor, shape: TLShape) {
   const ask = askOf(shape);
@@ -476,7 +506,7 @@ export function describeAsk(editor: Editor, shape: TLShape) {
     pageName: page?.name,
     // A target in the card's own group (inside the loop, when the group is a loop) says so (item 175 (d)).
     targets: givenTargets.map((t) => (t.id !== shape.id && group.all.has(t.id) ? { ...t, inGroup: true as const } : t)),
-    history: mergeHistory(targets.flatMap((t) => thread(editor, t, keep)), targets.map((t) => t.id)),
+    history: mergeHistory([...targets.flatMap((t) => thread(editor, t, keep)), ...ownEarlier(editor, shape, ask, keep)], targets.map((t) => t.id)),
     ...(frame
       ? {
           frame: {
@@ -583,7 +613,18 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
   const under = nudgeDown(layout.box, others);
   const besideBox = { ...layout.box, x: anchor.maxX + BESIDE_GAP, y: anchor.y };
   const beside = nudgeDown(besideBox, others);
-  let spot = pickAnswerSpot(under.y - layout.box.y, beside.y - besideBox.y) === "under" ? under : beside;
+  // The person is guessing first (Check me on their question, item 197): the answer is held behind
+  // their prompt until they commit or skip. A clarifying question is never held.
+  const held = holdingPrompt(
+    [...editor.getPageShapeIds(pageId)].flatMap((id) => editor.getShape(id) ?? []).map((s) => ({ id: s.id, type: s.type, status: (s.props as { status?: unknown }).status, meta: s.meta })),
+    shape.id,
+    { clarifying: Boolean(input.question) },
+  );
+  // A guess prompt under its question (a phone): the answer goes under the prompt, in one column with
+  // the guess it is to be compared with, not beside the question past the window's edge (item 287).
+  const heldPrompt = held ? editor.getShapePageBounds(held as TLShapeId) : undefined;
+  const underGuess = heldUnderPrompt(anchor, heldPrompt);
+  let spot = underGuess || pickAnswerSpot(under.y - layout.box.y, beside.y - besideBox.y) === "under" ? under : beside;
   // Both taken (questions written close under each other, their answers beside them): where the
   // row slid to may sit just beside or under another question and read as its answer. Then it
   // stays level with its own question instead, to the right of the rows in the way.
@@ -607,13 +648,6 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
   };
   // One answer's cards share its time, so a later answer is never counted with an earlier one.
   const answeredAt = Date.now();
-  // The person is guessing first (Check me on their question, item 197): the answer is held behind
-  // their prompt until they commit or skip. A clarifying question is never held.
-  const held = holdingPrompt(
-    [...editor.getPageShapeIds(pageId)].flatMap((id) => editor.getShape(id) ?? []).map((s) => ({ id: s.id, type: s.type, status: (s.props as { status?: unknown }).status, meta: s.meta })),
-    shape.id,
-    { clarifying: Boolean(input.question) },
-  );
   const ids = place(() => {
     // Rows stack under the measured height of the row above (a card sizes to its text when made).
     let rowY = spot.y, rowBottom = spot.y, row = 0;
@@ -669,7 +703,7 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
         const underStart = { ...real, x: layout.box.x, y: layout.box.y };
         const besideStart = { ...real, x: anchor.maxX + BESIDE_GAP, y: anchor.y };
         const under2 = slideBelow(underStart, around), beside2 = slideBelow(besideStart, around);
-        const to = pickAnswerSpot(under2.y - underStart.y, beside2.y - besideStart.y) === "under" ? under2 : beside2;
+        const to = underGuess || pickAnswerSpot(under2.y - underStart.y, beside2.y - besideStart.y) === "under" ? under2 : beside2;
         const dx = to.x - real.x, dy = to.y - real.y;
         for (const id of made) {
           const card = editor.getShape(id as TLShapeId);

@@ -36,3 +36,15 @@ export function pasteFit(block: Rect, view: Rect, margin: number): number {
   if (!(block.w > 0) || !(block.h > 0)) return 1;
   return Math.min(1, (view.w - 2 * margin) / block.w, (view.h - 2 * margin) / block.h);
 }
+
+/** The narrowest pasted text is made to fit a narrow view (item 291). */
+export const PASTE_TEXT_MIN_W = 160;
+
+/**
+ * How wide pasted text lands, in page units (item 291): as it came, but no wider than the visible
+ * board, never under PASTE_TEXT_MIN_W. On a phone the reading width is wider than the board beside
+ * the tool strip, so every line of a pasted note ran past the window's edge.
+ */
+export function pasteTextWidth(w: number, view: Rect): number {
+  return Math.min(w, Math.max(PASTE_TEXT_MIN_W, Math.floor(view.w)));
+}
