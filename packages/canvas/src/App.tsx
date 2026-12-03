@@ -963,7 +963,7 @@ function Shell() {
     requestAnimationFrame(tick);
   }
   /** N then Enter: a pink card in view, clear of everything, under what was last selected. */
-  function writeFromKeyboard(selectAll = true) {
+  function writeFromKeyboard(selectAll = true, meta: Record<string, boolean> = {}) {
     const view = visiblePage();
     const boxOf = (id: TLShapeId) => {
       const b = editor.getShapePageBounds(id);
@@ -983,7 +983,7 @@ function Shell() {
     const id = createShapeId();
     editor.markHistoryStoppingPoint("write a thought");
     // Narrowed to fit a narrow window (item 212); the card grows taller to fit its words.
-    editor.createShape({ id, type: "card", x: spot.x, y: spot.y, props: { tone: "human", ...(spot.w ? { w: spot.w } : {}) } });
+    editor.createShape({ id, type: "card", x: spot.x, y: spot.y, props: { tone: "human", ...(spot.w ? { w: spot.w } : {}) }, meta });
     editor.setCurrentTool("select");
     editor.select(id);
     // With no clear room in view, the spot is just outside it: bring it in (item 212), at once, so
@@ -1047,8 +1047,12 @@ function Shell() {
       editor.setCurrentTool("select");
       editor.select(editing);
     }
+    // Nothing to ask about: the card is the question, so start one where N would (item 296).
+    // The person pressed Ask, so what they write goes when they finish, with or without "?"
+    // (as a card opened to ask about something else does); left empty it goes away.
+    // Keys typed while it opens are kept.
     if (!editor.getSelectedShapes().some((s) => s.type !== "arrow")) {
-      setNotice("Select what you mean first, then ask");
+      keepKeysFor(writeFromKeyboard(true, { askWhenWritten: true }));
       return;
     }
     // A failed or unheard ask is sent again rather than asked about.

@@ -38,9 +38,10 @@ async function command(op, input) {
 }
 const toast = p.locator('.toast');
 
-// 1. A plain notice ("Select what you mean first, then ask"), held by the pointer.
-await p.evaluate(() => void window.__pairedEditor.selectNone());
-await p.getByRole('button', { name: /^Ask/ }).first().click();
+// 1. A plain notice ("Canvas exported", from Menu → Export board file), held by the pointer.
+// (It used Ask with nothing selected, which now starts a card instead: item 296.)
+await p.locator('button[aria-label*="enu" i]').first().click();
+await p.getByText('Export board file').first().click();
 await p.waitForTimeout(200);
 check('a plain notice appears', await toast.isVisible(), (await toast.textContent().catch(() => '')) ?? '');
 await toast.hover({ timeout: 2000 }).catch(() => {});

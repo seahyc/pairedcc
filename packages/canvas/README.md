@@ -14,7 +14,7 @@ What the canvas is for, and what it does about each principle it is built on, is
 ## How to use it
 
 1. **Write a thought.** Double-click the board (or press N) and type. Pink handwriting is you.
-2. **Ask.** Write a card that ends in `?` and finish writing it, or select what you mean and press ⌘↵ (or Ask on the bar that appears on the selection). There is no question box: the card is the question, and the agent also reads what sits right beside it.
+2. **Ask.** Write a card that ends in `?` and finish writing it, or select what you mean and press ⌘↵ (or Ask on the bar that appears on the selection). With nothing selected, Ask (or ⌘↵) starts a pink card where N would; what you write there is asked when you finish, with or without `?`, and left empty it goes away. There is no question box: the card is the question, and the agent also reads what sits right beside it.
 3. **Read the answer beside it.** One short lavender card, or two to four alternatives side by side. The line under your ask says who answered, how long it took and what they were given.
 4. **Judge it.** Pick (P), cross out (X) or comment (C). Agent cards are ordinary cards: edit or delete them.
 5. **Bring material in.** Paste a copied spreadsheet range or a document (⌘V), drop a file, or use Import a file in the menu. Rows of prose become one cluster of cards per row, grids of numbers stay a table; J and K step through the records. See [`docs/canvas/import.md`](../../docs/canvas/import.md).
