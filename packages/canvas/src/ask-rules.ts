@@ -429,6 +429,41 @@ export function pickAnswerSpot(underSlide: number, besideSlide: number): "under"
 
 type XYWH = { x: number; y: number; w: number; h: number };
 /**
+ * What an answer keeps clear of (item 278): each object shown, and each folded line, drawn over
+ * the board in place of the thread it folded. What a fold hid is not in the way: its line stands
+ * for it, as for a card written with N since item 268.
+ */
+export function answerObstacles(shapes: readonly { box: XYWH; foldHidden: boolean }[], foldLines: readonly XYWH[]): XYWH[] {
+  return [...shapes.filter((s) => !s.foldHidden).map((s) => s.box), ...foldLines];
+}
+
+const meets = (a: XYWH, b: XYWH) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+/** An answer's first spot: nudged down until it, with a little air, covers nothing in `others`. */
+export function nudgeDown(box: XYWH, others: readonly XYWH[]): XYWH {
+  const spot = { ...box };
+  // Leave a little air around the new card, and keep going past a tall column of earlier answers.
+  const roomy = () => ({ x: spot.x - 8, y: spot.y - 14, w: spot.w + 16, h: spot.h + 28 });
+  for (let i = 0; i < 60 && others.some((o) => meets(roomy(), o)); i++) spot.y += 28;
+  return spot;
+}
+
+/**
+ * An answer's measured re-check: the nearest spot at or below `box` that covers nothing in
+ * `others` (with the same air as `nudgeDown`), stepping past the bottom of whatever it meets, so a
+ * tall obstacle is never accepted as a place to land.
+ */
+export function slideBelow(box: XYWH, others: readonly XYWH[]): XYWH {
+  const spot = { ...box };
+  for (let i = 0; i < 200; i++) {
+    const room = { x: spot.x - 8, y: spot.y - 14, w: spot.w + 16, h: spot.h + 28 };
+    const hit = others.filter((o) => meets(room, o));
+    if (!hit.length) return spot;
+    spot.y = Math.max(...hit.map((o) => o.y + o.h)) + 14;
+  }
+  return spot;
+}
+/**
  * Where an answer row starting at `row` would be read as the answer to the question `q`: just
  * under it (left edges aligned) or just beside it (level with its top).
  */
