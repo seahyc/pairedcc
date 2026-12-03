@@ -1046,6 +1046,7 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 - 298 | claude/sprint-spec-sync-298 | 2026-12-03T14:55Z (build-B) — PR #359 open
 - 300 | claude/sprint-history-restore-name | 2026-12-03T15:14Z (build-B)
 - 299 | claude/sprint-history-lazy | 2026-12-03T15:14Z (build-B)
+- 295 | claude/sprint-peek-push | 2026-12-03T15:16Z (build-A)
 
 ## Done
 - 292. Unfolding a thread pushes down what was written in its room since (build-A): PR #356 (`unfoldPushes` shares grow-push's cascade; same undo step; saved on the ask and returned on Fold unless moved; locked never moved; copies do not carry it; verify-unfold-push 12/18 → 18/18; 7 unit tests failing first; 1523 canvas tests; eval unchanged).
