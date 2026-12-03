@@ -7,7 +7,7 @@ import { HUMAN, authorOf, inkTargets, resolveMark } from "./scratchbook";
 import { hasCommentRow } from "./feedback";
 import { atomic, createCard, createComment } from "./agent-operations";
 import { foldLineBoxes } from "./write-spot";
-import { ANSWER_CHROME, BESIDE_GAP, answerObstacles, nudgeDown, slideBelow, OPTION_GAP, answerLayout, answerTexts, levelGaps, levelPadsOf, readsAsAnswerTo, slideRight, optionRichText, pickAnswerSpot, capWords, isQuestion, besideFor, describeImage, inkText, markOf, mergeHistory, earlierRounds, type AskMark, type HistoryEntry, withPenMarks } from "./ask-rules";
+import { ANSWER_CHROME, BESIDE_GAP, answerObstacles, nudgeDown, slideBelow, OPTION_GAP, answerLayout, answerTexts, askBackClosed, levelGaps, levelPadsOf, readsAsAnswerTo, slideRight, optionRichText, pickAnswerSpot, capWords, isQuestion, besideFor, describeImage, inkText, markOf, mergeHistory, earlierRounds, type AskMark, type HistoryEntry, withPenMarks } from "./ask-rules";
 import { cardLook, cardTextWidth, type CardTone } from "./card-shape";
 import { sourceAuthor, sourceOf, sourceText } from "./import-meta";
 import { isLeftOut, isPinned, keepForAgent, pinnedFor } from "./leave-out";
@@ -718,6 +718,11 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
     // An answer closes the queue row (a comment's, or the person's own card's); a clarifying
     // question hands the turn back, so it stays open.
     if (!input.question && shape.meta.status !== "resolved") resolveMark(editor, editor.getShape(shape.id)!, "resolved", actor);
+    // A reply to the agent's question back, answered: the thought the exchange began from is done
+    // too, so its row closes as well (item 306).
+    const began = askBackClosed(shape.meta, (id) => editor.getShape(id as TLShapeId), Boolean(input.question));
+    const thought = began ? editor.getShape(began as TLShapeId) : undefined;
+    if (thought && hasCommentRow(authorOf(thought), thought.meta)) resolveMark(editor, thought, "resolved", actor);
     return made;
   });
   const after = editor.getShape(shape.id)!;

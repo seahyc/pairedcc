@@ -199,6 +199,7 @@ const CHECKS = [
   { name: 'reworded-answer', file: 'verify-reworded-answer.mjs', args: (d) => [d] },
   { name: 'unfold-push', file: 'verify-unfold-push.mjs', args: (d) => [d] },
   { name: 'ask-back', file: 'verify-ask-back.mjs', args: (d) => [d] },
+  { name: 'ask-back-close', file: 'verify-ask-back-close.mjs', args: (d) => [d] },
   { name: 'reask-history', file: 'verify-reask-history.mjs', args: (d) => [d] },
   { name: 'overview', file: 'verify-overview.mjs', args: (d) => [d] },
   { name: 'group-names', file: 'verify-group-names.ts', args: (d) => [d] },
