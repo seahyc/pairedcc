@@ -98,6 +98,7 @@ const run = async ({ label, context, port, keyboardAsk }) => {
     check(`${label}: no "Select what you mean first" dead end`, !/Select what you mean/.test(opened.toast), opened.toast);
     check(`${label}: the card is in the window`, opened.inView);
     check(`${label}: the hint under it says how it is asked`, /Goes to your agent when you finish|asked when you finish/.test(opened.hint), opened.hint);
+    if (context.hasTouch) check(`${label}: on a touch screen the hint names no key`, !/Esc|⌘|Ctrl|click/.test(opened.hint), opened.hint);
 
     // 2. The question typed next lands in that card; finishing it asks.
     const question = `Which of these three should we try first (${label})?`;
