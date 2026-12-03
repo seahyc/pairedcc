@@ -1032,7 +1032,10 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 295. (Claimed by build-A.) **A folded thread shown while the person is on it (Tab onto it) never covers what was written since (text never leaves its container; we think with our eyes).** (Filed by build-A from #356's "Not in this PR".) Tab onto a folded thread selects its hidden question, which shows the thread while it is selected (#144's rule); the room under its line may hold the next question and its options (#328), so the thread is drawn over them until Tab moves on. #356 pushes only on a pressed line. Done when a folded thread shown because the person is on it pushes what it covers below its line down as #356 does, kept off the undo history, and brings it back when the thread folds again as the person moves on (unless they moved it meanwhile), including after a reload while it was open; from tested rules (#356's) and a browser check at 1440 and on a phone that Tabs through the thread and on, failing before and passing after, with screenshots.
 
+296. (Claimed by build-A.) **Ask with nothing selected starts the question as a card, not a dead end (the card is the question; one obvious next step; YC: "I don't know how to trigger the agent").** (Filed by build-A from a headless walk at 1024 x 768 and on a 390 phone.) On a fresh first board the person presses the tool strip's Ask: it only says "Select what you mean first, then ask", though nothing of theirs is on the board to select, and what they type next is lost (the keys go to the focused button). Done when Ask (button or key) with nothing selected starts a pink card where N would put it, in writing mode, so the hint under it says how it is asked ("End with ? and it is asked when you finish"); Ask with a selection unchanged; a browser check on a fresh board at 1024 and on a phone (press Ask, type a question ending in ?, finish: an ask is waiting) failing before and passing after, with screenshots; recorded under Decisions needed.
+
 ## Claims
+- 296 | claude/sprint-ask-nothing | 2026-12-03T02:46Z (build-A)
 - 295 | claude/sprint-peek-push | 2026-12-03T02:37Z (build-A)
 
 ## Done
