@@ -200,3 +200,23 @@ export function versionLines(revisions: { revision: number }[], snapshots: Map<n
   });
   return lines;
 }
+
+/**
+ * Which kept versions to fetch to describe the rows in view (item 299): each row in view, and the
+ * version kept just before each (its line compares with it), newest first, leaving out what is
+ * already fetched or on its way and versions too large to fetch just for this. A phone shows
+ * about five rows; an account keeps up to 50 versions, so the rest wait until scrolled to.
+ */
+export function versionsToFetch(revisions: readonly { revision: number; sizeBytes: number }[], inView: ReadonlySet<number>, have: ReadonlySet<number>) {
+  const newest = [...revisions].sort((a, b) => b.revision - a.revision);
+  const small = (r: { sizeBytes: number }) => r.sizeBytes <= DESCRIBE_MAX_BYTES;
+  const wanted = new Set<number>();
+  newest.forEach((r, i) => {
+    const before = newest[i + 1];
+    // A row whose own version or the one before it is too large has no line: fetch neither for it.
+    if (!inView.has(r.revision) || !small(r) || (before && !small(before))) return;
+    wanted.add(r.revision);
+    if (before) wanted.add(before.revision);
+  });
+  return newest.filter((r) => wanted.has(r.revision) && !have.has(r.revision)).map((r) => r.revision);
+}
