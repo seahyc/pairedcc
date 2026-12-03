@@ -431,9 +431,12 @@ export function placeBar(
   }
   const inside = (c: { left: number; top: number }) =>
     c.left >= minLeft && c.left + width <= viewWidth - BAR_MARGIN && c.top > 52 && c.top + height <= around.viewHeight - BAR_MARGIN;
-  const clear = (c: { left: number; top: number }) =>
-    !around.obstacles.some((o) => o.x < c.left + width && c.left < o.maxX && o.y < c.top + height && c.top < o.maxY);
-  const near = candidates.find((c) => inside(c) && clear(c));
+  const meets = (c: { left: number; top: number }, o: ScreenBox) => o.x < c.left + width && c.left < o.maxX && o.y < c.top + height && c.top < o.maxY;
+  const clear = (c: { left: number; top: number }) => !around.obstacles.some((o) => meets(c, o));
+  // The window's bottom controls (undo, zoom) hide a bar as a card would: a place under them is not
+  // clear (item 290). The tool strip is left out: on a phone the bar may cover it rather than leave.
+  const bottomControls = (around.controls ?? []).filter((c) => c.y > around.viewHeight / 2);
+  const near = candidates.find((c) => inside(c) && clear(c) && !bottomControls.some((o) => meets(c, o)));
   // Never while the person writes: a phone's keyboard may cover the bottom of the window.
   if (near || viewWidth >= DOCK_BELOW || around.dock === false) return near ?? fallback;
   // A phone with nothing clear next to the selection (options about 20 px apart): the bar docks
@@ -441,7 +444,7 @@ export function placeBar(
   const controls = around.controls ?? [];
   const floor = Math.min(around.viewHeight, ...controls.filter((c) => c.y > around.viewHeight / 2).map((c) => c.y));
   const dock = { left, top: floor - BAR_MARGIN - height, width };
-  const offControls = !controls.some((o) => o.x < dock.left + width && dock.left < o.maxX && o.y < dock.top + height && dock.top < o.maxY);
+  const offControls = !controls.some((o) => meets(dock, o));
   return inside(dock) && clear(dock) && offControls ? dock : fallback;
 }
 
