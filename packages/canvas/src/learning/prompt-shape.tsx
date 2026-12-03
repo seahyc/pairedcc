@@ -18,7 +18,7 @@ import { revision } from "../operations";
 import { tapHandlers, type TapStore } from "../tap";
 import { authorOf } from "../scratchbook";
 import { nextRecall, recallOf, snoozeRecall } from "./recall";
-import { checkCommitKey, checkReturn, revealPan } from "./check";
+import { checkCommitKey, checkCompare, checkReturn, comparePan } from "./check";
 import { commitResponse, hiddenBy, hideRefusal, learnInput, modeCopy, skipPrompt, type PromptProps, type PromptStatus } from "./model";
 
 // PROTOTYPE learning prompt card. Objects with meta.revealAfter = <prompt id> stay
@@ -57,14 +57,17 @@ export function waitingOn(editor: Editor, promptId: string) {
  * an answer can sit beside its question, past the window's edge. The view pans just enough, clear
  * of the canvas chrome, never zooming.
  */
-function bringIntoView(editor: Editor, ids: readonly TLShapeId[]) {
+function bringIntoView(editor: Editor, ids: readonly TLShapeId[], promptId?: TLShapeId) {
   const boxes = ids.flatMap((id) => editor.getShapePageBounds(id) ?? []);
   if (!boxes.length) return;
   const x = Math.min(...boxes.map((b) => b.x)), y = Math.min(...boxes.map((b) => b.y));
   const box = { x, y, w: Math.max(...boxes.map((b) => b.maxX)) - x, h: Math.max(...boxes.map((b) => b.maxY)) - y };
   const screen = editor.getViewportScreenBounds();
   const from = editor.screenToPage({ x: screen.x + 80, y: screen.y + 104 }), to = editor.screenToPage({ x: screen.x + screen.w - 24, y: screen.y + screen.h - 90 });
-  const { dx, dy } = revealPan({ x: from.x, y: from.y, w: to.x - from.x, h: to.y - from.y }, box);
+  // With the prompt that held it, so what the person expected or explained is beside what came (item 287).
+  const held = promptId ? editor.getShapePageBounds(promptId) : undefined;
+  const prompt = held ? { x: held.x, y: held.y, w: held.w, h: held.h } : undefined;
+  const { dx, dy } = comparePan({ x: from.x, y: from.y, w: to.x - from.x, h: to.y - from.y }, prompt, box);
   if (!dx && !dy) return;
   const camera = editor.getCamera();
   editor.setCamera({ x: camera.x - dx, y: camera.y - dy, z: camera.z }, { animation: { duration: 160 } });
@@ -109,7 +112,8 @@ function answer(editor: Editor, shape: PromptShape, next: PromptProps, byEnter =
     else delete meta.recall;
     editor.store.update(card.id, (record) => ({ ...record, meta }));
   });
-  bringIntoView(editor, revealed);
+  // What to compare (items 198, 286), panned with the prompt that held it (item 287).
+  bringIntoView(editor, checkCompare({ revealed, checked, ownSettled, prompt: shape.id }) as TLShapeId[], checked ? shape.id : undefined);
   if (!checked) return;
   // The board has the keyboard again, with what came back selected, so P, X, S or C act on it
   // straight away (item 200). editor.focus() alone does nothing while the editor still counts as

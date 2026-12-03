@@ -61,11 +61,29 @@ export function keyboardCardSpot(view: Box, others: Box[], size: { w: number; h:
     return candidates.sort((a, b) => a.d - b.d);
   };
   const free = (c: { x: number; y: number }) => others.every((o) => clear({ x: c.x, y: c.y, ...card }, o, GAP));
+  // Straight under the card last written, when that is clear and starts in view: writing continues
+  // down the column and the caller brings the rest of the card in. Requiring it wholly in view sent
+  // the next thought in a short window (1024 x 768) to the top of the view, above the ones it
+  // follows (item 280).
+  if (near && free(start) && start.x >= view.x && start.x + card.w <= view.x + view.w && start.y >= view.y && start.y < view.y + view.h)
+    return { x: start.x, y: start.y, ...narrowed };
   const reach = Math.ceil(Math.max(view.w, view.h) / STEP);
   // The card itself must be in view; the room under it must only be clear. It may run past the
   // view's bottom, where the ask's own pan brings the state line in (item 260): requiring it in view
   // sent a thought written low on the board to the left of the card it follows.
-  for (const c of ranked(reach)) if (inside({ x: c.x, y: c.y, w: card.w, h: size.h }, view) && free(c)) return { x: c.x, y: c.y, ...narrowed };
+  const best = ranked(reach).find((c) => inside({ x: c.x, y: c.y, w: card.w, h: size.h }, view) && free(c));
+  // Down the column of the card last written: the first clear spot straight under it that starts in
+  // view, unless a spot in view is more than a step nearer; the caller brings the rest of the card
+  // in. Requiring it wholly in view sent the next thought in a short window (1024 x 768) to the top
+  // of the view, above the ones it follows (item 280), and a question written under answered ones
+  // two steps left each time, a staircase towards the tool strip (item 288).
+  if (near && start.x >= view.x && start.x + card.w <= view.x + view.w)
+    for (let j = 0; j <= reach; j++) {
+      const c = { x: start.x, y: start.y + j * STEP };
+      if (c.y >= view.y + view.h || (best && j > best.d + 1)) break;
+      if (c.y >= view.y && free(c)) return { ...c, ...narrowed };
+    }
+  if (best) return { x: best.x, y: best.y, ...narrowed };
   // No clear room in view: the nearest clear spot anywhere close, rather than on top of something.
   // A fixed number of rings past the view, so a zoomed-out view of a crowded board stays quick.
   for (const c of ranked(reach + OUTSIDE_RINGS)) if (free(c)) return { x: c.x, y: c.y, ...narrowed };

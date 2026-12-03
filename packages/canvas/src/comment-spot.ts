@@ -33,6 +33,21 @@ export function commentSpot(right: Rect, under: Rect, view?: Rect, targets?: { y
   return panTo(under, view) < panTo(right, view) ? under : right;
 }
 
+/** The narrowest a card under its targets is made so it fits beside the view's right edge (item 282). */
+export const UNDER_MIN_W = 200;
+
+/**
+ * How wide the card under the targets is (item 282): its usual `width` when that fits from the
+ * targets' left edge to the visible board's right edge, else that room, but never under
+ * UNDER_MIN_W. On a phone a full-width card pulled left to fit would reach into the column beside
+ * the targets and slide far down past it; one as wide as the room stays under its targets.
+ */
+export function underWidth(targetsX: number, width: number, view?: Rect) {
+  if (!view) return width;
+  const room = view.x + view.w - Math.max(view.x, targetsX);
+  return Math.round(Math.max(Math.min(width, room), Math.min(width, UNDER_MIN_W)));
+}
+
 /** Where the card under the targets starts: at their left edge, pulled left to end inside the view. */
 export function underStart(targets: { x: number; maxX: number; maxY: number }, width: number, view?: Rect) {
   const x = view ? Math.max(view.x, Math.min(targets.x, view.x + view.w - width)) : targets.x;
