@@ -395,16 +395,44 @@ export const BAR_ROW = 44;
  * window. On a phone it narrows to the window and may cover the tool strip rather than run off
  * screen, because a send button nobody can reach is worse than a strip hidden for a moment.
  */
-export function placeBar(sel: { x: number; y: number; bottom: number }, barWidth: number, viewWidth: number, barHeight = BAR_ROW) {
+type ScreenBox = { x: number; y: number; maxX: number; maxY: number };
+/** Gap between the selection and a bar placed under, right or left of it. */
+const BAR_GAP = 12;
+
+/**
+ * Where the selection bar goes, in screen pixels. Above the selection by default. Given what else
+ * is on screen (`around`), it never covers the person's words when a clear place exists: the first
+ * of above, under, right and left of the selection (level with its top) that meets no obstacle and
+ * stays inside the window. When none is clear it stays above, as before (item 273).
+ */
+export function placeBar(
+  sel: { x: number; y: number; bottom: number; right?: number },
+  barWidth: number,
+  viewWidth: number,
+  barHeight = BAR_ROW,
+  around?: { obstacles: ScreenBox[]; viewHeight: number },
+) {
   const width = Math.min(barWidth, viewWidth - 2 * BAR_MARGIN);
   const right = viewWidth - width - BAR_MARGIN;
   const minLeft = right >= TOOLS_CLEAR ? TOOLS_CLEAR : BAR_MARGIN;
   const left = Math.max(minLeft, Math.min(sel.x, right));
   // A bar whose buttons wrap to a second row (a phone) is taller: it is lifted by its real
   // height, so it never covers the top of what is selected.
-  const lift = Math.max(BAR_ROW, barHeight) + 6;
-  const top = sel.y - lift > 52 ? sel.y - lift : sel.bottom + 12;
-  return { left, top, width };
+  const height = Math.max(BAR_ROW, barHeight);
+  const lift = height + 6;
+  const above = { left, top: sel.y - lift, width };
+  const fallback = { left, top: sel.y - lift > 52 ? sel.y - lift : sel.bottom + BAR_GAP, width };
+  if (!around?.obstacles.length) return fallback;
+  const candidates = [above, { left, top: sel.bottom + BAR_GAP, width }];
+  if (sel.right !== undefined) {
+    candidates.push({ left: sel.right + BAR_GAP, top: sel.y, width });
+    candidates.push({ left: sel.x - BAR_GAP - width, top: sel.y, width });
+  }
+  const inside = (c: { left: number; top: number }) =>
+    c.left >= minLeft && c.left + width <= viewWidth - BAR_MARGIN && c.top > 52 && c.top + height <= around.viewHeight - BAR_MARGIN;
+  const clear = (c: { left: number; top: number }) =>
+    !around.obstacles.some((o) => o.x < c.left + width && c.left < o.maxX && o.y < c.top + height && c.top < o.maxY);
+  return candidates.find((c) => inside(c) && clear(c)) ?? fallback;
 }
 
 /** An ask's state line wraps within its card's width (page units): readable, never a long strip. */
