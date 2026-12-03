@@ -110,7 +110,7 @@ export function revealPan(view: Box, box: Box) {
 }
 
 /**
- * Whether an answer held behind this guess prompt goes under the prompt (item 284): the prompt sits
+ * Whether an answer held behind this guess prompt goes under the prompt (item 287): the prompt sits
  * under its question (a phone, where it would not fit beside), so the answer beside the question
  * would land past the window's edge, away from the guess it is to be compared with.
  */
@@ -120,7 +120,7 @@ export function heldUnderPrompt(question: Box, prompt: Box | undefined) {
 }
 
 /**
- * How far to move the view when a check comes back (item 284): the prompt (what the person
+ * How far to move the view when a check comes back (item 287): the prompt (what the person
  * expected or explained) and what it waited for, together when they fit; when too tall for both,
  * the answer whole at the bottom of the view with as much of the prompt above it as fits; when too
  * wide, or the answer is itself taller than the view, as `revealPan` on the answer.

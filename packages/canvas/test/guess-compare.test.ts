@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { comparePan, heldUnderPrompt, revealPan } from "../src/learning/check";
 
-// Item 284: on a 390 x 664 phone the guess prompt sits under the question, so the held answer went
+// Item 287: on a 390 x 664 phone the guess prompt sits under the question, so the held answer went
 // beside the question, past the window's edge, and the commit panned to the answer alone: the guess
 // was out of view. Page units at 100%, as measured in the walk.
 const view = { x: 80, y: 104, w: 286, h: 470 };
@@ -9,7 +9,7 @@ const question = { x: 80, y: 16, w: 286, h: 106 };
 const promptUnder = { x: 80, y: 146, w: 286, h: 357 };
 const promptBeside = { x: 660, y: 204, w: 340, h: 300 };
 
-describe("a held answer goes under a guess prompt that sits under its question (item 284)", () => {
+describe("a held answer goes under a guess prompt that sits under its question (item 287)", () => {
   it("under: the prompt starts below the question and shares its column", () => {
     expect(heldUnderPrompt(question, promptUnder)).toBe(true);
   });
@@ -21,7 +21,7 @@ describe("a held answer goes under a guess prompt that sits under its question (
   });
 });
 
-describe("on commit the view shows the answer with the guess above it (item 284)", () => {
+describe("on commit the view shows the answer with the guess above it (item 287)", () => {
   const answer = { x: 80, y: 527, w: 286, h: 174 };
   it("both fit: just enough to show both", () => {
     const small = { x: 80, y: 300, w: 286, h: 150 };

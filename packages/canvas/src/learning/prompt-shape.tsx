@@ -64,7 +64,7 @@ function bringIntoView(editor: Editor, ids: readonly TLShapeId[], promptId?: TLS
   const box = { x, y, w: Math.max(...boxes.map((b) => b.maxX)) - x, h: Math.max(...boxes.map((b) => b.maxY)) - y };
   const screen = editor.getViewportScreenBounds();
   const from = editor.screenToPage({ x: screen.x + 80, y: screen.y + 104 }), to = editor.screenToPage({ x: screen.x + screen.w - 24, y: screen.y + screen.h - 90 });
-  // With the prompt that held it, so what the person expected or explained is beside what came (item 284).
+  // With the prompt that held it, so what the person expected or explained is beside what came (item 287).
   const held = promptId ? editor.getShapePageBounds(promptId) : undefined;
   const prompt = held ? { x: held.x, y: held.y, w: held.w, h: held.h } : undefined;
   const { dx, dy } = comparePan({ x: from.x, y: from.y, w: to.x - from.x, h: to.y - from.y }, prompt, box);

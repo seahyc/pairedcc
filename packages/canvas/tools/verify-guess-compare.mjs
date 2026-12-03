@@ -1,11 +1,11 @@
-// Browser check (item 284): a committed guess and the answer it waited for are shown together.
+// Browser check (item 287): a committed guess and the answer it waited for are shown together.
 //
 // Starts its own dev servers of this checkout, each with an empty board store. On a 390 x 664 phone
 // and at 1024 x 768 the person writes a thought and a question, selects the question and presses
 // Check me (guess first), writes a guess; an agent answers; the person commits with ⌘/Ctrl+↵. Then
 // the guess they wrote and the whole answer must both be in the window, below the top bar and above
 // the bottom controls. On the phone the answer goes under the prompt (one column); at 1024 the prompt
-// stays beside the question and the answer under the question, as before. Before item 284 the
+// stays beside the question and the answer under the question, as before. Before item 287 the
 // phone's answer went beside the question and the commit panned the guess out of the window.
 //
 //   cd <a directory where playwright is installed> && node <repo>/packages/canvas/tools/verify-guess-compare.mjs <screenshot dir>

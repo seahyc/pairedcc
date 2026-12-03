@@ -591,7 +591,7 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
     { clarifying: Boolean(input.question) },
   );
   // A guess prompt under its question (a phone): the answer goes under the prompt, in one column with
-  // the guess it is to be compared with, not beside the question past the window's edge (item 284).
+  // the guess it is to be compared with, not beside the question past the window's edge (item 287).
   const heldPrompt = held ? editor.getShapePageBounds(held as TLShapeId) : undefined;
   const underGuess = heldUnderPrompt(anchor, heldPrompt);
   let spot = underGuess || pickAnswerSpot(under.y - layout.box.y, beside.y - besideBox.y) === "under" ? under : beside;
