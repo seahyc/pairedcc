@@ -36,9 +36,9 @@ describe("placeBar keeps clear of other objects (item 273)", () => {
     expect(bar.top + 44).toBeLessThanOrEqual(900 - BAR_MARGIN);
     expect(bar).toEqual({ left: 912, top: 760, width: 380 });
   });
-  it("keeps above when nothing is clear (the phone case stays as it was)", () => {
+  it("keeps above when nothing is clear (on a phone, with the bottom strip taken too: item 274)", () => {
     const sel = { x: 75, y: 300, right: 315, bottom: 380 };
-    const wall = [{ x: 0, y: 200, maxX: 390, maxY: 296 }, { x: 0, y: 384, maxX: 390, maxY: 500 }];
+    const wall = [{ x: 0, y: 200, maxX: 390, maxY: 296 }, { x: 0, y: 384, maxX: 390, maxY: 500 }, { x: 0, y: 700, maxX: 390, maxY: 840 }];
     expect(placeBar(sel, 373, 390, 80, { obstacles: wall, viewHeight: 844 })).toEqual(placeBar(sel, 373, 390, 80));
   });
 });

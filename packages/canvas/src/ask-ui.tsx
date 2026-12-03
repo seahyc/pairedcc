@@ -19,6 +19,7 @@ import { prototypeEnabled } from "./prototype-flags";
 import { TOUCH, keys } from "./keys";
 import { checkable, startCheck } from "./learning/check-ui";
 import { heldByGuess } from "./learning/check";
+import { windowControlBoxes } from "./window-controls";
 
 /** A key cap, left out on a touch screen where it names a key nobody has. */
 const Kbd = ({ children }: { children: string }) => (TOUCH ? null : <kbd>{children}</kbd>);
@@ -402,7 +403,7 @@ function barObstacles(editor: Editor) {
     const r = el.getBoundingClientRect();
     if (r.width && r.height) obstacles.push({ x: r.left, y: r.top, maxX: r.right, maxY: r.bottom });
   }
-  return { obstacles, viewHeight: window.innerHeight };
+  return { obstacles, viewHeight: window.innerHeight, controls: windowControlBoxes() };
 }
 
 export function SelectionBar({ asking, setAsking, onComment, onNotice, keepInView }: {
@@ -496,7 +497,7 @@ export function SelectionBar({ asking, setAsking, onComment, onNotice, keepInVie
 
   // The Ask box asks for 430 px; the bar is as wide as its buttons. Both narrow to the window.
   // The Ask box keeps its usual place; the bar is lifted by its real height when its buttons wrap.
-  const placed = placeBar(state, measured || 380, viewWidth, state.editing ? undefined : measuredHeight || undefined, barObstacles(editor));
+  const placed = placeBar(state, measured || 380, viewWidth, state.editing ? undefined : measuredHeight || undefined, { ...barObstacles(editor), dock: !state.editing });
   const { left, width } = placed;
   // A selection taller than the screen (two records far apart) keeps the bar on screen
   // instead of pushing it out of reach.
