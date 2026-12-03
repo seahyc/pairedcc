@@ -322,6 +322,25 @@ export function askedBack(replies: readonly { id: string; meta: Record<string, u
   return back && !replied.has(back.id) ? back.id : undefined;
 }
 
+/**
+ * Item 306: the thought whose queue row an answer also closes. A question back leaves the row of
+ * the ask it answered open (the turn is the person's); when the person's reply to that question
+ * (`reply`, the asking card's meta) is answered, and not with another question back, the exchange
+ * is done, so that ask's row closes too, if still open. `find` looks a shape up by id.
+ */
+export function askBackClosed(
+  reply: Record<string, unknown>,
+  find: (id: string) => { id: string; meta: Record<string, unknown> } | undefined,
+  answeredWithQuestion: boolean,
+) {
+  if (answeredWithQuestion || typeof reply.targetId !== "string") return undefined;
+  const back = find(reply.targetId);
+  if (!back || !isQuestionBack(back.meta)) return undefined;
+  const thought = find(back.meta.replyTo as string);
+  if (!thought || !thought.meta.ask || thought.meta.status === "resolved") return undefined;
+  return thought.id;
+}
+
 /** The person's judgement on an object, as the board shows it: boxed (picked) or struck through (crossed out). */
 export type AskMark = "picked" | "rejected";
 export function markOf(meta: Record<string, unknown>): AskMark | undefined {

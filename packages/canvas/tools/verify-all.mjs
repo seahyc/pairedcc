@@ -202,6 +202,7 @@ const CHECKS = [
   { name: 'unfold-push', file: 'verify-unfold-push.mjs', args: (d) => [d] },
   { name: 'option-gaps', file: 'verify-option-gaps.mjs', args: (d) => [d] },
   { name: 'ask-back', file: 'verify-ask-back.mjs', args: (d) => [d] },
+  { name: 'ask-back-close', file: 'verify-ask-back-close.mjs', args: (d) => [d] },
   { name: 'reask-history', file: 'verify-reask-history.mjs', args: (d) => [d] },
   { name: 'peek-push', file: 'verify-peek-push.mjs', args: (d) => [d] },
   { name: 'overview', file: 'verify-overview.mjs', args: (d) => [d] },
