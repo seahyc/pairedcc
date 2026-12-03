@@ -14,7 +14,7 @@ import { isLeftOut, isPinned, keepForAgent, pinnedFor } from "./leave-out";
 import { followers } from "./follow";
 import { foldVisibility, hiddenFromAgents } from "./fold";
 import { reviewDate } from "./learning/recall";
-import { holdingPrompt, isOpenCheckPrompt } from "./learning/check";
+import { heldUnderPrompt, holdingPrompt, isOpenCheckPrompt } from "./learning/check";
 import { unclipFromFrame } from "./frame-edge";
 import { clusterAround, relation } from "./arrangement";
 import { arrangementLine, checkArrangement } from "./regroup";
@@ -583,7 +583,18 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
   const under = nudgeDown(layout.box, others);
   const besideBox = { ...layout.box, x: anchor.maxX + BESIDE_GAP, y: anchor.y };
   const beside = nudgeDown(besideBox, others);
-  let spot = pickAnswerSpot(under.y - layout.box.y, beside.y - besideBox.y) === "under" ? under : beside;
+  // The person is guessing first (Check me on their question, item 197): the answer is held behind
+  // their prompt until they commit or skip. A clarifying question is never held.
+  const held = holdingPrompt(
+    [...editor.getPageShapeIds(pageId)].flatMap((id) => editor.getShape(id) ?? []).map((s) => ({ id: s.id, type: s.type, status: (s.props as { status?: unknown }).status, meta: s.meta })),
+    shape.id,
+    { clarifying: Boolean(input.question) },
+  );
+  // A guess prompt under its question (a phone): the answer goes under the prompt, in one column with
+  // the guess it is to be compared with, not beside the question past the window's edge (item 287).
+  const heldPrompt = held ? editor.getShapePageBounds(held as TLShapeId) : undefined;
+  const underGuess = heldUnderPrompt(anchor, heldPrompt);
+  let spot = underGuess || pickAnswerSpot(under.y - layout.box.y, beside.y - besideBox.y) === "under" ? under : beside;
   // Both taken (questions written close under each other, their answers beside them): where the
   // row slid to may sit just beside or under another question and read as its answer. Then it
   // stays level with its own question instead, to the right of the rows in the way.
@@ -607,13 +618,6 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
   };
   // One answer's cards share its time, so a later answer is never counted with an earlier one.
   const answeredAt = Date.now();
-  // The person is guessing first (Check me on their question, item 197): the answer is held behind
-  // their prompt until they commit or skip. A clarifying question is never held.
-  const held = holdingPrompt(
-    [...editor.getPageShapeIds(pageId)].flatMap((id) => editor.getShape(id) ?? []).map((s) => ({ id: s.id, type: s.type, status: (s.props as { status?: unknown }).status, meta: s.meta })),
-    shape.id,
-    { clarifying: Boolean(input.question) },
-  );
   const ids = place(() => {
     // Rows stack under the measured height of the row above (a card sizes to its text when made).
     let rowY = spot.y, rowBottom = spot.y, row = 0;
@@ -669,7 +673,7 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
         const underStart = { ...real, x: layout.box.x, y: layout.box.y };
         const besideStart = { ...real, x: anchor.maxX + BESIDE_GAP, y: anchor.y };
         const under2 = slideBelow(underStart, around), beside2 = slideBelow(besideStart, around);
-        const to = pickAnswerSpot(under2.y - underStart.y, beside2.y - besideStart.y) === "under" ? under2 : beside2;
+        const to = underGuess || pickAnswerSpot(under2.y - underStart.y, beside2.y - besideStart.y) === "under" ? under2 : beside2;
         const dx = to.x - real.x, dy = to.y - real.y;
         for (const id of made) {
           const card = editor.getShape(id as TLShapeId);

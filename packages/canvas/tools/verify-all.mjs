@@ -125,6 +125,8 @@ const CHECKS = [
   { name: 'hint-device', file: 'verify-hint-device.mjs', args: (d) => [d] },
   { name: 'write-in-view', file: 'verify-write-in-view.mjs', args: (d) => [d] },
   { name: 'fold-anchor', file: 'verify-fold-anchor.mjs', args: (d) => [d] },
+  { name: 'delete-answers', file: 'verify-delete-answers.mjs', args: (d) => [d] },
+  { name: 'status-clear', file: 'verify-status-clear.mjs', args: (d) => [d] },
   { name: 'answer-after-fold', file: 'verify-answer-after-fold.mjs', args: (d) => [d] },
   { name: 'n-types', file: 'verify-n-types.mjs', args: (d) => [d] },
   { name: 'paste-clear', file: 'verify-paste-clear.mjs', args: (d) => [d] },
@@ -207,6 +209,8 @@ const CHECKS = [
   { name: 'fold-outline', file: 'verify-fold-outline.ts', args: (d) => [d] },
   { name: 'fold-lines', file: 'verify-fold-lines.mjs', args: (d) => [d] },
   { name: 'check-taps', file: 'verify-check-taps.ts', args: (d) => [d] },
+  { name: 'guess-compare', file: 'verify-guess-compare.mjs', args: (d) => [d] },
+  { name: 'overview-decided', file: 'verify-overview-decided.mjs', args: (d) => [d] },
 ].filter((c) => existsSync(join(dirname(fileURLToPath(import.meta.url)), c.file)));
 const SKIPPED = [
   { name: 'board-sync-server', reason: 'needs Postgres and Redis; run `pnpm --filter @pairedcc/canvas verify:sync-server`' },
