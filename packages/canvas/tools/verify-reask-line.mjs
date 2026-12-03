@@ -1,11 +1,12 @@
-// Browser check for item 252: a re-asked question's state line never runs over its own earlier answer.
+// Browser check for items 252 and 265: a re-asked question's state line never runs over its own earlier answer,
+// at 1440, 1024 and on a 390 x 664 phone (265: no room beside there, so the line goes above the question).
 //
 // A question asked again (reworded or retried) still has its earlier answer close under it. The
 // state line left the question's own answers out of what it keeps clear of, and only looked for
 // room beside the question when even one line was tight, so a line that is never cut short ("No
 // agent is listening. Start one: …", or a failure with Retry) was drawn across the earlier answer.
 //
-// Starts its own dev server with a throwaway board store. At 1440 x 900 and 1024 x 768, the
+// Starts its own dev server with a throwaway board store. At 1440 x 900, 1024 x 768 and 390 x 664, the
 // person writes a question with N and finishes it, an agent answers over the command API, the
 // person rewords the question on the board (no agent is listening, so its line says so); then an
 // agent takes it and reports a failure. For each line it checks that the whole line is shown and
@@ -52,6 +53,7 @@ try {
   for (const [name, options] of [
     ['1440', { viewport: { width: 1440, height: 900 } }],
     ['1024', { viewport: { width: 1024, height: 768 } }],
+    ['phone', { viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true }],
   ]) {
     const ctx = await browser.newContext(options);
     const p = await ctx.newPage();
@@ -91,6 +93,9 @@ try {
       return { box: [r.left, r.top, r.right, r.bottom].map(Math.round), text: el.textContent, tone: el.dataset.askTone, side: el.dataset.askSide, cut: el.classList.contains('ask-status--tight') };
     });
     const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+    // The whole line is in the window, below the top bar (44 px), so none of it is hidden (item 265).
+    const vp = options.viewport;
+    const inWindow = (box) => box[0] >= 0 && box[1] >= 44 && box[2] <= vp.width && box[3] <= vp.height;
 
     await p.keyboard.press('n');
     await p.waitForTimeout(300);
@@ -119,6 +124,7 @@ try {
     let card = await screenBox(answer.id);
     check(`${name}: asked again with no agent listening, the whole line shows`, Boolean(l) && l.tone === 'nobody' && !l.cut && /No agent is listening/.test(l.text), JSON.stringify(l));
     check(`${name}: that line is not drawn over the earlier answer`, Boolean(l) && !hit(l.box, card), JSON.stringify({ line: l?.box, side: l?.side, answer: card }));
+    check(`${name}: that line is wholly in the window, below the top bar`, Boolean(l) && inWindow(l.box), JSON.stringify(l?.box));
     await p.screenshot({ path: `${out}/${name}-2-reasked-nobody.png` });
 
     // An agent takes it and fails: the failure and its Retry show in full, clear of the answer too.
@@ -126,7 +132,7 @@ try {
     await p.waitForTimeout(600);
     l = await line();
     card = await screenBox(answer.id);
-    check(`${name}: a failure on the re-ask shows whole, not over the earlier answer`, Boolean(l) && l.tone === 'failed' && !hit(l.box, card), JSON.stringify({ line: l?.box, tone: l?.tone, side: l?.side, answer: card }));
+    check(`${name}: a failure on the re-ask shows whole, not over the earlier answer`, Boolean(l) && l.tone === 'failed' && !hit(l.box, card) && inWindow(l.box), JSON.stringify({ line: l?.box, tone: l?.tone, side: l?.side, answer: card }));
     await p.screenshot({ path: `${out}/${name}-3-reasked-failed.png` });
     check(`${name}: no page errors`, errs.length === 0, errs.join(' | '));
     await ctx.close();

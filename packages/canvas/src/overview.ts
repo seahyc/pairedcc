@@ -11,6 +11,7 @@ import { authorOf, collectMarks } from "./scratchbook";
 import { clusters } from "./clusters";
 import { coveredThoughts } from "./learning/check-ui";
 import { groupLabel, liftedFrame, untouchedHint, type OverviewItem } from "./board-overview";
+import { prototypesOn } from "./prototype-flags";
 
 // Overview-then-detail: a compact, paginated listing of one level of the board, so an
 // agent can find what matters and then canvas_read/canvas_get only those IDs.
@@ -167,7 +168,7 @@ export function overviewMarkdown(o: {
   ].join("\n");
 }
 
-export function overview(editor: Editor, value: unknown = {}) {
+export function overview(editor: Editor, value: unknown = {}, search?: string) {
   const input = overviewInput.parse(value);
   const page = editor.getCurrentPage();
   const all = editor.getCurrentPageShapesSorted();
@@ -189,6 +190,8 @@ export function overview(editor: Editor, value: unknown = {}) {
     pages: editor.getPages().map((p) => ({ id: p.id, name: p.name })),
     counts: { objects: all.length, byType, openMarks: marks.filter((m) => m.status === "open").length },
     selection: editor.getSelectedShapeIds(),
+    // The prototypes this tab runs (?prototype=…): their tools are refused elsewhere (item 272).
+    prototypes: prototypesOn(search),
     parentId,
     total: level.length,
     objects: slice.map((s) => {
@@ -229,8 +232,8 @@ export function overview(editor: Editor, value: unknown = {}) {
 }
 
 /** The `overview` operation: the listing, or with format "markdown" the same as compact text in place of its lists. */
-export function overviewCommand(editor: Editor, value: unknown = {}) {
-  const result = overview(editor, value);
+export function overviewCommand(editor: Editor, value: unknown = {}, search?: string) {
+  const result = overview(editor, value, search);
   if (overviewInput.parse(value).format !== "markdown") return result;
   const { objects: _objects, clusters: _clusters, pages: _pages, counts: _counts, ...rest } = result;
   return { ...rest, markdown: overviewMarkdown(result) };
