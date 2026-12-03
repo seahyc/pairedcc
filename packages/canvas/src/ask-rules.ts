@@ -317,6 +317,32 @@ export function mergeHistory(entries: HistoryEntry[], targetIds: string[]) {
   });
 }
 
+/** One of a card's own answers, as `earlierRounds` needs it. */
+export type OwnAnswer = { id: string; x: number; y: number; answeredAt?: number; answered?: string };
+export type EarlierRound = { asked: string } | { answer: string };
+/**
+ * What a card sent again already had back (item 289): its own answers from before this sending,
+ * oldest round first and each round in reading order, so the agent sees what it offered and what
+ * the person made of it (the marks travel with each answer). When a round answered other words
+ * than the ones before it (the person reworded the question), those words come first. An answer
+ * with no time (an older board) counts as the oldest.
+ */
+export function earlierRounds(answers: readonly OwnAnswer[], ask: { askedAt: number; question: string }): EarlierRound[] {
+  const at = (a: OwnAnswer) => a.answeredAt ?? 0;
+  const before = answers.filter((a) => at(a) < ask.askedAt).sort((a, b) => at(a) - at(b) || a.y - b.y || a.x - b.x);
+  const out: EarlierRound[] = [];
+  let words: string | undefined = ask.question, round: number | undefined;
+  for (const a of before) {
+    if (at(a) !== round) {
+      round = at(a);
+      if (a.answered !== undefined && a.answered !== words) out.push({ asked: a.answered });
+      if (a.answered !== undefined) words = a.answered;
+    }
+    out.push({ answer: a.id });
+  }
+  return out;
+}
+
 /** How recent an answer must be to count as landing now (a board loaded later is not "landing"). */
 export const LANDING_MS = 5_000;
 

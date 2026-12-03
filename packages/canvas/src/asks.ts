@@ -7,7 +7,7 @@ import { HUMAN, authorOf, inkTargets, resolveMark } from "./scratchbook";
 import { hasCommentRow } from "./feedback";
 import { atomic, createCard, createComment } from "./agent-operations";
 import { foldLineBoxes } from "./write-spot";
-import { ANSWER_CHROME, BESIDE_GAP, answerObstacles, nudgeDown, slideBelow, OPTION_GAP, answerLayout, answerTexts, levelGaps, levelPadsOf, readsAsAnswerTo, slideRight, optionRichText, pickAnswerSpot, capWords, isQuestion, besideFor, describeImage, inkText, markOf, mergeHistory, type AskMark, type HistoryEntry, withPenMarks } from "./ask-rules";
+import { ANSWER_CHROME, BESIDE_GAP, answerObstacles, nudgeDown, slideBelow, OPTION_GAP, answerLayout, answerTexts, levelGaps, levelPadsOf, readsAsAnswerTo, slideRight, optionRichText, pickAnswerSpot, capWords, isQuestion, besideFor, describeImage, inkText, markOf, mergeHistory, earlierRounds, type AskMark, type HistoryEntry, withPenMarks } from "./ask-rules";
 import { cardLook, cardTextWidth, type CardTone } from "./card-shape";
 import { sourceAuthor, sourceOf, sourceText } from "./import-meta";
 import { isLeftOut, isPinned, keepForAgent, pinnedFor } from "./leave-out";
@@ -404,6 +404,36 @@ function whereFrom(editor: Editor, target: TLShape, host: TLShape): { relation?:
   return { relation: relation({ id: target.id, x: a.x, y: a.y, w: a.w, h: a.h }, { id: host.id, x: b.x, y: b.y, w: b.w, h: b.h }) };
 }
 
+/**
+ * A card sent again already had answers (item 289): they are given, with the person's marks, so
+ * the agent sees what it offered and does not offer a crossed-out idea again. Left-out and hidden
+ * answers stay withheld, as everywhere else in an ask.
+ */
+function ownEarlier(editor: Editor, shape: TLShape, ask: { askedAt: number }, keep: Keep): HistoryEntry[] {
+  const pageId = editor.getAncestorPageId(shape);
+  if (!pageId) return [];
+  const answers = keep(
+    [...editor.getPageShapeIds(pageId)]
+      .flatMap((id) => editor.getShape(id) ?? [])
+      .filter((s) => s.meta.replyTo === shape.id && !askOf(s) && !hiddenFromAgents(editor, s)),
+  );
+  const byId = new Map(answers.map((s) => [s.id as string, s]));
+  const rounds = earlierRounds(
+    answers.map((s) => {
+      const b = editor.getShapePageBounds(s);
+      return {
+        id: s.id,
+        x: b?.x ?? s.x,
+        y: b?.y ?? s.y,
+        ...(typeof s.meta.answeredAt === "number" ? { answeredAt: s.meta.answeredAt } : {}),
+        ...(typeof s.meta.answered === "string" ? { answered: s.meta.answered } : {}),
+      };
+    }),
+    { askedAt: ask.askedAt, question: textOf(shape) },
+  );
+  return rounds.map((r) => ("asked" in r ? { who: `${HUMAN} asked`, said: clip(r.asked, 600) } : said(editor, byId.get(r.answer)!, 600, keep)));
+}
+
 /** Everything an agent is given for one ask: exactly what the board shows as its context. */
 export function describeAsk(editor: Editor, shape: TLShape) {
   const ask = askOf(shape);
@@ -476,7 +506,7 @@ export function describeAsk(editor: Editor, shape: TLShape) {
     pageName: page?.name,
     // A target in the card's own group (inside the loop, when the group is a loop) says so (item 175 (d)).
     targets: givenTargets.map((t) => (t.id !== shape.id && group.all.has(t.id) ? { ...t, inGroup: true as const } : t)),
-    history: mergeHistory(targets.flatMap((t) => thread(editor, t, keep)), targets.map((t) => t.id)),
+    history: mergeHistory([...targets.flatMap((t) => thread(editor, t, keep)), ...ownEarlier(editor, shape, ask, keep)], targets.map((t) => t.id)),
     ...(frame
       ? {
           frame: {
