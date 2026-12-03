@@ -6,6 +6,7 @@
 // versions must then say, in rows that fit the dialog, that the person wrote the question, that
 // the agent answered it with 3 options, that A was picked and the note written; rows can be
 // restored before their words arrive, and restoring the version before the pick says so again.
+// Each Restore button is named by its row's time and change line, for a screen reader (item 300).
 //
 //   cd <a directory where playwright is installed> && node <repo>/packages/canvas/tools/verify-history-changes.mjs <screenshot dir>
 //
@@ -134,6 +135,13 @@ const run = async ({ label, width, height, port }) => {
     check(`${label}: a row says which option was picked`, texts.some((t) => t.startsWith('Picked “A · Sourdough')), '');
     check(`${label}: the newest row says what was written last`, texts[0] === 'You wrote “Ask the bakers first”', texts[0]);
     check(`${label}: every line stays inside the dialog`, seen.every((r) => r.inside), '');
+    // Item 300: each Restore button is heard with its row's time and what changed in it.
+    const dialog = p.getByRole('dialog', { name: 'Earlier versions' });
+    const names = await dialog.getByRole('button', { name: /^Restore/ }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? e.textContent.trim()));
+    const expected = seen.slice(1).map((r) => `Restore ${r.when}: ${r.change}`);
+    check(`${label}: each Restore button is named by its row's time and change line`, names.length === expected.length && names.every((n, i) => n === expected[i]), JSON.stringify(names.slice(0, 2)));
+    const picked = seen.find((r) => r.change.startsWith('Picked “A · Sourdough'));
+    check(`${label}: the version where A was picked is found by its name`, Boolean(picked) && (await dialog.getByRole('button', { name: `Restore ${picked.when}: ${picked.change}` }).count()) === 1);
 
     // Restore the version before the pick; the dialog lists again, still saying what changed.
     const target = await p.locator('.history-list li', { hasText: `Revision ${beforePick} ·` });
