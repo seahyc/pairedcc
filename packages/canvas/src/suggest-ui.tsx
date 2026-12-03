@@ -107,11 +107,12 @@ export function offerFor(editor: Editor): Offer | null {
     if (!b) return [];
     return [{ x: b.x, y: b.y, w: b.w, h: b.h + (s.meta.ask ? STATUS_ROOM : 0) }];
   });
-  // The selection bar sits above the selection unless there is no room; then it is under it.
+  // The selection bar sits above the selection unless that is not clear; then it is under it or
+  // beside it (item 273), and either can reach below the selection: suggestions go under the bar.
   const zoom = editor.getZoomLevel(), scale = suggestScale(zoom);
   const bar = document.querySelector(".selection-bar")?.getBoundingClientRect();
   const bottom = editor.pageToScreen({ x: box.x, y: box.maxY }).y;
-  const under = bar && bar.top >= bottom - 1 ? (bar.bottom - bottom + 6) / zoom : 0;
+  const under = bar && bar.bottom > bottom ? (bar.bottom - bottom + 6) / zoom : 0;
   // The window's controls, as page rectangles: covering the tool strip or the zoom bar is as bad
   // as covering a card. Only what is shown counts.
   const chrome: Rect[] = windowControls(editor);
