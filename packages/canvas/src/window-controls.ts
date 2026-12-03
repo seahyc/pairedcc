@@ -18,3 +18,14 @@ export function windowControls(editor: Editor) {
   }
   return rects;
 }
+
+/** The same controls in screen pixels, as the selection bar places itself (item 274). */
+export function windowControlBoxes() {
+  if (typeof document === "undefined") return [];
+  const boxes: { x: number; y: number; maxX: number; maxY: number }[] = [];
+  for (const el of document.querySelectorAll(CONTROLS)) {
+    const r = el.getBoundingClientRect();
+    if (r.width && r.height) boxes.push({ x: r.left, y: r.top, maxX: r.right, maxY: r.bottom });
+  }
+  return boxes;
+}
