@@ -14,7 +14,7 @@ import { isLeftOut, isPinned, leftOutLabel, pinnedLabel, toggleLeftOut, togglePi
 import { toggleSettled } from "./settled";
 import { unclipFromFrame } from "./frame-edge";
 import { tapHandlers, type TapStore } from "./tap";
-import { attachmentsOf, FOLD_LINE_H, foldChoice, foldFit, foldLandingShift, foldLine, foldVisibility, foldWidth, isFoldedNow, outlinesShown, threadAsk, threadBlocked, threadFinished, toggleFold } from "./fold";
+import { attachmentsOf, FOLD_LINE_H, foldedWithSelection, landingMemberIds, foldChoice, foldFit, foldLandingShift, foldLine, foldVisibility, foldWidth, isFoldedNow, outlinesShown, threadAsk, threadBlocked, threadFinished, toggleFold } from "./fold";
 import { prototypeEnabled } from "./prototype-flags";
 import { TOUCH, keys } from "./keys";
 import { checkable, startCheck } from "./learning/check-ui";
@@ -202,16 +202,24 @@ export function AskLayer() {
   // A thread that folds while the person was looking at it (they picked an option and moved on,
   // so nothing is selected) is brought into view when its line folded to where the question was,
   // out of sight: on a phone the view had followed the stacked options down (item 259). A thread
-  // folding elsewhere, or while the person has something else selected, never moves the view.
+  // folding elsewhere, or while the person has something else selected, never moves the view;
+  // a selection that folded with the thread (a comment of theirs on it) is not something else.
   const folds = useRef<{ page: string; ids: Set<string> } | null>(null);
   useEffect(() => {
     const ids = new Set(asks.filter((a) => a.fold).map((a) => a.id));
     const before = folds.current;
     folds.current = { page: pageId, ids };
-    if (!before || before.page !== pageId || editor.getSelectedShapeIds().length) return;
+    if (!before || before.page !== pageId) return;
+    const selected = editor.getSelectedShapeIds() as string[];
     for (const a of asks) {
       if (!a.fold || before.ids.has(a.id)) continue;
-      const members = [a.id, ...editor.getCurrentPageShapes().filter((r) => r.meta.replyTo === a.id).map((r) => r.id)]
+      const shape = editor.getShape(a.id as TLShapeId);
+      const attached = shape ? attachmentsOf(editor, shape).ids : new Set<string>();
+      const memberIds = landingMemberIds(a.id, editor.getCurrentPageShapes(), attached);
+      // Something else selected: the person is elsewhere. What they had selected folding with the
+      // thread (their comment, resolved) is still being on it (item 304).
+      if (!foldedWithSelection(selected, memberIds)) continue;
+      const members = memberIds
         .flatMap((id) => editor.getShapePageBounds(id as TLShapeId) ?? [])
         .map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h }));
       const shift = foldLandingShift({ x: a.x, y: a.y, w: a.w, h: FOLD_LINE_H }, members, visibleBoard(editor));
