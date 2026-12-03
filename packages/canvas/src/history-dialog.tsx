@@ -3,7 +3,7 @@ import { FolderOpen, History, X } from "lucide-react";
 import type { BoardSummary, RevisionSummary } from "./board-sync";
 import { boardHistory } from "./board-sync-browser";
 import { useDialogFocus } from "./focus-keys";
-import { boardLabel, historyRows, sizeLabel, whenLabel } from "./history";
+import { boardLabel, historyRows, restoreName, sizeLabel, whenLabel } from "./history";
 import { versionLines, versionsToFetch, type BoardRecords } from "./history-changes";
 
 // "Earlier versions": the board's kept revisions, each restorable. A restore saves the
@@ -126,7 +126,12 @@ export function HistoryDialog({ onClose, where }: { onClose: () => void; where: 
                   {row.current ? (
                     <span className="history-now">Current</span>
                   ) : (
-                    <button className="subtle-button history-restore" disabled={state.busy !== undefined} onClick={() => void restore(row.revision)}>
+                    <button
+                      className="subtle-button history-restore"
+                      aria-label={restoreName(row.label, lines.get(row.revision), state.busy === row.revision)}
+                      disabled={state.busy !== undefined}
+                      onClick={() => void restore(row.revision)}
+                    >
                       {state.busy === row.revision ? "Restoring…" : "Restore"}
                     </button>
                   )}
