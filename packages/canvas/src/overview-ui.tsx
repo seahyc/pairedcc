@@ -1,12 +1,12 @@
 import { useMemo } from "react";
 import { loopField } from "./loops";
 import { useEditor, useValue, type Editor, type TLShape, type TLShapeId } from "tldraw";
-import { boardGroups, countsLabel, liftedFrame, mapLayout, untouchedHint, type OverviewItem } from "./board-overview";
+import { boardGroups, countsLabel, liftedFrame, mapLayout, thoughtCount, untouchedHint, type OverviewItem } from "./board-overview";
 import { useDialogFocus } from "./focus-keys";
 import { readableCamera, toolStrip } from "./reframe";
 import { richTextPlain } from "./operations";
 import { isSettled } from "./settled";
-import { hiddenFromAgents } from "./fold";
+import { hiddenFromAgents, threadAsk, threadDecided } from "./fold";
 import { coveredThoughts } from "./learning/check-ui";
 
 const textOf = (s: TLShape) => ("richText" in s.props ? richTextPlain(s.props.richText as never).trim() : "");
@@ -17,20 +17,35 @@ const mapWidth = () => Math.max(BOX_W + 24, Math.min(MAP_W, (typeof window === "
 /** The open page as overview items: its top-level objects, a frame counting the thoughts inside it. */
 export function overviewItems(editor: Editor): OverviewItem[] {
   const pageId = editor.getCurrentPageId();
+  // A decided thread counts once, as settled; its answers are not counted; a crossed-out card is
+  // neither open nor settled (item 283). Each thread is worked out once per call.
+  const decidedAsks = new Map<string, boolean>();
+  const decided = (ask: TLShape) => {
+    if (!decidedAsks.has(ask.id)) decidedAsks.set(ask.id, threadDecided(editor, ask));
+    return decidedAsks.get(ask.id)!;
+  };
+  const state = (s: TLShape) => {
+    const ask = threadAsk(editor, s);
+    const done = Boolean(ask && decided(ask));
+    return {
+      ...(done && ask!.id === s.id ? { decided: true } : {}),
+      ...(done && ask!.id !== s.id ? { inDecided: true } : {}),
+      ...(s.meta.mark === "rejected" ? { crossed: true } : {}),
+    };
+  };
   const thoughtsIn = (frame: TLShape) => {
     let open = 0, settled = 0;
     // A settled group (an imported record settled from the record stepper) settles what it holds.
     const walk = (parent: TLShape, settledAbove: boolean) => {
       for (const id of editor.getSortedChildIdsForParent(parent.id)) {
         const child = editor.getShape(id);
-        // A folded thread is on the board as one line, so it counts here as it does on the page;
-        // a result behind a learning prompt does not.
+        // A folded thread is on the board as one line, so it counts here as it does on the page (once,
+        // as settled, when decided: item 283); a result behind a learning prompt does not.
         if (!child || child.type === "arrow" || hiddenFromAgents(editor, child)) continue;
         const done = settledAbove || isSettled(child.meta);
-        if (textOf(child) && !untouchedHint(child.meta)) {
-          if (done) settled++;
-          else open++;
-        }
+        const counted = thoughtCount({ thought: Boolean(textOf(child)), hint: untouchedHint(child.meta), settled: done, ...state(child) });
+        if (counted === "settled") settled++;
+        else if (counted === "open") open++;
         walk(child, done);
       }
     };
@@ -47,12 +62,12 @@ export function overviewItems(editor: Editor): OverviewItem[] {
   const ownFrame = (s: TLShape) => liftedFrame(s.meta.within, frameIds, (id) => editor.getShape(id as TLShapeId)?.parentId);
   return top.flatMap((id): OverviewItem[] => {
     const s = editor.getShape(id);
-    // A finished thread folded to one line is still on the board, so it counts; a result behind a
-    // learning prompt does not.
+    // A finished thread folded to one line is still on the board, so it counts (once, as settled:
+    // item 283); a result behind a learning prompt does not.
     if (!s || s.type === "arrow" || hiddenFromAgents(editor, s)) return [];
     const b = editor.getShapePageBounds(s);
     if (!b) return [];
-    const base = { id: s.id, x: b.x, y: b.y, w: b.w, h: b.h, text: words(s), thought: Boolean(textOf(s)), settled: isSettled(s.meta), ...(untouchedHint(s.meta) ? { hint: true } : {}), ...loopField(editor, s) };
+    const base = { id: s.id, x: b.x, y: b.y, w: b.w, h: b.h, text: words(s), thought: Boolean(textOf(s)), settled: isSettled(s.meta), ...(untouchedHint(s.meta) ? { hint: true } : {}), ...state(s), ...loopField(editor, s) };
     if (s.type === "frame") return [{ ...base, text: "", thought: false, frame: String((s.props as { name?: unknown }).name ?? ""), inside: thoughtsIn(s) }];
     // An imported record is a group of cards: its title counts once, the cards inside it are its thoughts.
     if (s.type === "group") {
