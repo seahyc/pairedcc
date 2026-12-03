@@ -677,6 +677,8 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
         // The words it answered: if the person rewords the question, this answer says so (item 251).
         answered: textOf(shape),
         ...(held ? { revealAfter: held } : {}),
+        // A question back: the person's turn, said on the board (item 303).
+        ...(input.question ? { questionBack: true } : {}),
         ...(input.alternatives ? { option: "ABCD"[i] } : {}),
         ...(input.alternatives && input.dimensions ? { dimensions: input.dimensions } : {}),
         ...(input.arrangements ? { arrangement: { by: actor, groups: input.arrangements[i] } } : {}),
