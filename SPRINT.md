@@ -1034,8 +1034,11 @@ Note on 17 and 18: they are the same task filed twice; treat 18 as a duplicate o
 
 296. (Claimed by build-A.) **Ask with nothing selected starts the question as a card, not a dead end (the card is the question; one obvious next step; YC: "I don't know how to trigger the agent").** (Filed by build-A from a headless walk at 1024 x 768 and on a 390 phone.) On a fresh first board the person presses the tool strip's Ask: it only says "Select what you mean first, then ask", though nothing of theirs is on the board to select, and what they type next is lost (the keys go to the focused button). Done when Ask (button or key) with nothing selected starts a pink card where N would put it, in writing mode, so the hint under it says how it is asked ("End with ? and it is asked when you finish"); Ask with a selection unchanged; a browser check on a fresh board at 1024 and on a phone (press Ask, type a question ending in ?, finish: an ask is waiting) failing before and passing after, with screenshots; recorded under Decisions needed.
 
+297. (Claimed by build-B.) **Earlier versions say what changed in each one (recognising beats recalling; we think with our eyes).** (Filed by build-B from a headless walk on a 390 phone.) After a question, an answer and a comment, Menu → Earlier versions lists six rows that each read only "today 02:41 AM · Revision N · 5 KB": the person cannot tell which one to restore without restoring them one by one. Done when each row says in a few words what changed since the version before it (what was written, answered, removed, edited, picked, crossed out or settled, quoting the first words; "moved 2 things"; "no visible change"), worked out in the browser from the kept snapshots by one pure, unit-tested rule, with rows still usable while the words load, and a browser check at 1440 and on a phone that fails before the change.
+
 ## Claims
 - 296 | claude/sprint-ask-nothing | 2026-12-03T02:46Z (build-A)
+- 297 | claude/sprint-history-changes | 2026-12-03T02:55Z (build-B)
 - 295 | claude/sprint-peek-push | 2026-12-03T02:37Z (build-A)
 
 ## Done
