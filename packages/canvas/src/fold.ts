@@ -312,6 +312,11 @@ export function threadBlocked(editor: Editor, ask: TLShape, depth = 0): boolean 
   });
 }
 
+/** Is this ask's thread finished as saved (picked or settled, nothing left open on it)? O counts it once, as settled (item 283). */
+export function threadDecided(editor: Editor, ask: TLShape) {
+  return isAsk(ask) && threadFinished(ask.meta, answersOf(editor, ask).map((a) => a.meta), threadBlocked(editor, ask));
+}
+
 /** Folded only because four more recent unfinished threads are open: the person has not decided it. */
 function crowded(editor: Editor, ask: TLShape) {
   const pageId = editor.getAncestorPageId(ask);

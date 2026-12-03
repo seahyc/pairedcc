@@ -19,6 +19,7 @@ import { prototypeEnabled } from "./prototype-flags";
 import { TOUCH, keys } from "./keys";
 import { checkable, startCheck } from "./learning/check-ui";
 import { heldByGuess } from "./learning/check";
+import { windowControlBoxes } from "./window-controls";
 
 /** A key cap, left out on a touch screen where it names a key nobody has. */
 const Kbd = ({ children }: { children: string }) => (TOUCH ? null : <kbd>{children}</kbd>);
@@ -379,6 +380,32 @@ export function AutoAsk({ keepInView }: { keepInView: (box: Box) => void }) {
  * The next step, shown at the moment it is possible: a small bar on the selection with
  * Ask, Pick, Cross out and Comment. Ask sends what is written; there is no question box.
  */
+// Shapes the bar may sit over without hiding anyone's words: lines, strokes and the frames that hold things.
+const BAR_SEE_THROUGH = new Set(["arrow", "frame", "draw", "line", "highlight", "group"]);
+// Small grey labels (a caption, an import's "3 records from paste" line): covering one for a moment
+// costs less than taking the room under the selection, where its suggestions go.
+const BAR_OVER_LABELS = new Set(["caption", "sourceNote"]);
+
+/** What the selection bar should not cover, in screen pixels: the board's other objects in view and the asks' state lines (item 273). */
+function barObstacles(editor: Editor) {
+  const selected = new Set<string>(editor.getSelectedShapeIds());
+  const view = editor.getViewportPageBounds();
+  const obstacles: { x: number; y: number; maxX: number; maxY: number }[] = [];
+  for (const s of editor.getCurrentPageShapes()) {
+    if (selected.has(s.id) || BAR_SEE_THROUGH.has(s.type) || editor.isShapeHidden(s)) continue;
+    if (BAR_OVER_LABELS.has(String((s.props as { tone?: unknown }).tone))) continue;
+    const b = editor.getShapePageBounds(s);
+    if (!b || b.maxX < view.x || b.x > view.maxX || b.maxY < view.y || b.y > view.maxY) continue;
+    const a = editor.pageToScreen({ x: b.x, y: b.y }), z = editor.pageToScreen({ x: b.maxX, y: b.maxY });
+    obstacles.push({ x: a.x, y: a.y, maxX: z.x, maxY: z.y });
+  }
+  for (const el of document.querySelectorAll(".ask-status")) {
+    const r = el.getBoundingClientRect();
+    if (r.width && r.height) obstacles.push({ x: r.left, y: r.top, maxX: r.right, maxY: r.bottom });
+  }
+  return { obstacles, viewHeight: window.innerHeight, controls: windowControlBoxes() };
+}
+
 export function SelectionBar({ asking, setAsking, onComment, onNotice, keepInView }: {
   asking: boolean;
   setAsking: (open: boolean) => void;
@@ -404,6 +431,7 @@ export function SelectionBar({ asking, setAsking, onComment, onNotice, keepInVie
         x: Math.round(from.x),
         y: Math.round(from.y),
         bottom: Math.round(to.y),
+        right: Math.round(to.x),
         editing: Boolean(editor.getEditingShapeId()),
         picked: shapes.every((s) => s.meta.mark === "picked"),
         rejected: shapes.every((s) => s.meta.mark === "rejected"),
@@ -469,7 +497,7 @@ export function SelectionBar({ asking, setAsking, onComment, onNotice, keepInVie
 
   // The Ask box asks for 430 px; the bar is as wide as its buttons. Both narrow to the window.
   // The Ask box keeps its usual place; the bar is lifted by its real height when its buttons wrap.
-  const placed = placeBar(state, measured || 380, viewWidth, state.editing ? undefined : measuredHeight || undefined);
+  const placed = placeBar(state, measured || 380, viewWidth, state.editing ? undefined : measuredHeight || undefined, { ...barObstacles(editor), dock: !state.editing });
   const { left, width } = placed;
   // A selection taller than the screen (two records far apart) keeps the bar on screen
   // instead of pushing it out of reach.
