@@ -128,6 +128,7 @@ const CHECKS = [
   { name: 'check-compare', file: 'verify-check-compare.mjs', args: (d) => [d] },
   { name: 'delete-answers', file: 'verify-delete-answers.mjs', args: (d) => [d] },
   { name: 'history-changes', file: 'verify-history-changes.mjs', args: (d) => [d] },
+  { name: 'history-lazy', file: 'verify-history-lazy.mjs', args: (d) => [d] },
   { name: 'status-clear', file: 'verify-status-clear.mjs', args: (d) => [d] },
   { name: 'answer-after-fold', file: 'verify-answer-after-fold.mjs', args: (d) => [d] },
   { name: 'n-types', file: 'verify-n-types.mjs', args: (d) => [d] },
