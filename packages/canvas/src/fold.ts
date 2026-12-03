@@ -1,6 +1,9 @@
 import type { Editor, TLPageId, TLShape, TLShapeId } from "tldraw";
 import { learningVisibility } from "./learning/prompt-shape";
 import { textLines } from "./text-lines";
+import { followers } from "./follow";
+import { returnsOnFold, unfoldPushes, type UnfoldPushed } from "./grow-push";
+import { foldLineBoxes } from "./write-spot";
 
 /**
  * P1, few things in view (finding 1: working memory holds about four things). A finished thread
@@ -387,7 +390,11 @@ export function foldedPick(editor: Editor, shape: TLShape): { id: string; text: 
   return { id: picked.id, text: text.length > 120 ? `${text.slice(0, 119)}…` : text };
 }
 
-/** Fold or unfold a thread, as one undo step. Nothing moves: folding only takes it out of view. */
+/**
+ * Fold or unfold a thread, as one undo step. Folding only takes it out of view, but the room it
+ * freed may have been written in since (#328 puts the next card under the line): unfolding pushes
+ * that down, and folding again brings back what it pushed and the person has not moved (item 292).
+ */
 export function toggleFold(editor: Editor, askId: string) {
   const ask = editor.getShape(askId as TLShapeId);
   if (!ask || !isAsk(ask)) return;
@@ -397,10 +404,70 @@ export function toggleFold(editor: Editor, askId: string) {
   if (next) meta.fold = next;
   else delete meta.fold;
   editor.markHistoryStoppingPoint(next === "open" ? "unfold" : "fold");
+  if (next === "open") {
+    const pushed = makeRoomToUnfold(editor, ask, answers);
+    if (Object.keys(pushed).length) meta.unfoldPushed = pushed;
+    else delete meta.unfoldPushed;
+  } else if (meta.unfoldPushed) {
+    const now = new Map<string, number>();
+    for (const id of Object.keys(meta.unfoldPushed as object)) {
+      const s = editor.getShape(id as TLShapeId);
+      if (s) now.set(id, s.y);
+    }
+    moveDown(editor, returnsOnFold(meta.unfoldPushed, now));
+    delete meta.unfoldPushed;
+  }
   // updateShape merges metadata, so a removed key would survive; replace the record's meta.
   editor.store.update(ask.id, (record) => ({ ...record, meta }));
   // Folding the thread the person is on takes it away from their selection.
   if (next !== "open") editor.setSelectedShapes(editor.getSelectedShapeIds().filter((id) => id !== ask.id && !answers.some((a) => a.id === id)));
+}
+
+const moveDown = (editor: Editor, moves: ReadonlyMap<string, number>) =>
+  editor.updateShapes(
+    [...moves].flatMap(([id, dy]) => {
+      const s = editor.getShape(id as TLShapeId);
+      return s && !s.isLocked ? [{ id: s.id, type: s.type, y: s.y + dy }] : [];
+    }),
+  );
+
+/**
+ * Pushes down what the thread, shown again, would cover under its folded line (item 292), with the
+ * comments and notes on what it pushes. Returns what moved, as saved on the ask for folding again.
+ */
+function makeRoomToUnfold(editor: Editor, ask: TLShape, answers: readonly TLShape[]): UnfoldPushed {
+  const members = new Set<string>([ask.id, ...answers.map((a) => a.id), ...attachmentsOf(editor, ask).ids]);
+  const boxes = [...members].flatMap((id) => {
+    const s = editor.getShape(id as TLShapeId);
+    const b = s && s.type !== "arrow" ? editor.getShapePageBounds(s) : undefined;
+    return b ? [{ x: b.x, y: b.y, w: b.w, h: b.h }] : [];
+  });
+  const own = editor.getShapePageBounds(ask);
+  if (!own || !boxes.length) return {};
+  // The line as drawn, else one line's height at the question's top-left.
+  const line = foldLineBoxes(editor).get(ask.id) ?? { x: own.x, y: own.y, w: own.w, h: 40 };
+  const ancestors = new Set<string>(editor.getShapeAncestors(ask.id).map((s) => s.id));
+  const others = editor.getSortedChildIdsForParent(ask.parentId).flatMap((id) => {
+    const s = editor.getShape(id);
+    if (!s || members.has(s.id) || s.type === "arrow" || s.isLocked || ancestors.has(s.id)) return [];
+    const b = editor.getShapePageBounds(s);
+    return b ? [{ id: s.id as string, x: b.x, y: b.y, w: b.w, h: b.h }] : [];
+  });
+  const pushes = unfoldPushes(line, boxes, others);
+  if (!pushes.size) return {};
+  // Comments and notes on a pushed card go with it, as when the person moves it.
+  const moves = new Map(pushes);
+  const shapes = editor.getCurrentPageShapes();
+  for (const [id, dy] of pushes) for (const f of followers([id], shapes, new Set([...pushes.keys(), ...members]))) if (!moves.has(f)) moves.set(f, dy);
+  // A locked follower stays put, so it is not saved as pushed either.
+  for (const id of [...moves.keys()]) if (editor.getShape(id as TLShapeId)?.isLocked) moves.delete(id);
+  moveDown(editor, moves);
+  const saved: UnfoldPushed = {};
+  for (const id of moves.keys()) {
+    const s = editor.getShape(id as TLShapeId);
+    if (s) saved[id] = { dy: moves.get(id)!, y: s.y };
+  }
+  return saved;
 }
 
 /**
