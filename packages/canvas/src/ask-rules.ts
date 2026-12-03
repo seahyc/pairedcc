@@ -70,6 +70,20 @@ export const OPTION_GAP = 20;
 /** Room under the ask for its status line. */
 export const STATUS_ROOM = 46;
 
+/** One line of an ask's state line on the board (12.5 px type at 1.35 line height, page units). */
+export const STATUS_LINE_H = 12.5 * 1.35;
+
+/**
+ * How many lines an ask's state line may take when something sits `room` under its question (from
+ * `statusRoom`), or undefined when nothing does. The line starts 6 px under the question; each line
+ * it keeps ends above what is under it, and it keeps at least one (item 284: an answered question's
+ * own answers sit STATUS_ROOM under it, room for two).
+ */
+export function statusLinesFit(room: number) {
+  if (!Number.isFinite(room)) return undefined;
+  return Math.max(1, Math.floor((room - 6) / STATUS_LINE_H));
+}
+
 /** Narrowest an answer card gets on a small window. */
 export const MIN_ANSWER_W = 200;
 /** Screen room the canvas chrome takes beside an answer: the tool strip on the left, a margin on the right. */
