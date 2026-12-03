@@ -6,7 +6,8 @@
 // out A, selects B and comments on it (C at 1440; the bar's Comment on a 390 x 844 phone). On the
 // phone the comment must start under B (left edges level, its top within 90 px of B's bottom), be
 // wholly in the window with B's last line still on screen, and cover no card. At 1440 it goes right
-// of B, as before. Before item 282 the phone's card was pulled left into the column of the person's
+// of B when a card fits there in the window, else under it with left edges level (item 280 puts
+// the answer beside a column of thoughts, so B can end at the window's edge). Before item 282 the phone's card was pulled left into the column of the person's
 // cards and slid far down past them.
 //
 //   cd <a directory where playwright is installed> && node <repo>/packages/canvas/tools/verify-comment-phone-width.mjs <screenshot dir>
@@ -120,7 +121,7 @@ try {
       const over = ed.getCurrentPageShapes().filter((s) => s.id !== id && s.type !== 'arrow' && s.type !== 'frame' && !ed.isShapeHidden(s) && meets(box(s.id), c)).length;
       const scr = (g) => { const s0 = ed.pageToScreen({ x: g.x, y: g.y }), s1 = ed.pageToScreen({ x: g.maxX, y: g.maxY }); return [s0.x, s0.y, s1.x, s1.y].map(Math.round); };
       const cs = scr(c), ts = scr(t);
-      return { id, comment: cs, target: ts, dx: Math.round(c.x - t.x), gap: Math.round(c.y - t.maxY), right: c.x >= t.maxX, over, inWindow: cs[0] >= 0 && cs[1] >= 0 && cs[2] <= innerWidth && cs[3] <= innerHeight, targetEnd: ts[3] > 44 && ts[3] <= innerHeight };
+      return { id, comment: cs, target: ts, dx: Math.round(c.x - t.x), gap: Math.round(c.y - t.maxY), right: c.x >= t.maxX, roomRight: innerWidth - ts[2], over, inWindow: cs[0] >= 0 && cs[1] >= 0 && cs[2] <= innerWidth && cs[3] <= innerHeight, targetEnd: ts[3] > 44 && ts[3] <= innerHeight };
     }, b);
     await p.screenshot({ path: `${out}/comment-phone-width-${label}.png` });
     await p.keyboard.press('Escape');
@@ -129,7 +130,11 @@ try {
       check('phone: the comment starts under the option, left edges level, within 90 px of its bottom', Boolean(r.id) && !r.right && Math.abs(r.dx) <= 4 && r.gap >= 0 && r.gap <= 90, show);
       check("phone: the comment is wholly in the window with the option's last line on screen", Boolean(r.id) && r.inWindow && r.targetEnd, show);
     } else {
-      check('1440: the comment goes right of the option, as before', Boolean(r.id) && r.right, show);
+      // Right of the option when a card fits there in the window, as before; when the option ends
+      // near the window's right edge (the answer beside a column of the person's thoughts), under it
+      // with left edges level, as commentSpot has always done when beside is out of view.
+      const besideFits = r.roomRight >= 56 + 300;
+      check('1440: the comment goes right of the option, or under it when beside is out of the window', Boolean(r.id) && (besideFits ? r.right : !r.right && Math.abs(r.dx) <= 4 && r.gap >= 0 && r.gap <= 90), JSON.stringify({ ...JSON.parse(show), roomRight: r.roomRight }));
     }
     check(`${label}: the comment covers no card`, Boolean(r.id) && r.over === 0, `${r.over} card(s) under it`);
     check(`${label}: no page errors`, errs.length === 0, errs.join(' | '));
