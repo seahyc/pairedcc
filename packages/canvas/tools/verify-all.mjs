@@ -132,6 +132,7 @@ const CHECKS = [
   { name: 'n-types', file: 'verify-n-types.mjs', args: (d) => [d] },
   { name: 'paste-clear', file: 'verify-paste-clear.mjs', args: (d) => [d] },
   { name: 'paste-image-clear', file: 'verify-paste-image-clear.mjs', args: (d) => [d] },
+  { name: 'paste-phone-width', file: 'verify-paste-phone-width.mjs', args: (d) => [d] },
   { name: 'write-beside', file: 'verify-write-beside.mjs', args: (d) => [d] },
   { name: 'comment-in-view', file: 'verify-comment-in-view.mjs', args: (d) => [d] },
   { name: 'comment-phone-width', file: 'verify-comment-phone-width.mjs', args: (d) => [d] },
