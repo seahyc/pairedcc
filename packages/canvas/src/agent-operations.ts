@@ -51,7 +51,7 @@ import { commentSpot, underStart, underWidth } from "./comment-spot";
 import { windowControls } from "./window-controls";
 import { coveredBy, placedFor, placedWhy, placedWords, shotScale } from "./placed";
 import { agentStyle, collectMarks, collectFeedback, collectLooseNotes, authorOf, humanStyle, HUMAN, resolveMark } from "./scratchbook";
-import { answerAsk, levelOptionLines, listAsks, setAskStatus } from "./asks";
+import { answerAsk, closeOptionGaps, levelOptionLines, listAsks, setAskStatus } from "./asks";
 import { earlierQuestionOf } from "./reworded";
 import { feedbackCounts, feedbackHeading, feedbackMarkdown, filterFeedback, replyRefusal } from "./feedback";
 import { importForAgent } from "./import-board";
@@ -985,7 +985,10 @@ export async function executeCommand(
     case "answer": {
       const result = answerAsk(editor, command.input, actor);
       // Options on dimensions: level the dimension lines across the row once the cards are drawn.
-      await levelOptionLines(editor, z.object({ id: z.string() }).parse(command.input).id);
+      const askId = z.object({ id: z.string() }).parse(command.input).id;
+      await levelOptionLines(editor, askId);
+      // Rows of options stacked on a phone: each row the option gap under the drawn row above (item 301).
+      await closeOptionGaps(editor, askId);
       // The cards as they are now, with any space the levelling added (#174's review).
       return { ...result, answers: result.answers.map((a) => (a ? describeObject(editor, a.id, true) ?? a : a)) };
     }

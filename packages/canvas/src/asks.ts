@@ -7,7 +7,7 @@ import { HUMAN, authorOf, inkTargets, resolveMark } from "./scratchbook";
 import { hasCommentRow } from "./feedback";
 import { atomic, createCard, createComment } from "./agent-operations";
 import { foldLineBoxes } from "./write-spot";
-import { ANSWER_CHROME, BESIDE_GAP, answerObstacles, nudgeDown, slideBelow, OPTION_GAP, answerLayout, answerTexts, levelGaps, levelPadsOf, readsAsAnswerTo, slideRight, optionRichText, pickAnswerSpot, capWords, isQuestion, besideFor, describeImage, inkText, markOf, mergeHistory, earlierRounds, type AskMark, type HistoryEntry, withPenMarks } from "./ask-rules";
+import { ANSWER_CHROME, BESIDE_GAP, answerObstacles, nudgeDown, slideBelow, OPTION_GAP, answerLayout, answerTexts, closeRowGaps, levelGaps, levelPadsOf, readsAsAnswerTo, slideRight, optionRichText, pickAnswerSpot, capWords, isQuestion, besideFor, describeImage, inkText, markOf, mergeHistory, earlierRounds, type AskMark, type HistoryEntry, withPenMarks } from "./ask-rules";
 import { cardLook, cardTextWidth, type CardTone } from "./card-shape";
 import { sourceAuthor, sourceOf, sourceText } from "./import-meta";
 import { isLeftOut, isPinned, keepForAgent, pinnedFor } from "./leave-out";
@@ -677,6 +677,8 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
         // The words it answered: if the person rewords the question, this answer says so (item 251).
         answered: textOf(shape),
         ...(held ? { revealAfter: held } : {}),
+        // A question back: the person's turn, said on the board (item 303).
+        ...(input.question ? { questionBack: true } : {}),
         ...(input.alternatives ? { option: "ABCD"[i] } : {}),
         ...(input.alternatives && input.dimensions ? { dimensions: input.dimensions } : {}),
         ...(input.arrangements ? { arrangement: { by: actor, groups: input.arrangements[i] } } : {}),
@@ -788,6 +790,42 @@ export async function levelOptionLines(editor: Editor, askId: string) {
       });
     }, { history: "ignore" });
   }
+}
+
+/**
+ * Item 301: once an answer's options are drawn, each row sits the option gap under the drawn row
+ * above. Rows were stacked at the heights the cards estimated when made, which errs tall (the
+ * estimate wraps a little narrower than the drawn text, so a card never clips); a card drawn a line
+ * shorter left a wider gap under it than between the other rows, on a phone where options stack.
+ * Only rows of options are moved, and only up. Like the levelling, it is kept off the undo history: an undo takes the answer whole.
+ */
+export async function closeOptionGaps(editor: Editor, askId: string) {
+  if (typeof document === "undefined") return;
+  const ask = editor.getShape(askId as TLShapeId);
+  if (!ask || editor.getAncestorPageId(ask) !== editor.getCurrentPageId()) return;
+  const options = () => {
+    const replies = editor.getCurrentPageShapes().filter((s) => s.meta.replyTo === askId && s.meta.option !== undefined);
+    const at = Math.max(...replies.map((s) => Number(s.meta.answeredAt) || 0));
+    return replies.filter((s) => (Number(s.meta.answeredAt) || 0) === at);
+  };
+  if (new Set(options().map((s) => Math.round(s.y))).size < 2) return;
+  await Promise.race([document.fonts?.ready, new Promise((done) => setTimeout(done, 500))]);
+  // Two frames: the cards are drawn, then each corrects its height to what it drew.
+  await new Promise<void>((done) => {
+    const timer = setTimeout(done, 120);
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => requestAnimationFrame(() => (clearTimeout(timer), done())));
+  });
+  // A card out of view is not drawn and keeps its estimate, which only errs tall: the gap under
+  // it may stay a little wide, but nothing is pulled onto it.
+  const cards = options();
+  if (cards.length < 2) return;
+  const boxes = cards.map((s) => editor.getShapePageBounds(s)!);
+  if (boxes.some((b) => !b)) return;
+  const shifts = closeRowGaps(boxes.map((b) => ({ y: b.y, h: b.h })));
+  if (shifts.every((dy) => dy === 0)) return;
+  editor.run(() => {
+    editor.updateShapes(cards.flatMap((s, i) => (shifts[i] && !s.isLocked ? [{ id: s.id, type: s.type, y: s.y + shifts[i] }] : [])));
+  }, { history: "ignore" });
 }
 
 /**

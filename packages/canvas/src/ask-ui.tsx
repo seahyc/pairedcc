@@ -5,7 +5,7 @@ import { agentActivity, agentListeners, agentLink, announceAsk, chatAgentActivit
 import { visibleBoard, visibleBoardWidth } from "./comment-spot";
 import { askDirect, askOf, createAsk, describeAsk, retryAsk, shouldSend, writtenByPerson } from "./asks";
 import { textLines } from "./text-lines";
-import { announceState, askAnnouncement, askStatusLine, isQuestion, liveText, optionsInLatestRound, retryLabel, BAR_MARGIN, placeBar, statusRoom, statusLinesFit, statusSpot, statusWidth, STATUS_ROOM, ownAnswersInWay, fullLineSpot, statusView } from "./ask-rules";
+import { announceState, askAnnouncement, askStatusLine, askedBack, isQuestion, isQuestionBack, liveText, optionsInLatestRound, retryLabel, BAR_MARGIN, placeBar, statusRoom, statusLinesFit, statusSpot, statusWidth, STATUS_ROOM, ownAnswersInWay, fullLineSpot, statusView } from "./ask-rules";
 import { sourceOf } from "./import-meta";
 import { bringCited, citedBy, selectedRecords, sideBySide } from "./import-board";
 import { richTextPlain, shapeName } from "./operations";
@@ -140,6 +140,13 @@ export function AskLayer() {
         const line = ask && lineOf(ask);
         return [{ id, box: { x: box.x, y: box.y, w: box.w, h: box.h }, line: line && { id: ask.id, box: line } }];
       };
+      // What the person's cards point at (a reply, a comment, Ask beside it): a question back
+      // with one is answered, so the turn is no longer theirs (item 303).
+      let replied: Set<string> | undefined;
+      const repliedTo = () =>
+        (replied ??= new Set(
+          editor.getCurrentPageShapes().flatMap((o) => (writtenByPerson(o) ? [o.meta.targetId, ...(Array.isArray(o.meta.targetIds) ? o.meta.targetIds : [])].filter((t): t is string => typeof t === "string") : [])),
+        ));
       return editor.getCurrentPageShapes().flatMap((s) => {
         // Most objects are not asks: skip them before parsing or measuring.
         if (!s.meta.ask) return [];
@@ -150,7 +157,7 @@ export function AskLayer() {
         // Not finished while the person left something open on it (item 220).
         const finished = threadFinished(s.meta, answers.map((r) => r.meta), threadBlocked(editor, s));
         if (isFoldedNow(editor, s))
-          return [{ id: s.id, ask, tight: false, lines: undefined as number | undefined, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: lineOf(s)?.w ?? b.w, given: "", held: false, outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(linesOf(s), answers.map((r) => ({ text: linesOf(r), meta: r.meta })), !threadFinished(s.meta, answers.map((r) => r.meta)), attachmentsOf(editor, s).comments), unfolded: false, gone: false }];
+          return [{ id: s.id, ask, tight: false, lines: undefined as number | undefined, full: undefined as ReturnType<typeof statusSpot> | undefined, question: textOf(s), answers: 0, x: b.x, y: b.y, w: lineOf(s)?.w ?? b.w, given: "", held: false, outlines: [] as Outline[], group: undefined as Group | undefined, finished, fold: foldLine(linesOf(s), answers.map((r) => ({ text: linesOf(r), meta: r.meta })), !threadFinished(s.meta, answers.map((r) => r.meta)), attachmentsOf(editor, s).comments), unfolded: false, gone: false, askedBack: false }];
         const focused = selected.has(s.id) || answers.some((r) => selected.has(r.id)) || ask.state === "working";
         const view = focused || anyLeftOut || anyPinned ? describeAsk(editor, s) : undefined;
         const pinnedIds = view?.pinned?.map((p) => p.id) ?? [];
@@ -183,7 +190,7 @@ export function AskLayer() {
         // A line that is never cut short goes beside the question rather than over that card, when
         // that is on screen (only then is the view read, so panning does not recompute every ask).
         const full = fullLineSpot(b, near, statusWidth(b.w), statusView(editor.getViewportPageBounds(), editor.getZoomLevel()));
-        return [{ id: s.id, ask, tight, lines, full, question: textOf(s), answers: optionsInLatestRound(answers.map((r) => ({ answeredAt: typeof r.meta.answeredAt === "number" ? r.meta.answeredAt : undefined, at: typeof r.meta.createdAt === "number" ? r.meta.createdAt : undefined }))), x: b.x, y: b.maxY, w: b.w, given: givenWith(base, pins, kept), held: heldByGuess(answers, (id) => { const p = editor.getShape(id as TLShapeId); return p && { type: p.type, status: "status" in p.props ? p.props.status : undefined, meta: p.meta }; }), outlines, group, finished, fold: undefined as ReturnType<typeof foldLine> | undefined, unfolded: foldChoice(s.meta) === "open" && answers.length > 0, gone: ask.state === "answered" && answers.length === 0 }];
+        return [{ id: s.id, ask, tight, lines, full, question: textOf(s), answers: optionsInLatestRound(answers.map((r) => ({ answeredAt: typeof r.meta.answeredAt === "number" ? r.meta.answeredAt : undefined, at: typeof r.meta.createdAt === "number" ? r.meta.createdAt : undefined }))), x: b.x, y: b.maxY, w: b.w, given: givenWith(base, pins, kept), held: heldByGuess(answers, (id) => { const p = editor.getShape(id as TLShapeId); return p && { type: p.type, status: "status" in p.props ? p.props.status : undefined, meta: p.meta }; }), outlines, group, finished, fold: undefined as ReturnType<typeof foldLine> | undefined, unfolded: foldChoice(s.meta) === "open" && answers.length > 0, gone: ask.state === "answered" && answers.length === 0, askedBack: ask.state === "answered" && answers.some((r) => isQuestionBack(r.meta)) && Boolean(askedBack(answers, repliedTo())) }];
       });
     },
     [editor],
@@ -272,7 +279,7 @@ export function AskLayer() {
               {(a.fold.comments ?? 0) > 0 && <span className="fold-more fold-comments" aria-label={`${a.fold.comments} ${a.fold.comments === 1 ? "comment" : "comments"} folded`}>· {a.fold.comments} {a.fold.comments === 1 ? "comment" : "comments"}</span>}
             </button>
           );
-        const line = askStatusLine(a.ask, { listeners: hosted ? listeners : (listeners ?? []), hosted, now: Math.max(now, Date.now()), given: a.given, recent, held: a.held, gone: a.gone });
+        const line = askStatusLine(a.ask, { listeners: hosted ? listeners : (listeners ?? []), hosted, now: Math.max(now, Date.now()), given: a.given, recent, held: a.held, gone: a.gone, askedBack: a.askedBack });
         // A line that says what to do next (failed, unheard, no agent for this account) is never cut short.
         const whole = "whole" in line && line.whole === true;
         const tight = a.tight && !whole;
@@ -455,6 +462,8 @@ export function SelectionBar({ asking, setAsking, onComment, onNotice, keepInVie
         text: only ? textOf(only) : "",
         blank: shapes.every((s) => "richText" in s.props && !textOf(s)),
         question: Boolean(only && writtenByPerson(only) && (isQuestion(textOf(only)) || only.meta.askWhenWritten === true)),
+        // The agent's question back to the person: the first button replies (item 303).
+        back: Boolean(only && !writtenByPerson(only) && isQuestionBack(only.meta)),
         mine: shapes.some((s) => writtenByPerson(s) && textOf(s) && !sourceOf(s)),
         asked: shapes.some((s) => writtenByPerson(s) && Boolean(askOf(s))),
         // One agent answer: the person can ask to be checked on it (explain it, then compare).
@@ -536,9 +545,10 @@ export function SelectionBar({ asking, setAsking, onComment, onNotice, keepInVie
   };
   const askAboutWriting = () => askSelection(editor, onNotice, keepInView);
   if (state.editing) {
-    if (state.blank) return null;
+    // An empty card says nothing, unless it was started by Ask: then it says it will be asked (item 296).
+    if (state.blank && !state.question) return null;
     // On a touch screen the hint is the way to ask: no keyboard shortcut can be pressed.
-    if (TOUCH)
+    if (TOUCH && !state.blank)
       return (
         <button
           ref={setBar}
@@ -558,7 +568,10 @@ export function SelectionBar({ asking, setAsking, onComment, onNotice, keepInVie
       );
     return (
       <div ref={setBar} className="selection-bar hint" style={{ left, top, maxWidth: viewWidth - 2 * BAR_MARGIN }}>
-        {state.question ? (
+        {state.question && TOUCH ? (
+          // Nothing names a key on a touch screen (a blank card started by Ask; item 296).
+          <>✦ Goes to your agent when you finish · tap away</>
+        ) : state.question ? (
           <>✦ Goes to your agent when you finish · <kbd>Esc</kbd> or click away</>
         ) : (
           <>End with <kbd>?</kbd> and it is asked when you finish · <kbd>{keys("⌘↵")}</kbd> asks now</>
@@ -584,14 +597,17 @@ export function SelectionBar({ asking, setAsking, onComment, onNotice, keepInVie
         <button
           className="primary"
           onClick={() => askSelection(editor, onNotice, keepInView)}
-          title={keys(state.mine ? "Send what you wrote to your agent (⌘↵)" : "Write a question beside this for your agent (⌘↵)")}
+          title={keys(state.mine ? "Send what you wrote to your agent (⌘↵)" : state.back ? "Reply: write your answer to its question beside it; it is sent when you finish (⌘↵)" : "Write a question beside this for your agent (⌘↵)")}
         >
-          ✦ {state.mine ? (state.asked ? "Ask again" : "Ask") : "Ask about this"} <Kbd>{keys("⌘↵")}</Kbd>
+          ✦ {state.mine ? (state.asked ? "Ask again" : "Ask") : state.back ? "Reply" : "Ask about this"} <Kbd>{keys("⌘↵")}</Kbd>
         </button>
       )}
-      <button className={state.picked ? "on" : ""} onClick={() => judge("picked")} title="Pick: this one (P)">
-        Pick <Kbd>P</Kbd>
-      </button>
+      {/* A question back is not an option to pick or an answer to check yourself on (item 303). */}
+      {!state.back && (
+        <button className={state.picked ? "on" : ""} onClick={() => judge("picked")} title="Pick: this one (P)">
+          Pick <Kbd>P</Kbd>
+        </button>
+      )}
       <button className={state.rejected ? "on" : ""} onClick={() => judge("rejected")} title="Cross out: not this (X)">
         Cross out <Kbd>X</Kbd>
       </button>
@@ -601,7 +617,7 @@ export function SelectionBar({ asking, setAsking, onComment, onNotice, keepInVie
       <button onClick={onComment} title="Comment on it (C)">
         Comment <Kbd>C</Kbd>
       </button>
-      {state.check && (
+      {state.check && !state.back && (
         <button onClick={() => startCheck(editor, onNotice, keepInView)} title={state.guess ? "Check me: guess the answer first, then compare when it comes (E; one undo)" : "Check me: put the answer away, explain it from memory, then compare (E; one undo)"}>
           Check me <Kbd>E</Kbd>
         </button>
