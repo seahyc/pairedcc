@@ -187,6 +187,7 @@ const CHECKS = [
   { name: 'spark-clear', file: 'verify-spark-clear.mjs', args: (d) => [d] },
   { name: 'reask-line', file: 'verify-reask-line.mjs', args: (d) => [d] },
   { name: 'reworded-answer', file: 'verify-reworded-answer.mjs', args: (d) => [d] },
+  { name: 'reask-history', file: 'verify-reask-history.mjs', args: (d) => [d] },
   { name: 'overview', file: 'verify-overview.mjs', args: (d) => [d] },
   { name: 'group-names', file: 'verify-group-names.ts', args: (d) => [d] },
   { name: 'answer-queue', file: 'verify-answer-queue.ts', args: () => [] },
