@@ -4,6 +4,7 @@ import type { BoardSummary, RevisionSummary } from "./board-sync";
 import { boardHistory } from "./board-sync-browser";
 import { useDialogFocus } from "./focus-keys";
 import { boardLabel, historyRows, sizeLabel, whenLabel } from "./history";
+import { DESCRIBE_MAX_BYTES, versionLines, type BoardRecords } from "./history-changes";
 
 // "Earlier versions": the board's kept revisions, each restorable. A restore saves the
 // board as it is now first, so it is always one more restore away.
@@ -13,8 +14,37 @@ type State =
   | { kind: "failed"; error: string }
   | { kind: "ready"; revisions: RevisionSummary[]; busy?: number; done?: string; error?: string };
 
+/**
+ * What changed in each kept version (item 297): fetched newest first, a few at a time, once the
+ * list is shown, so the rows can be restored while their words are still arriving. A version
+ * too large to fetch just for this, or one that fails, simply has no line.
+ */
+function useVersionLines(revisions: RevisionSummary[] | undefined) {
+  const [lines, setLines] = useState<Map<number, string>>(new Map());
+  useEffect(() => {
+    if (!revisions?.length) return;
+    let live = true;
+    const snapshots = new Map<number, BoardRecords>();
+    const queue = [...revisions].sort((a, b) => b.revision - a.revision).filter((r) => r.sizeBytes <= DESCRIBE_MAX_BYTES);
+    const worker = async () => {
+      for (let next = queue.shift(); next && live; next = queue.shift()) {
+        const got = await boardHistory.revision(next.revision).catch(() => null);
+        if (!live) return;
+        if (got) snapshots.set(next.revision, got.snapshot);
+        setLines(versionLines(revisions, snapshots));
+      }
+    };
+    void Promise.all([worker(), worker(), worker()]);
+    return () => {
+      live = false;
+    };
+  }, [revisions]);
+  return lines;
+}
+
 export function HistoryDialog({ onClose, where }: { onClose: () => void; where: string }) {
   const [state, setState] = useState<State>({ kind: "loading" });
+  const lines = useVersionLines(state.kind === "ready" ? state.revisions : undefined);
   const load = (done?: string) =>
     boardHistory.revisions().then(
       (revisions) =>
@@ -56,6 +86,7 @@ export function HistoryDialog({ onClose, where }: { onClose: () => void; where: 
               {historyRows(state.revisions, new Date()).map((row) => (
                 <li key={row.revision} className={row.current ? "current" : ""}>
                   <span className="history-when">{row.label}</span>
+                  <span className="history-change">{lines.get(row.revision) ?? "\u00a0"}</span>
                   <span className="history-detail">{row.detail}</span>
                   {row.current ? (
                     <span className="history-now">Current</span>

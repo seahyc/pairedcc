@@ -100,6 +100,7 @@ let active: Sync | null = null;
 /** The open board's history, for the "Earlier versions" dialog; null until sync has started. */
 export const boardHistory = {
   revisions: () => (active ? active.revisions() : Promise.resolve(null)),
+  revision: (revision: number) => (active ? active.revision(revision) : Promise.resolve(null)),
   restore: (revision: number) => {
     if (!active) return Promise.reject(new Error("This board is not saved to an account yet."));
     return active.restore(revision);

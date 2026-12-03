@@ -555,6 +555,8 @@ export function createBoardSync(o: SyncOptions) {
     boardId: () => boardId,
     boards: () => (account && o.api.list ? o.api.list() : Promise.resolve(null)),
     revisions: () => (account && o.api.revisions ? o.api.revisions(boardId) : Promise.resolve(null)),
+    /** One kept revision's snapshot, to say what changed in it (item 297); null when not saved to an account. */
+    revision: (revision: number) => (account && o.api.revision ? o.api.revision(boardId, revision) : Promise.resolve(null)),
     status: () => status,
     stop() {
       stopped = true;
