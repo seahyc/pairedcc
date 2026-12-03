@@ -122,7 +122,7 @@ import { followPause, followers } from "./follow";
 import { toggleSettled } from "./settled";
 import { CoverLayer, RecallLine } from "./learning/recall-ui";
 import { BoardOverview } from "./overview-ui";
-import { foldVisibility, foldedForAgent, hiddenFromAgents, threadAsk } from "./fold";
+import { foldVisibility, foldedForAgent, hiddenFromAgents, threadAsk, makeRoomWhileOn } from "./fold";
 import { endFocus, focusAtom, focusRect, focusable, keepWritingInFocus, startFocus } from "./focus";
 import { firstTabStop, keepThreadsTogether, keyboardAnchor, keyboardCardSpot, KEY_CARD_BELOW, selectionAnnouncement, startsCardByTyping, stopAnnouncement, typedWhileOpening } from "./keyboard-nav";
 import { useDialogFocus, useMenuKeys } from "./focus-keys";
@@ -2238,6 +2238,8 @@ function App() {
     followConnectors(editor);
     // A card the person writes in pushes down what it grows into (item 229).
     pushOnGrow(editor, () => replaying);
+    // A folded thread shown while the person is on it (Tab) makes room under its line (item 295).
+    makeRoomWhileOn(editor, () => replaying);
     // Double-click the empty board to write a thought: a pink card, already in typing mode.
     const writeOnDoubleClick = (info: { type: string; name?: string; phase?: string; target?: string }) => {
       if (info.type !== "click" || info.name !== "double_click" || info.phase !== "up" || info.target !== "canvas") return;
