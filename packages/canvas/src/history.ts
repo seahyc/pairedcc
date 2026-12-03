@@ -33,6 +33,15 @@ export function historyRows(revisions: RevisionSummary[], now: Date, locale?: st
   }));
 }
 
+/**
+ * What a screen reader hears on a version's Restore button (item 300): the row's time and what
+ * changed in it, so the version can be found without reading the row around the button.
+ */
+export function restoreName(when: string, change: string | undefined, busy = false) {
+  const line = change?.trim();
+  return `${busy ? "Restoring" : "Restore"} ${when}${line ? `: ${line}` : ""}`;
+}
+
 /** A person-readable name for a saved board ID: "main" and browser copies get plain names. */
 export function boardLabel(id: string, locale?: string) {
   if (id === "main") return "Your board";
