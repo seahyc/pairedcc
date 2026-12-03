@@ -15,11 +15,46 @@ const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x && a.y <
  * width, taller). Every push is the same: the growth.
  */
 export function pushesFor(before: Box, after: Box, others: readonly Item[]): Map<string, number> {
-  const grow = after.y + after.h - (before.y + before.h);
+  return pushesFrom([[before, after]], after.y + after.h - (before.y + before.h), others);
+}
+
+/**
+ * Item 292: a folded thread the person unfolds takes back the room under its line, where they may
+ * have written since (#328 puts the next card there). What its question, answers and attachments
+ * (`members`) now cover below the line is pushed down by the thread's extra height, so the gap the
+ * person left under the line is kept under the thread, with the column below as for a growing card.
+ */
+export function unfoldPushes(line: Box, members: readonly Box[], others: readonly Item[]): Map<string, number> {
+  if (!members.length) return new Map();
+  const bottom = Math.max(...members.map((m) => m.y + m.h));
+  return pushesFrom(members.map((m) => [line, m] as [Box, Box]), bottom - (line.y + line.h), others);
+}
+
+/** What an unfold pushed, saved on the ask so folding again can bring it back: each id's push and where it then stood. */
+export type UnfoldPushed = Record<string, { dy: number; y: number }>;
+
+/**
+ * Folding the thread again brings back up what its unfold pushed (`pushed`, as saved), but only
+ * what still stands where the push left it (`now`: each shape's y): something the person has moved
+ * since stays where they put it.
+ */
+export function returnsOnFold(pushed: unknown, now: ReadonlyMap<string, number>): Map<string, number> {
+  const out = new Map<string, number>();
+  if (!pushed || typeof pushed !== "object") return out;
+  for (const [id, entry] of Object.entries(pushed as Record<string, unknown>)) {
+    const e = entry as { dy?: unknown; y?: unknown } | null;
+    if (!e || typeof e.dy !== "number" || typeof e.y !== "number") continue;
+    if (now.get(id) === e.y) out.set(id, -e.dy);
+  }
+  return out;
+}
+
+/** Each mover's box before and after, all moving down by `grow`: what they newly cover goes down too. */
+function pushesFrom(movers: Array<[Box, Box]>, grow: number, others: readonly Item[]): Map<string, number> {
   const out = new Map<string, number>();
   if (grow <= 0) return out;
   // Each mover: where it was, and where it is now. The grown card, then each pushed one.
-  const queue: Array<[Box, Box]> = [[before, after]];
+  const queue: Array<[Box, Box]> = [...movers];
   while (queue.length) {
     const [was, now] = queue.shift()!;
     for (const other of others) {

@@ -14,6 +14,8 @@ const THREAD_STATE = [
   "replyTo", "targetId", "targetIds", "option", "answeredAt", "answered", "resolvedBy", "resolvedAt", "status",
   // The person's marks on the original: pick, cross out, settled, and its spaced return.
   "mark", "markStatus", "markedAt", "settled", "settledAt", "recall", "fold",
+  // What unfolding the thread pushed down, to bring back when it folds again (item 292).
+  "unfoldPushed",
   // Chosen for the next ask's context (at most a few; a copy would take a second place).
   "pinned",
   // The first board's own hint: a copy is the person's doing.
