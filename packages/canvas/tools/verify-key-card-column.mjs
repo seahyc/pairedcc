@@ -1,10 +1,10 @@
-// Browser check (item 285): N then Enter after an answered question keeps its column.
+// Browser check (item 288): N then Enter after an answered question keeps its column.
 //
 // Starts its own dev servers of this checkout, each with an empty board store. At 1024 x 768, 1440 x
 // 900 and on a 390 x 664 phone the person writes five questions in turn with N then Enter, each
 // answered by an agent with two options. Each question must start in the column of the one before
 // or right of it (never left), meet no other object, and be wholly in the window when written.
-// Before item 285, at 1024 each question went 80 px left of the one before (x 320, 240, 160, 80).
+// Before item 288, at 1024 each question went 80 px left of the one before (x 320, 240, 160, 80).
 //
 //   cd <a directory where playwright is installed> && node <repo>/packages/canvas/tools/verify-key-card-column.mjs <screenshot dir>
 //

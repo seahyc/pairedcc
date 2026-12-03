@@ -70,7 +70,7 @@ export function keyboardCardSpot(view: Box, others: Box[], size: { w: number; h:
   // view, unless a spot in view is more than a step nearer; the caller brings the rest of the card
   // in. Requiring it wholly in view sent the next thought in a short window (1024 x 768) to the top
   // of the view, above the ones it follows (item 280), and a question written under answered ones
-  // two steps left each time, a staircase towards the tool strip (item 285).
+  // two steps left each time, a staircase towards the tool strip (item 288).
   if (near && start.x >= view.x && start.x + card.w <= view.x + view.w)
     for (let j = 0; j <= reach; j++) {
       const c = { x: start.x, y: start.y + j * STEP };

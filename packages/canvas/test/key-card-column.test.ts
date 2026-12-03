@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { keyboardAnchor, keyboardCardSpot, KEY_CARD_BELOW } from "../src/keyboard-nav";
 
-// Item 285: at 1024 x 768 five questions written in turn with N then Enter, each answered with two
+// Item 288: at 1024 x 768 five questions written in turn with N then Enter, each answered with two
 // options, stepped 80 px left each time (x 320, 240, 160, 80): under the question's own column the
 // card must also clear option B, a few pixels lower, and two steps left scored just under four
 // steps down. The layout is the walk's, in page units at 100%.
@@ -12,7 +12,7 @@ const optionB = { x: 430, y: 234, w: 250, h: 82 };
 const earlier = [{ x: 240, y: -135, w: 300, h: 73 }, { x: 240, y: -16, w: 250, h: 59 }, { x: 510, y: -16, w: 250, h: 82 }];
 const size = { w: 300, h: 72 };
 
-describe("N then Enter after an answered question keeps its column (item 285)", () => {
+describe("N then Enter after an answered question keeps its column (item 288)", () => {
   it("goes under the answers in the question's column, not a step left", () => {
     const spot = keyboardCardSpot(view, [question, optionA, optionB, ...earlier], size, keyboardAnchor(question, view), KEY_CARD_BELOW);
     expect(spot.x).toBe(question.x);
