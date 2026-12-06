@@ -1,8 +1,204 @@
 # Canvas sprint report, 27 Nov to 3 Dec 2026
 
-Last updated 2026-12-03T15:40Z by the review lane. Branch: `claude/sprint-int`.
+Closing report written 2026-12-06. Branch: `claude/sprint-int`, merged with `main` and proposed
+for `main` in one pull request. The run-by-run reports the review lane wrote during the sprint are
+kept below under "Run-by-run history".
 
-## Read first (3 Dec, 15:40Z)
+## In one minute
+- **352 pull requests merged** into `claude/sprint-int` (#8 to #367), **13 closed unmerged**
+  (duplicates, superseded work, or early PRs squashed by hand under the owner's name). None open.
+- **The canvas is now a calm thinking loop**, not an open-ended whiteboard: write a thought, end
+  it with "?" and the agent answers beside it; pick, cross out, settle or comment; the thread
+  folds to one line when you move on.
+- **Sixteen releases went live on paired.cc** between 26 Nov and 6 Dec, every one with a
+  `paired.cc deploy` success and no rollback. The closing release `1850fac` (#358 to #367 and the
+  merge of `main`) went live on 6 Dec at 06:42Z; paired.cc, `/canvas/` and `/auth/methods`
+  answer 200.
+- **Scorecard (`pnpm eval:canvas`, 2 Dec): every row passes** except the 10k-object zoomed-out
+  pan figure, which is noisy and slow (see Risks).
+- **22 product decisions are open** (de-duplicated below, each with a recommended default). The
+  three that matter most: whether ⌘Z skips the agent's work, whether rewriting an agent's card
+  makes it yours, and whether an agent may move the person's objects.
+
+## What changed for the person using the canvas
+Grouped by theme; PR numbers are examples, not the full list.
+
+1. **The card is the question (the core loop).** A card ending in "?" is sent when you finish
+   writing; any other card with ⌘↵; Ask with nothing selected starts a question card (#358).
+   Every ask shows waiting, working, answered or failed, says when no agent is listening and how to
+   connect one, and can be retried from the keyboard (#118, #230). Choices arrive as two to four
+   lettered options, optionally on stated dimensions lined up across cards (#165, #174). Pick (P),
+   cross out (X), settle (S, #138) and comment (C) feed the next ask (#64, #353). When the agent
+   asks back, the board says it is your turn (#365).
+2. **Less on screen.** A finished thread folds to one line (#144); focus (F) dims the rest (#145);
+   O shows the whole board with what is open and settled (#146, #346); at most four unfinished
+   threads stay open per page (#199). Deleting a question takes the agent's untouched answers with
+   it, and one undo brings them back (#349). Data, learning, converge, context and regroup features
+   stay behind `?prototype=` flags.
+3. **Nothing lands on anything; text never leaves its card.** Answers, comments, notes, pasted
+   text and images, ⌘D copies and new cards (N then Enter) find clear room beside or under what
+   they belong to (#120, #190, #273, #296, #303, #323); a card that grows pushes the one below down
+   (#290); a comment's arrow goes round other cards (#200); the selection bar keeps off your words
+   and the bottom controls (#341, #352); framing never zooms past 100% (#291, #295).
+4. **Learning built in.** Check me on an answer or a settled thought: explain from memory or guess
+   first, then compare, with a spaced return (#141, #149, #258 to #261). Suggestions under your
+   own writing, in the thought's language, ask for a concrete case or what is missing (#156, #164,
+   #203, #217).
+5. **Groups the way you draw them.** A loop drawn round cards, a heading written over a pile or a
+   word on a loop's line names a group; a question written inside or just under a group is about it
+   (#135, #178, #204, #212, #251, #324).
+6. **Phone, touch, keyboard, screen reader.** A 390 px phone gets a readable first board, tour,
+   imports and overview, a docked selection bar, and comments and options that open in view (#130,
+   #275, #286, #297, #342, #344); taps work on board buttons (#274); the whole loop runs from the
+   keyboard (#105, #115, #160); selections and ask progress are announced (#101, #108).
+7. **Bringing material in.** Paste or drop tables, CSV, `.xlsx`, web pages, text PDFs and images;
+   rows become record cards, grids stay tables, prose becomes section cards; two records side by
+   side; a record's cited sections brought beside it (#46, #55, #58, #60, #65, #73, #76).
+8. **Boards saved to your account.** Per-account storage with stale-write merging, size and count
+   limits, a refused save said plainly, history reaching back hours, Earlier versions that say what
+   changed and restore without losing work, and a saved-boards menu when you have more than one
+   (#12, #15, #28, #29, #32, #35, #39, #75, #357, #360).
+9. **For agents (MCP and the hosted endpoint).** Overview-then-detail reads, text search, cluster
+   and group names that match O, placement without x/y that reports where it went (`placed`,
+   `covers`), per-run undo that never undoes the person's edits, refusal to rewrite the person's
+   words (#99), the resident agent sees images and pen marks an ask gives (#219, #222), and an
+   AGENT_API that starts with what most tasks need (#181, #238).
+10. **Proof.** `pnpm eval:canvas` scorecard (#8); 51 agent-usability tasks, last full attempt 50/50
+    at a median of 3 tool calls (#332); one command runs every headless browser check (#113, #157).
+
+## Releases
+| Release | Live on paired.cc | Carried |
+|---|---|---|
+| `c6c406c` | 26 Nov 16:12Z | the card is the question, settle, Check me, P2 (to #143) |
+| `7013ae3` | 27 Nov 01:38Z | fold, focus, overview, recall (#144 to #149) |
+| `3eabe49` | 27 Nov 14:38Z | suggestions on the board, options on dimensions (#156 to #173) |
+| `04f60c2` | 27 Nov 15:24Z | #174 to #178 |
+| `de1f3da` | 28 Nov 12:38Z | #179 to #196 |
+| `ca2fc7b` + report | 29 Nov 02:38Z | #197 to #208 |
+| `0606e35` | 29 Nov 11:38Z | #209 to #217 |
+| `1b89776` | 30 Nov 02:53Z | #218 to #234 |
+| `1e90710` | 30 Nov 03:38Z | #235 to #245 |
+| `f4e193d` | 1 Dec 02:38Z | #246 to #262 |
+| `8177fac` | 1 Dec 14:53Z | #263 to #289 |
+| `ee5955d` | 2 Dec 02:38Z | #296 to #310 |
+| `5a90f19` | 2 Dec 14:39Z | #311 to #334 |
+| `e62fd76` | 2 Dec 14:54Z | #335 to #338 |
+| `204b79f` | 3 Dec 15:54Z | #339 to #357 |
+| `1850fac` | 6 Dec 06:42Z | the closing release: #358 to #367 and the merge of `main` |
+
+Every release reported `paired.cc deploy` success; none rolled back. When the sprint paused before
+a planned release, the next release carried that work.
+
+## Rejected or not merged
+- #168 (options as a separate table object) closed as a duplicate of #165: it added a new object
+  type to the default board. #170 replaced by #173; #252 duplicate of #249; #140 replaced by #142;
+  #123 (a line in the Ask box) superseded when the question box was removed; #93 replaced by #98.
+- #2 to #7 and #21 were squashed onto the branch by hand under the owner's name, so GitHub shows
+  them as closed, not merged. Their work is in.
+- Item 294 (moving the view when an agent's card lands below a phone's window) was built and
+  dropped: the browser check showed it did not help on the real first board.
+
+## Risks
+- **No real model has answered an ask in the sprint's checks.** The resident agent was verified
+  with a stand-in that returns a fixed reply (sprint rule: no paid APIs). The pictures it sends
+  (#219, #222) have never reached a real model.
+- **#339 to #356 and #358 to #367 merged without a review-lane record.** #339 to #356 were audited
+  after the fact on 3 Dec; #358 to #367 were checked only by this closing run's full test and
+  browser suite, not reviewed PR by PR.
+- **Tool footers in public PR descriptions.** About 245 sprint PR descriptions end with a
+  "Generated by" line and five commits carry a tool author, against the sprint's own rule. History
+  was not rewritten (no force pushes); the descriptions can be edited.
+- **10k-object boards pan slowly zoomed out** (about 40 to 100 ms a frame; 17 ms at 50% and 100%
+  zoom). The scorecard marks it "regressed" because the figure is noisy.
+- **`App.tsx` is 2,400 lines** and most PRs touched it; expect merge conflicts in follow-up work.
+- **Board storage is live in production** (its migrations ran with the first sprint release). A
+  board deleted and recreated under one ID restarts at revision 1; nothing in the canvas deletes
+  boards today.
+- **Agents worked past the PAUSE switch** a few times (recorded in `SPRINT.md`); nothing unsafe
+  merged, but the switch is advisory, not enforced.
+- **Four browser checks assume a Linux host** (see Checks below).
+
+## Decisions needed (de-duplicated, with a recommended default)
+Gathered from about 200 entries under Decisions needed in `SPRINT.md` and the older list in this
+report. Entries that only recorded a choice later work settled are left out. The branch does what
+is described unless an entry says otherwise.
+
+**Who owns what**
+1. **Should the person's ⌘Z skip the agent's work?** Today there is one history: ⌘Z right after an
+   answer removes the answer (#288). *Recommend:* ⌘Z undoes only the person's own changes; agent
+   work is crossed out, deleted or undone as a run.
+2. **Rewriting an agent's card: does it become yours?** Today it keeps the agent's lavender print
+   and ✦. *Recommend:* once the person changes its words it turns pink (theirs).
+3. **May an agent move, restyle or delete the person's objects?** It may not change their words
+   (#99) but may still move them; principle 2 says it should not. *Recommend:* refuse moves and
+   deletes of the person's objects, except an arrangement the person picks (#206).
+4. **Learning prompts hiding the person's objects** (`canvas_learn`). *Recommend:* an agent may
+   hide only what it made.
+5. **Deleting a question takes its untouched answers** (#349). *Recommend:* keep (one undo).
+6. **O counts a picked thread as settled** (#346). *Recommend:* keep two counts.
+
+**The ask**
+7. **What an ask gives:** a selected object is always given even when left out; a lone question
+   is given the group just above it (#251); a frame ask stays inside its frame. *Recommend:* keep;
+   promote Leave out and Pin from prototype once tried in a playtest.
+8. **Ask with nothing selected asks whatever you write, with or without "?"** (#358).
+   *Recommend:* keep.
+9. **The view pans to show a landed answer** rather than a "4 options below" pointer.
+   *Recommend:* keep; revisit on phones.
+
+**Agents and the hosted endpoint**
+10. **Prototype tools on the hosted manifest** (`hostedPrototypeTools`, on). *Recommend:* turn it
+    off, so connected agents see only what the default board uses.
+11. **Unknown input keys are silently dropped** (`canvas_update` with `locked: true` succeeds and
+    does nothing). *Recommend:* refuse unknown keys on write tools.
+12. **`canvas_group` and the read-only primitive fields are always on**, though they come from the
+    proposed list. *Recommend:* keep.
+
+**Boards and storage**
+13. **Conflicts on one object: the saving tab wins** and the other version stays in history.
+    *Recommend:* keep.
+14. **Limits:** 10 MB per board, 50 revisions (newest 20, then one per 15 minutes), 50 boards per
+    account. *Recommend:* keep.
+15. **Images live inside the board snapshot**, counted in the 10 MB. *Recommend:* keep until boards
+    approach the limit, then a server asset store.
+16. **Revision numbers after delete and recreate** need a tombstone table (a migration).
+    *Recommend:* leave until the canvas can delete boards.
+17. **20,000 objects per page; slow zoomed-out pan at 10k.** *Recommend:* keep; draw a simplified
+    picture when zoomed far out only if large boards matter.
+18. **Text PDFs only with a built-in reader; only a workbook's first sheet; the person cannot set a
+    CSV column's type.** *Recommend:* keep; add pdf.js if scanned PDFs matter.
+
+**Outside the canvas**
+19. **Document sharing wording:** a new document says "anyone with this link can edit" but another
+    signed-in user gets 404 until invited. *Recommend:* change the wording to match the behaviour.
+20. **The e2e test server writes live magic links to a temp log with default permissions.**
+    *Recommend:* write it with owner-only permissions.
+21. **`pnpm test` includes e2e**, so it needs Postgres, Redis and `JWT_SECRET`. *Recommend:* keep,
+    with the README's throwaway setup.
+22. **Strip the tool footers from sprint PR descriptions?** *Recommend:* yes, by editing the
+    descriptions; leave commit history as it is.
+
+## Checks on the closing commit
+On `1850fac` (the merge of `main` into the sprint branch; its tree is the same as the sprint
+branch's last commit `a4c1d8f`, because `main`'s ten commits were already on the branch), on macOS
+with throwaway Postgres 16 and Redis:
+- `pnpm install --frozen-lockfile && pnpm build` passes.
+- `pnpm test`: canvas 1625 passed, server 149 passed + 11 skipped (the Postgres board suite needs
+  `TEST_DATABASE_URL`), sdk 12, mcp-server 4, e2e 1 passed (Chromium from an installed Chrome via
+  `PLAYWRIGHT_CHROMIUM_PATH`).
+- Headless browser suite (`verify-all`): 185 of 189 pass or ran. The four failures come from the
+  machine, not the code: `calm` stops and restarts a local resident-agent LaunchAgent and failed
+  because it had been paused for the run (it passes without one, as in the sprint's containers);
+  `person-copy` and `hint-device` assume a Linux host (Ctrl, not ⌘) and pass with the key read per
+  platform; `board-taps` fails the same three touch taps on the already-live release `204b79f`,
+  which passed on Linux, so it is a macOS headless touch difference. Those checks should be made
+  platform-aware.
+
+---
+
+# Run-by-run history
+
+## 3 Dec, 15:40Z
 - **`e62fd76` (#335 to #338) is live on paired.cc** (`paired.cc deploy` success 2 Dec 14:54Z).
 - **Released this run, the first release of 3 Dec:** this report's commit (code as `6a0a02c`), carrying #339 to #357. Its deploy status is read on the next run.
 - **Read this first: #339 to #356 were merged on 3 Dec between 02:11Z and 02:44Z without a review record.** A review run merged them, then the sprint paused (02:45Z) before it wrote anything down. This run audited them after the fact: no file outside `packages/canvas`, `docs/canvas` and SPRINT changed apart from the regenerated hosted tool manifest (one description, matching `tool-defs.ts`); nothing touches workflows, deployment files or the document editor, server, SDK, CLI or document MCP server; nothing private or secret in the diff; no question box or starter chips. The full workspace and all 181 browser checks pass on the merged branch (below). I did not re-run each PR's own before/after proof.
@@ -768,7 +964,7 @@ through GitHub and show as merged; #2 to #7 show as closed because they were squ
 - [#168](https://github.com/seahyc/pairedcc/pull/168) Closed as a duplicate of #165: it added a separate table object to the board. The work itself was sound.
 - [#170](https://github.com/seahyc/pairedcc/pull/170) Replaced by #173 (branch stacked on a superseded base).
 
-## Decisions needed
+## Decisions needed (26 Nov list; superseded by the de-duplicated list at the top)
 1. **Board conflicts.** Different objects merge; the same object: the saving tab wins, the other
    stays in history. Unmergeable versions: both kept, as separate boards. Alternative: show both
    and ask.

@@ -1,4 +1,4 @@
-STATE: DONE (sprint window closed)
+STATE: CLOSED (2026-12-06; work merged to main)
 
 # Canvas sprint, 27 Nov to 3 Dec 2026
 
