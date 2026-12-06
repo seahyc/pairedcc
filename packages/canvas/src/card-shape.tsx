@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import {
   BaseBoxShapeTool,
   BaseBoxShapeUtil,
@@ -6,6 +6,7 @@ import {
   RichTextLabel,
   T,
   renderHtmlFromRichTextForMeasurement,
+  renderPlaintextFromRichText,
   richTextValidator,
   startEditingShapeWithRichText,
   toRichText,
@@ -17,6 +18,8 @@ import {
 } from "tldraw";
 
 import { sourceOf } from "./import-meta";
+import { levelPadsOf } from "./ask-rules";
+import { firstBoardHintHere } from "./keys";
 
 // A scratchbook card: the human's pink handwritten scrap or the agent's lavender note.
 declare module "tldraw" {
@@ -49,6 +52,24 @@ export const cardType: Record<CardTone, { font: string; size: number; lineHeight
   sourceNote: { font: print, size: 13, lineHeight: 1.5, pad: 0, weight: "400", style: "normal", color: "#6b675e" },
 };
 const unboxed = new Set<CardTone>(["caption", "heading", "sourceTitle", "sourceNote"]);
+/** A thought the person has settled: their colour, in a clean print hand instead of a rough one. */
+const settledHuman = { ...cardType.human, font: print, size: 19, lineHeight: 1.4, weight: "500" };
+/** How a card looks: its tone, except that a settled thought of the person's is printed. */
+export function cardLook(tone: CardTone, settled: boolean) {
+  return settled && tone === "human" ? settledHuman : cardType[tone];
+}
+/** Left plus right border of each card tone, as drawn by style.css (`.scrap--*`); none when unlisted. */
+const sideBorder: Partial<Record<CardTone, number>> = { agent: 3, code: 3, human: 5, quote: 4, source: 2 };
+/**
+ * The width a card's text wraps at when drawn: the card less its padding and side borders. The
+ * height estimate measures 8 px narrower on purpose (a card a line too tall is harmless); lining
+ * text up across cards needs where the lines really break.
+ */
+export function cardTextWidth(tone: CardTone, settled: boolean, w: number) {
+  const border = settled && tone === "human" ? 3 : sideBorder[tone] ?? 0;
+  return Math.max(40, w - cardLook(tone, settled).pad * 2 - border);
+}
+const lookOf = (shape: CardShape) => cardLook(shape.props.tone, shape.meta.settled === true);
 
 export class CardShapeUtil extends BaseBoxShapeUtil<CardShape> {
   static override type = "card" as const;
@@ -66,7 +87,7 @@ export class CardShapeUtil extends BaseBoxShapeUtil<CardShape> {
   }
   /** Grow height to fit the text, like a sticky note, so cards never clip. */
   fit(shape: CardShape): CardShape {
-    const t = cardType[shape.props.tone];
+    const t = lookOf(shape);
     const html = renderHtmlFromRichTextForMeasurement(this.editor, shape.props.richText);
     const size = this.editor.textMeasure.measureHtml(html || "&nbsp;", {
       fontFamily: t.font,
@@ -78,7 +99,8 @@ export class CardShapeUtil extends BaseBoxShapeUtil<CardShape> {
       maxWidth: Math.max(40, shape.props.w - t.pad * 2 - 8),
       padding: "0px",
     });
-    const h = Math.ceil(size.h + t.pad * 2 + (unboxed.has(shape.props.tone) ? 2 : 4));
+    const pads = levelPadsOf(shape.meta).reduce((a, b) => a + b, 0);
+    const h = Math.ceil(size.h + pads + t.pad * 2 + (unboxed.has(shape.props.tone) ? 2 : 4));
     return h === shape.props.h ? shape : { ...shape, props: { ...shape.props, h } };
   }
   override onBeforeCreate(next: CardShape) {
@@ -88,18 +110,33 @@ export class CardShapeUtil extends BaseBoxShapeUtil<CardShape> {
     // Re-estimate only when the content or width changes; a height-only update is
     // the rendered-size correction from useAutoHeight and must stick.
     const p = prev.props, n = next.props;
-    if (p.richText === n.richText && p.w === n.w && p.tone === n.tone) return next;
+    if (p.richText === n.richText && p.w === n.w && p.tone === n.tone && prev.meta.settled === next.meta.settled && prev.meta.levelPads === next.meta.levelPads) return next;
+    // Space that levelled an option's dimension lines was measured for the text as it was.
+    if ((p.richText !== n.richText || p.w !== n.w) && next.meta.levelPads !== undefined) {
+      const { levelPads: _, ...meta } = next.meta;
+      return this.fit({ ...next, meta });
+    }
     return this.fit(next);
   }
   override component(shape: CardShape) {
-    const t = cardType[shape.props.tone];
+    const t = lookOf(shape);
+    const settled = shape.props.tone === "human" && shape.meta.settled === true;
     const isSelected = useValue("card selected", () => this.editor.getOnlySelectedShapeId() === shape.id, [this.editor, shape.id]);
     const ref = useAutoHeight(this.editor, shape, t.pad * 2 + (unboxed.has(shape.props.tone) ? 2 : 4));
     // Imported material carries its tags (such as severity) as chips and a quiet edge.
     const source = sourceOf(shape), level = source?.level;
+    const levelled = levelStyle(shape);
+    // The first board's hints in this device's words (item 195); the stored text stays as it is.
+    const { meta, props: { richText } } = shape;
+    const shown = useMemo(() => {
+      if (meta.seed !== true) return richText;
+      const line = firstBoardHintHere(meta, renderPlaintextFromRichText(this.editor, richText));
+      return line ? toRichText(line) : richText;
+    }, [meta, richText]);
     return (
       <HTMLContainer style={{ width: shape.props.w, height: shape.props.h }}>
-        <div ref={ref} className={`scrap scrap--${shape.props.tone}${typeof level === "number" ? ` sev sev-${Math.min(level, 4)}` : ""}`} style={{ fontStyle: t.style, fontWeight: t.weight }}>
+        {levelled && <style>{levelled}</style>}
+        <div ref={ref} className={`scrap scrap--${shape.props.tone}${settled ? " scrap--settled" : ""}${typeof level === "number" ? ` sev sev-${Math.min(level, 4)}` : ""}`} style={{ fontStyle: t.style, fontWeight: t.weight }}>
         {source?.chips && source.chips.length > 0 && (
           <div className="source-chips">
             {source.chips.map((chip, i) => (
@@ -112,7 +149,7 @@ export class CardShapeUtil extends BaseBoxShapeUtil<CardShape> {
         <RichTextLabel
           shapeId={shape.id}
           type="card"
-          richText={shape.props.richText}
+          richText={shown}
           fontFamily={t.font}
           fontSize={t.size}
           lineHeight={t.lineHeight}
@@ -132,6 +169,21 @@ export class CardShapeUtil extends BaseBoxShapeUtil<CardShape> {
     path.roundRect(0, 0, shape.props.w, shape.props.h, 10);
     return path;
   }
+}
+
+/**
+ * An option card's levelled dimension lines (`meta.levelPads`, set once the answer is drawn): space
+ * above each dimension's line, which is the paragraph that starts with its bold name.
+ */
+function levelStyle(shape: CardShape) {
+  const pads = levelPadsOf(shape.meta);
+  if (!pads.some((n) => n > 0)) return "";
+  const paras = (shape.props.richText as { content?: { content?: { marks?: { type: string }[] }[] }[] }).content ?? [];
+  const lines = paras.map((p, i) => (p.content?.[0]?.marks?.some((m) => m.type === "bold") ? i : -1)).filter((i) => i >= 0);
+  const id = CSS.escape(shape.id);
+  return lines
+    .map((at, k) => (pads[k] > 0 ? `[data-shape-id="${id}"] .tl-rich-text p:nth-of-type(${at + 1}){margin-top:${pads[k]}px}` : ""))
+    .join("");
 }
 
 /**
@@ -155,25 +207,18 @@ function useAutoHeight(editor: Editor, shape: CardShape, chrome: number) {
       if (!shape || Math.abs(shape.props.h - h) < 1) return;
       editor.run(() => editor.updateShape<CardShape>({ id, type: "card", props: { h } }), { history: "ignore" });
     };
-    sync();
-    const observer = new ResizeObserver(sync);
+    // Measuring before the board's fonts arrive would size the card for a fallback face.
+    let live = true;
+    if (document.fonts.status === "loaded") sync();
+    else void document.fonts.ready.then(() => live && sync());
+    const observer = new ResizeObserver(() => document.fonts.status === "loaded" && sync());
     observer.observe(text);
-    return () => observer.disconnect();
+    return () => {
+      live = false;
+      observer.disconnect();
+    };
   }, [editor, id, chrome, height, w, richText]);
   return ref;
-}
-
-/** Re-measure every card, e.g. once web fonts have loaded or the type has changed. */
-export function refitCards(editor: Editor) {
-  const util = editor.getShapeUtil("card") as CardShapeUtil;
-  // Every page, not just the open one, so switching pages never shows stale heights.
-  const updates = editor.store
-    .allRecords()
-    .filter((r): r is CardShape => r.typeName === "shape" && r.type === "card")
-    .map((s) => ({ before: s, after: util.fit(s) }))
-    .filter(({ before, after }) => before.props.h !== after.props.h)
-    .map(({ after }) => ({ id: after.id, type: "card" as const, props: { h: after.props.h } }));
-  if (updates.length) editor.run(() => editor.updateShapes(updates), { history: "ignore" });
 }
 
 /** Note tool: drag or click to drop a pink handwritten card. */

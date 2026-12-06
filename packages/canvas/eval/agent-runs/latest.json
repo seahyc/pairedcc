@@ -1,0 +1,368 @@
+{
+  "recordedAt": "2026-12-02T03:45:16.745Z",
+  "agent": "fresh general-purpose subagent with only AGENT_API.md and eval/mcp-call.ts",
+  "results": [
+    {
+      "task": "01-create-note",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 47
+    },
+    {
+      "task": "02-arrange-row",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 19
+    },
+    {
+      "task": "03-annotate",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 14
+    },
+    {
+      "task": "04-connect",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 13
+    },
+    {
+      "task": "05-retext",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 13
+    },
+    {
+      "task": "06-picked-done",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 23
+    },
+    {
+      "task": "07-duplicate-frame",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 17
+    },
+    {
+      "task": "08-grid",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 17
+    },
+    {
+      "task": "09-scene-frame",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 19
+    },
+    {
+      "task": "10-recolour-after-human",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 14
+    },
+    {
+      "task": "11-locked",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 14
+    },
+    {
+      "task": "12-resolve-marks",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 7,
+      "seconds": 37
+    },
+    {
+      "task": "13-dataset-chart",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 21
+    },
+    {
+      "task": "14-read-chart",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 20
+    },
+    {
+      "task": "15-edit-cell",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 21
+    },
+    {
+      "task": "16-clear-filter",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 19
+    },
+    {
+      "task": "17-new-page",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 4,
+      "seconds": 22
+    },
+    {
+      "task": "18-delete-one",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 12
+    },
+    {
+      "task": "19-image-caption",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 12
+    },
+    {
+      "task": "20-find-in-many",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 15
+    },
+    {
+      "task": "21-undo-run",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 4,
+      "seconds": 23
+    },
+    {
+      "task": "22-answer-ask",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 17
+    },
+    {
+      "task": "23-reply-in-thread",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 4,
+      "seconds": 23
+    },
+    {
+      "task": "24-converge",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 16
+    },
+    {
+      "task": "25-person-typo",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 12
+    },
+    {
+      "task": "26-quote-style",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 18
+    },
+    {
+      "task": "27-ask-about-the-group",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 19
+    },
+    {
+      "task": "28-undo-on-this-page",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 4,
+      "seconds": 26
+    },
+    {
+      "task": "29-compare-on-dimensions",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 34
+    },
+    {
+      "task": "30-build-on-folded",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 13
+    },
+    {
+      "task": "31-recall-first",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 20
+    },
+    {
+      "task": "32-ask-across-frame-edge",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 20
+    },
+    {
+      "task": "33-ask-inside-ring",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 20
+    },
+    {
+      "task": "34-stacked-asks",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 4,
+      "seconds": 25
+    },
+    {
+      "task": "35-ask-about-loop",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 20
+    },
+    {
+      "task": "36-note-beside-crowded",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 16
+    },
+    {
+      "task": "37-image-beside-selection",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 23
+    },
+    {
+      "task": "38-scene-and-row-in-place",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 4,
+      "seconds": 34
+    },
+    {
+      "task": "39-note-on-named-loop",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 15
+    },
+    {
+      "task": "40-note-right-of-crowded",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 21
+    },
+    {
+      "task": "41-row-clear-of-person",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 17
+    },
+    {
+      "task": "42-ask-about-circled",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 20
+    },
+    {
+      "task": "43-data-clear-of-frame",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 20
+    },
+    {
+      "task": "44-reply-to-question-card",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 4,
+      "seconds": 21
+    },
+    {
+      "task": "45-answer-in-chinese",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 17
+    },
+    {
+      "task": "46-question-under-options",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 17
+    },
+    {
+      "task": "47-answer-while-guessing",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 19
+    },
+    {
+      "task": "48-note-under-crowded",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 2,
+      "seconds": 14
+    },
+    {
+      "task": "49-answer-the-guessed",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 16
+    },
+    {
+      "task": "50-note-reads-chart",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 17
+    }
+  ],
+  "note": "Full attempt on all 50 tasks against claude/sprint-int at the commit this file was recorded on (item 270). One fresh general-purpose subagent, told to read only AGENT_API.md and to act only through eval/mcp-call.ts; it did not read the task files. No re-runs. The checkout serving the task tab was a separate worktree that nothing else touched during the run.",
+  "friction": [
+    "General: AGENT_API.md is about 72 KB; Start here helps, but key rules (move your own card clear before annotating) sit inside long table rows.",
+    "20: to find a card by its words canvas_read {text} is right, but Start here does not make it obvious; canvas_overview on a 60-card page gave a huge listing first.",
+    "06: annotate or reply for a 'Done:' note on a pick, and whether to resolve when not asked, is unclear.",
+    "12: canvas_feedback's markdown heading names every page even with allPages: false.",
+    "38: arrange 'in place' starts at the top-left of the objects' bounding box, unlike how people phrase 'from where they are'.",
+    "41: arrange has no option to land clear of other objects; coordinates computed by hand (a recorded decision, build-B 177).",
+    "General: duplicate, arrange and scene return full object JSON; a short summary would save reading.",
+    "24, 13-16: AGENT_API says prototype tools need a flagged tab; the task tab had the flags, so the agent could not tell whether the guide is out of date.",
+    "Worked well: the 'which tool says something to the person' table, the held message while the person guesses, annotate's placed and why, canvas_runs with fields, the ask context (cluster, loop, penMark, review, frame)."
+  ]
+}

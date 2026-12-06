@@ -1,0 +1,13 @@
+{
+  "recordedAt": "2026-12-02T02:01:46.854Z",
+  "agent": "a fresh general-purpose subagent given only AGENT_API.md and eval/mcp-call.ts (focused re-run of task 07)",
+  "results": [
+    {
+      "task": "07-duplicate-frame",
+      "pass": true,
+      "detail": "ok",
+      "toolCalls": 3,
+      "seconds": 22
+    }
+  ]
+}

@@ -1,0 +1,379 @@
+{
+  "generatedAt": "2026-12-02T14:46Z",
+  "commit": "a259a2f",
+  "carriedOver": [],
+  "table": [
+    {
+      "measure": "Acceptance scenario",
+      "target": "every step passes",
+      "result": "10/10 steps",
+      "status": "pass"
+    },
+    {
+      "measure": "Ask loop",
+      "target": "every step passes",
+      "result": "5/5 steps",
+      "status": "pass"
+    },
+    {
+      "measure": "Agent usability",
+      "target": "≥90% of ≥20 tasks",
+      "result": "50/51 (98%), median 3 tool calls; 1 task not in the recorded attempt",
+      "status": "pass"
+    },
+    {
+      "measure": "Safety of shared edits",
+      "target": "0 human edits lost",
+      "result": "0 lost; 11/11 races pass",
+      "status": "pass"
+    },
+    {
+      "measure": "Persistence",
+      "target": "identical in a clean profile",
+      "result": "identical",
+      "status": "pass"
+    },
+    {
+      "measure": "Performance",
+      "target": "reported, not worse",
+      "result": "1k: load 998 ms, pan 16.6 ms/frame zoomed to fit, 16.6 at 100%, drag with 100 comment arrows 27.3 ms/frame (move 10.8 ms; plain card 25.9); 10k: load 7968 ms, pan 93.5 ms/frame zoomed to fit, 16.9 at 100% (worse: 10000 panMedianFrameMs 47 → 93.5)",
+      "status": "regressed"
+    },
+    {
+      "measure": "Existing product",
+      "target": "green",
+      "result": "build passes; tests: all packages pass",
+      "status": "pass"
+    }
+  ],
+  "raw": {
+    "acceptance": {
+      "steps": [
+        {
+          "name": "Person imports a dataset by dropping a CSV file",
+          "pass": true,
+          "detail": "ok",
+          "ms": 1521
+        },
+        {
+          "name": "Agent imports a dataset over MCP",
+          "pass": true,
+          "detail": "ok",
+          "ms": 13
+        },
+        {
+          "name": "Person selects a subset of the board and the agent sees it",
+          "pass": true,
+          "detail": "ok",
+          "ms": 497
+        },
+        {
+          "name": "Agent charts the selection",
+          "pass": true,
+          "detail": "ok",
+          "ms": 16
+        },
+        {
+          "name": "Person filters the chart directly",
+          "pass": true,
+          "detail": "ok",
+          "ms": 820
+        },
+        {
+          "name": "Agent reads that exact chart state",
+          "pass": true,
+          "detail": "ok",
+          "ms": 10
+        },
+        {
+          "name": "Agent adds a result next to the chart",
+          "pass": true,
+          "detail": "ok",
+          "ms": 27
+        },
+        {
+          "name": "A manual annotation survives an agent revision",
+          "pass": true,
+          "detail": "ok",
+          "ms": 1185
+        },
+        {
+          "name": "Changing an input marks its dependents stale",
+          "pass": true,
+          "detail": "ok",
+          "ms": 963
+        },
+        {
+          "name": "Reload restores everything",
+          "pass": true,
+          "detail": "ok",
+          "ms": 478
+        }
+      ],
+      "pageErrors": [],
+      "toolCalls": 30
+    },
+    "askLoop": {
+      "steps": [
+        {
+          "name": "Person writes a question beside a thought; finishing it asks, and the ask says who can answer",
+          "pass": true,
+          "detail": "ok",
+          "ms": 2914
+        },
+        {
+          "name": "An external agent finds the ask and what it is about over MCP",
+          "pass": true,
+          "detail": "ok",
+          "ms": 6
+        },
+        {
+          "name": "The page shows the agent working, with what it is doing",
+          "pass": true,
+          "detail": "ok",
+          "ms": 21
+        },
+        {
+          "name": "The answer appears beside the ask, inside its cards, and the ask says answered",
+          "pass": true,
+          "detail": "ok",
+          "ms": 666
+        },
+        {
+          "name": "Any card is sent with ⌘↵; a failed ask says why and offers Retry, which asks again",
+          "pass": true,
+          "detail": "ok",
+          "ms": 1349
+        }
+      ]
+    },
+    "safety": {
+      "races": [
+        {
+          "name": "Stale agent write against a newer human edit",
+          "pass": true,
+          "detail": "ok",
+          "ms": 73,
+          "humanEditsLost": 0
+        },
+        {
+          "name": "Agent undo with interleaved human edits",
+          "pass": true,
+          "detail": "ok",
+          "ms": 110,
+          "humanEditsLost": 0
+        },
+        {
+          "name": "Agent rewrite of the person's own words",
+          "pass": true,
+          "detail": "ok",
+          "ms": 25,
+          "humanEditsLost": 0
+        },
+        {
+          "name": "Agent write to a locked object",
+          "pass": true,
+          "detail": "ok",
+          "ms": 248,
+          "humanEditsLost": 0
+        },
+        {
+          "name": "Agent undo of a deletion after the person deleted its frame",
+          "pass": true,
+          "detail": "ok",
+          "ms": 55,
+          "humanEditsLost": 0
+        },
+        {
+          "name": "One agent cannot undo another agent's run",
+          "pass": true,
+          "detail": "ok",
+          "ms": 3050,
+          "humanEditsLost": 0
+        },
+        {
+          "name": "Agent cannot hide the person's work behind a learning prompt",
+          "pass": true,
+          "detail": "ok",
+          "ms": 3894,
+          "humanEditsLost": 0
+        },
+        {
+          "name": "Stale agent chart state against a newer human filter",
+          "pass": true,
+          "detail": "ok",
+          "ms": 385,
+          "humanEditsLost": 0
+        },
+        {
+          "name": "Stale agent cell edit against a newer human cell edit",
+          "pass": true,
+          "detail": "ok",
+          "ms": 375,
+          "humanEditsLost": 0
+        },
+        {
+          "name": "Agent data write to a locked dataset or chart",
+          "pass": true,
+          "detail": "ok",
+          "ms": 485,
+          "humanEditsLost": 0
+        },
+        {
+          "name": "Restore an earlier version after another browser saved a newer edit",
+          "pass": true,
+          "detail": "ok",
+          "ms": 11234,
+          "humanEditsLost": 0
+        }
+      ],
+      "humanEditsLost": 0
+    },
+    "persistence": {
+      "objects": 4,
+      "sameProfileReload": true,
+      "cleanProfile": true,
+      "detail": "identical"
+    },
+    "performance": [
+      {
+        "objects": 1000,
+        "buildMs": 166,
+        "loadMs": 998,
+        "panMedianFrameMs": 16.6,
+        "panReadingFrameMs": 16.6,
+        "panReadingSampleMediansMs": [
+          16.6,
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.6,
+          16.7,
+          16.7,
+          16.6,
+          16.6,
+          16.7
+        ],
+        "panP95FrameMs": 17,
+        "panTypicalFrameMs": 16.7,
+        "panSampleMediansMs": [
+          16.6,
+          16.7,
+          16.7,
+          16.7,
+          16.6,
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.6,
+          16.7,
+          16.7
+        ],
+        "panMethod": "lower quartile of 12 sample medians of 40 frames each",
+        "dragCommentArrows": 100,
+        "dragMedianFrameMs": 27.3,
+        "dragP95FrameMs": 49.6,
+        "dragSampleMediansMs": [
+          27.3,
+          39.9,
+          35.5,
+          34.3,
+          30.5,
+          30.9,
+          27.2,
+          24.3,
+          28.5,
+          31.8,
+          28.1,
+          28.1
+        ],
+        "dragWorkMs": 10.8,
+        "dragPlainMedianFrameMs": 25.9,
+        "dragPlainWorkMs": 11.7
+      },
+      {
+        "objects": 10000,
+        "buildMs": 1284,
+        "loadMs": 7968,
+        "panMedianFrameMs": 93.5,
+        "panReadingFrameMs": 16.9,
+        "panReadingSampleMediansMs": [
+          24.8,
+          20.1,
+          18.1,
+          22.8,
+          26.4,
+          25.7,
+          19.6,
+          21.4,
+          16.7,
+          16.9,
+          16.6,
+          18.4
+        ],
+        "panP95FrameMs": 115.5,
+        "panTypicalFrameMs": 111,
+        "panSampleMediansMs": [
+          115.4,
+          93.5,
+          96.1,
+          129.2,
+          124.1,
+          106.6,
+          118.2,
+          94.5,
+          92.6,
+          121.9,
+          92.1,
+          122.8
+        ],
+        "panMethod": "lower quartile of 12 sample medians of 40 frames each"
+      }
+    ],
+    "agentUsability": {
+      "tasks": 51,
+      "attempted": 50,
+      "completed": 50,
+      "medianToolCalls": 3,
+      "recordedAt": "2026-12-02T03:45:16.745Z"
+    },
+    "workspace": {
+      "build": true,
+      "packages": {
+        "e2e": {
+          "pass": true,
+          "summary": "1 passed (15.9s)"
+        },
+        "canvas": {
+          "pass": true,
+          "summary": "1466 passed (1466)"
+        },
+        "cli": {
+          "pass": true,
+          "summary": "no test files"
+        },
+        "mcp-server": {
+          "pass": true,
+          "summary": "4 passed (4)"
+        },
+        "sdk": {
+          "pass": true,
+          "summary": "12 passed (12)"
+        },
+        "server": {
+          "pass": true,
+          "summary": "149 passed | 11 skipped (160)"
+        },
+        "web": {
+          "pass": true,
+          "summary": "no test files"
+        }
+      },
+      "testExit": 0,
+      "e2e": "e2e used throwaway Postgres and Redis started by the eval"
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { createShapeId, toRichText, DefaultColorStyle, type Editor, type TLShape } from "tldraw";
+import { createShapeId, toRichText, DefaultColorStyle, type Editor, type TLPageId, type TLShape, type TLShapeId } from "tldraw";
+import { clip } from "./text";
 
 const color = z.enum(DefaultColorStyle.values);
 const point = { x: z.number().finite(), y: z.number().finite() };
@@ -15,7 +16,8 @@ const styles = {
 export const createInput = z.object({
   ...styles,
   kind: z.enum(["rectangle", "ellipse", "text", "note", "frame"]),
-  ...point,
+  x: point.x.optional().describe("Left edge in canvas coordinates. Leave out x and y to place it beside the person's selection, or in the middle of their view, clear of everything."),
+  y: point.y.optional().describe("Top edge in canvas coordinates; give both x and y or neither."),
   width: z.number().min(1).max(20000).default(240),
   height: z.number().min(1).max(20000).default(160),
   text: z.string().max(50000).default(""),
@@ -25,6 +27,11 @@ export const createInput = z.object({
     .enum(["note", "heading", "quote", "code"])
     .optional()
     .describe("Agent notes only: note (default, casual typed card), heading (large, no card), quote (serif italic, for sourced excerpts) or code (monospace, for data, numbers and code)."),
+  inputs: z
+    .array(z.string().startsWith("shape:"))
+    .max(50)
+    .optional()
+    .describe("Objects this result was derived from (e.g. a chart you are explaining). Their current versions are recorded; the result shows as stale when one changes."),
 });
 export const patchInput = z.object({
   ...styles,
@@ -52,8 +59,15 @@ function styleProps(input: z.infer<typeof patchInput> | z.infer<typeof createInp
   };
 }
 
-export function revision(shape: TLShape) {
+export function revision(shape: Pick<TLShape, "meta">) {
   return typeof shape.meta.revision === "number" ? shape.meta.revision : 0;
+}
+
+/** A card's style as agents name it: their own notes are `note`, the person's `handwriting`. */
+export function cardStyle(tone: unknown): string | undefined {
+  if (tone === "agent") return "note";
+  if (tone === "human") return "handwriting";
+  return typeof tone === "string" ? tone : undefined;
 }
 
 export function shapeName(shape: TLShape) {
@@ -62,28 +76,68 @@ export function shapeName(shape: TLShape) {
     return shape.props.name;
   if ("richText" in shape.props) {
     const text = richTextPlain(shape.props.richText);
-    if (text) return text.split("\n")[0].slice(0, 48);
+    if (text) return clip(text.split("\n")[0], 48);
   }
   if (shape.type === "geo")
     return shape.props.geo === "ellipse" ? "Ellipse" : "Rectangle";
   return shape.type[0].toUpperCase() + shape.type.slice(1);
 }
 
+/**
+ * Plain text of a tldraw rich-text document. Plain checks rather than a schema: this runs
+ * for every shape on every layers-panel render, and building a schema per call made
+ * opening a 10k-object board take seconds longer.
+ */
 export function richTextPlain(value: unknown): string {
-  const parsed = z
-    .object({
-      text: z.string().optional(),
-      content: z.array(z.unknown()).optional(),
-    })
-    .safeParse(value);
-  if (!parsed.success) return "";
-  if (parsed.data.text !== undefined) return parsed.data.text;
-  return (parsed.data.content ?? []).map(richTextPlain).join(" ");
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return "";
+  const { type, text, content } = value as { type?: unknown; text?: unknown; content?: unknown };
+  if (type === "hardBreak") return " ";
+  if (text !== undefined && typeof text !== "string") return "";
+  if (content !== undefined && !Array.isArray(content)) return "";
+  if (text !== undefined) return text;
+  const children = (content ?? []) as unknown[];
+  // Runs inside one paragraph join as written, so a partly bold word stays one word (item 146);
+  // paragraphs and other blocks are separated by a space, and a hard break is a space.
+  return children.map(richTextPlain).join(children.length && children.every(isInline) ? "" : " ");
 }
 
-export function createObject(editor: Editor, value: unknown) {
-  const input = createInput.parse(value),
-    id = createShapeId();
+const isInline = (n: unknown) => {
+  if (typeof n !== "object" || n === null || Array.isArray(n)) return false;
+  const { type, text } = n as { type?: unknown; text?: unknown };
+  return type === "text" || type === "hardBreak" || typeof text === "string";
+};
+
+const NAME_MAX = 48;
+/** The automatic layer name for an object's text: its first line, cut at 48 characters with an ellipsis. */
+export const nameFrom = (text: string) => {
+  const first = text.split("\n")[0].trim();
+  return first.length > NAME_MAX ? `${first.slice(0, NAME_MAX - 1)}…` : first;
+};
+
+/**
+ * The layer name an object should take when its text changes from `oldText` to `newText`, or
+ * undefined to keep it. A name made from the old text (its first line, possibly cut at 48
+ * characters) follows the text; a name someone chose is kept, and so is any name when the new
+ * text has no first line. Cards saved before they were named with `nameFrom` carry a plain
+ * 48-character prefix of their first line, which counts as made from the text too.
+ */
+export function nameAfterText(oldName: unknown, oldText: string, newText: string): string | undefined {
+  const first = oldText.split("\n")[0].trim();
+  const made = [first, nameFrom(oldText), clip(oldText.split("\n")[0], NAME_MAX)];
+  if (typeof oldName !== "string" || !made.includes(oldName)) return undefined;
+  const next = nameFrom(newText);
+  return next || undefined;
+}
+
+/**
+ * Without `parentId`, tldraw puts the new object into whatever frame covers its x/y. Pass the page
+ * to keep it a page child: for a provisional spot that is moved once the object has its size.
+ */
+export function createObject(editor: Editor, value: unknown, parentId?: TLPageId) {
+  const parsed = createInput.parse(value),
+    input = { ...parsed, x: parsed.x ?? 0, y: parsed.y ?? 0 },
+    id = createShapeId(),
+    parent = parentId ? { parentId } : {};
   editor.markHistoryStoppingPoint("create object");
   const meta = {
     name: input.name ?? (input.text.split("\n")[0] || input.kind),
@@ -96,6 +150,7 @@ export function createObject(editor: Editor, value: unknown) {
         editor.createShape({
           id,
           type: "geo",
+          ...parent,
           x: input.x,
           y: input.y,
           meta,
@@ -116,6 +171,7 @@ export function createObject(editor: Editor, value: unknown) {
         editor.createShape({
           id,
           type: "text",
+          ...parent,
           x: input.x,
           y: input.y,
           meta,
@@ -133,6 +189,7 @@ export function createObject(editor: Editor, value: unknown) {
         editor.createShape({
           id,
           type: "note",
+          ...parent,
           x: input.x,
           y: input.y,
           meta,
@@ -148,6 +205,7 @@ export function createObject(editor: Editor, value: unknown) {
         editor.createShape({
           id,
           type: "frame",
+          ...parent,
           x: input.x,
           y: input.y,
           meta,
@@ -203,6 +261,13 @@ export function patchObject(editor: Editor, value: unknown) {
     meta: {
       ...shape.meta,
       ...(input.name !== undefined ? { name: input.name } : {}),
+      // A name made from the old text follows the new text, so read and overview stay true.
+      ...(input.name === undefined && input.text !== undefined && "richText" in shape.props
+        ? (() => {
+            const renamed = nameAfterText(shape.meta.name, richTextPlain(shape.props.richText as never), input.text);
+            return renamed ? { name: renamed } : {};
+          })()
+        : {}),
     },
     props: {
       ...shape.props,
@@ -219,8 +284,9 @@ export function patchObject(editor: Editor, value: unknown) {
   return describeObject(editor, shape.id);
 }
 
-export function describeObject(editor: Editor, id: string) {
-  const shape = editor.getCurrentPageShapes().find((s) => s.id === id);
+/** One object as agents see it. Only objects on the open page, unless `anyPage` (an answer placed on its ask's page). */
+export function describeObject(editor: Editor, id: string, anyPage = false) {
+  const shape = anyPage ? editor.getShape(id as TLShapeId) : editor.getCurrentPageShapes().find((s) => s.id === id);
   if (!shape) return null;
   const bounds = editor.getShapePageBounds(shape);
   return {

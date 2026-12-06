@@ -2,6 +2,8 @@
 // the board, across pages, with the agent's replies. One list feeds the Feedback panel,
 // the agent API (`feedback` op) and the JSON/Markdown export.
 
+import { richTextSearch } from "./read-filter";
+
 export const HUMAN_AUTHOR = "Human";
 
 export type FeedbackKind = "comment" | "pick" | "reject" | "ink";
@@ -24,7 +26,8 @@ export type FeedbackSource = {
   inkTargets?: string[];
 };
 
-export type FeedbackTarget = { id: string; type?: string; name?: string; text?: string; missing?: true };
+/** `editedAt`: when the target's words last changed, given only when that was after the item was made. */
+export type FeedbackTarget = { id: string; type?: string; name?: string; text?: string; missing?: true; editedAt?: string };
 export type FeedbackReply = { id: string; author: string; text: string; createdAt?: string };
 export type FeedbackItem = {
   id: string;
@@ -50,6 +53,15 @@ export type FeedbackItem = {
   ask?: string;
 };
 
+/**
+ * Why `reply` refuses an item, or undefined if it may reply (item 175 (b)). An open Ask is answered
+ * with `canvas_answer`, which records the answer on the Ask; a reply would leave it waiting.
+ */
+export function replyRefusal(item: { ask?: string }): string | undefined {
+  if (!item.ask || item.ask === "answered") return undefined;
+  return `This item is an Ask (ask: "${item.ask}"), even if it reads like a comment: answer it with canvas_answer { id, text }, which records the answer on the Ask and closes it. A reply would leave it ${item.ask}.`;
+}
+
 const iso = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) ? new Date(value).toISOString() : undefined;
 const str = (value: unknown) => (typeof value === "string" ? value : undefined);
@@ -61,21 +73,59 @@ function commentTargets(meta: Record<string, unknown>) {
   return typeof meta.targetId === "string" ? [meta.targetId] : [];
 }
 
+/**
+ * The timestamps a text edit leaves on an object: `updatedAt` whenever the rich text changes
+ * (formatting too), `wordsEditedAt` only when the words do. Words are read as they show on the
+ * canvas, with runs inside a paragraph joined, so bolding all or part of a word is not a change.
+ * A card from before `wordsEditedAt` existed keeps its last text change as its word change.
+ */
+export function textEditStamps(before: unknown, after: unknown, meta: Record<string, unknown>, now: number) {
+  if (before === after) return undefined;
+  if (richTextSearch(before) !== richTextSearch(after)) return { updatedAt: now, wordsEditedAt: now };
+  // First formatting change: record the words' last change (or null for none) so the queue does
+  // not fall back to the updatedAt this change moves.
+  const known = "wordsEditedAt" in meta ? {} : { wordsEditedAt: typeof meta.updatedAt === "number" ? meta.updatedAt : null };
+  return { updatedAt: now, ...known };
+}
+
 /** Build the queue from board objects. Open items first, then oldest first. */
+/**
+ * Only these objects can be feedback items: a pick or cross-out, a comment, or ink (see
+ * `buildFeedback`). Others only name the items' targets, which a count does not need.
+ */
+export const mayBeFeedback = (s: { type: string; meta: Record<string, unknown> }) =>
+  s.meta.mark === "picked" || s.meta.mark === "rejected" || s.meta.role === "annotation" || s.type === "draw" || isAsk(s.meta);
+
+/** An ask: since the card is the question, the person's own card can be one, not only a comment. */
+const isAsk = (m: Record<string, unknown>) => Boolean(m.ask && typeof m.ask === "object" && typeof (m.ask as { state?: unknown }).state === "string");
+
+/**
+ * Whether an object has a comment row in the queue: the person's comment, or a card the person sent
+ * as a question (open until an answer, not a clarifying question, resolves it). A starter card the
+ * person rewrote is still Paired's, so it has none. Shared with the answer's `queue` status.
+ */
+export function hasCommentRow(author: string, m: Record<string, unknown>) {
+  return author === HUMAN_AUTHOR && (m.role === "annotation" || isAsk(m));
+}
+
 export function buildFeedback(sources: FeedbackSource[]): FeedbackItem[] {
   const byId = new Map(sources.map((s) => [s.id, s]));
   const items: FeedbackItem[] = [];
-  const describe = (id: string): FeedbackTarget => {
+  const describe = (id: string, since: unknown): FeedbackTarget => {
     const s = byId.get(id);
     if (!s) return { id, missing: true };
-    return { id, type: s.type, name: s.name, ...(s.text ? { text: clip(s.text) } : {}) };
+    // Edited after the comment (or pick, or ink): the item may already be dealt with, or no longer fit.
+    // A card from before wordsEditedAt existed goes by updatedAt, its last text change.
+    const edited = "wordsEditedAt" in s.meta ? s.meta.wordsEditedAt : s.meta.updatedAt;
+    const after = typeof edited === "number" && typeof since === "number" && edited > since;
+    return { id, type: s.type, name: s.name, ...(s.text ? { text: clip(s.text) } : {}), ...(after ? { editedAt: iso(edited) } : {}) };
   };
   const item = (
     s: FeedbackSource,
     kind: FeedbackKind,
     status: unknown,
     targetIds: string[],
-    times: { createdAt?: unknown; updatedAt?: unknown; resolvedAt?: unknown },
+    times: { createdAt?: unknown; updatedAt?: unknown; resolvedAt?: unknown; editsSince?: unknown },
   ): FeedbackItem => {
     const resolved = status === "resolved";
     return {
@@ -88,7 +138,7 @@ export function buildFeedback(sources: FeedbackSource[]): FeedbackItem[] {
       pageId: s.pageId,
       pageName: s.pageName,
       targetIds,
-      targets: targetIds.map(describe),
+      targets: targetIds.map((id) => describe(id, times.editsSince ?? times.createdAt)),
       ...(s.bounds ? { position: { x: Math.round(s.bounds.x), y: Math.round(s.bounds.y) }, bounds: round(s.bounds) } : {}),
       createdAt: iso(times.createdAt),
       updatedAt: iso(times.updatedAt),
@@ -109,12 +159,15 @@ export function buildFeedback(sources: FeedbackSource[]): FeedbackItem[] {
         }),
       );
     if (s.author !== HUMAN_AUTHOR) continue;
-    if (m.role === "annotation")
+    const ownAsk = m.role !== "annotation" && isAsk(m);
+    if (hasCommentRow(s.author, m))
       items.push({
-        ...item(s, "comment", m.status, commentTargets(m), {
+        ...item(s, "comment", ownAsk ? (m.status ?? "open") : m.status, commentTargets(m), {
           createdAt: m.createdAt,
           updatedAt: m.updatedAt ?? m.createdAt,
           resolvedAt: m.resolvedAt,
+          // An Ask made from an existing card: what the agent sees is the card as it was sent.
+          editsSince: isAsk(m) && typeof (m.ask as { askedAt?: unknown }).askedAt === "number" ? (m.ask as { askedAt: number }).askedAt : undefined,
         }),
         ...(m.ask && typeof m.ask === "object" && typeof (m.ask as { state?: unknown }).state === "string"
           ? { ask: (m.ask as { state: string }).state }
@@ -171,6 +224,12 @@ export function filterFeedback(items: FeedbackItem[], status: FeedbackStatus | "
 
 const kindLabel: Record<FeedbackKind, string> = { comment: "Comment", pick: "Picked", reject: "Rejected", ink: "Ink" };
 
+/** The markdown heading for a feedback read: the open page alone, or every page when the read covers the whole board. */
+export function feedbackHeading(pages: { id: string; name: string }[], currentPageId: string, allPages: boolean) {
+  const named = allPages ? pages : pages.filter((p) => p.id === currentPageId);
+  return named.map((p) => p.name).join(", ");
+}
+
 /** One-line title for a queue row: the comment itself, or what was picked, rejected or drawn on. */
 export function feedbackTitle(item: FeedbackItem) {
   if (item.kind === "comment") return item.text || "(empty comment)";
@@ -201,8 +260,11 @@ export function feedbackMarkdown(items: FeedbackItem[], opts: { title?: string; 
     lines.push("", `## ${status === "open" ? "Open" : "Resolved"} (${group.length})`, "");
     group.forEach((i, n) => {
       const targetText = i.kind !== "comment" && i.targets[0]?.text ? `: "${clip(i.targets[0].text.replace(/\s+/g, " "), 80)}"` : "";
-      lines.push(`${n + 1}. **${kindLabel[i.kind]}** ${feedbackWhere(i)}${targetText}`);
+      // An ask reads as one, with its state, not as a plain comment (item 249 b).
+      const label = i.kind === "comment" && i.ask ? `Ask (${i.ask})` : kindLabel[i.kind];
+      lines.push(`${n + 1}. **${label}** ${feedbackWhere(i)}${targetText}`);
       if (i.kind === "comment") lines.push(quote(i.text || "(empty)", "   "));
+      if (replyRefusal(i)) lines.push("   - An ask: answer it with canvas_answer { id, text }, not a reply.");
       const facts = [`page "${i.pageName}"`, `by ${i.author}`, i.createdAt ? `at ${i.createdAt}` : "", `id ${i.id}`];
       if (i.status === "resolved") facts.push(`resolved${i.resolvedBy ? ` by ${i.resolvedBy}` : ""}${i.resolvedAt ? ` at ${i.resolvedAt}` : ""}`);
       lines.push(`   - ${facts.filter(Boolean).join(" · ")}`);

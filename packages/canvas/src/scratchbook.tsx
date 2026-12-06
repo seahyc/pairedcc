@@ -5,9 +5,12 @@ import {
   useValue,
   type Editor,
   type TLShape,
+  type TLShapeId,
 } from "tldraw";
+import { isLeftOut, isPinned } from "./leave-out";
+import { pickHooks } from "./mark-hooks";
 import { revision, richTextPlain, shapeName } from "./operations";
-import { buildFeedback, type FeedbackSource } from "./feedback";
+import { buildFeedback, mayBeFeedback, type FeedbackSource } from "./feedback";
 
 // Scratchbook visual language: human marks are pink ink and handwriting;
 // agent work is lavender, plain type and carries a ✦. See docs/canvas/working-spec.md.
@@ -50,7 +53,7 @@ export function inkTargets(editor: Editor, ink: TLShape, shapes = editor.getCurr
 export type MarkSummary = {
   id: string;
   revision: number;
-  kind: "note" | "pick" | "reject" | "ink";
+  kind: "comment" | "pick" | "reject" | "ink";
   status: MarkStatus;
   targetIds: string[];
   text?: string;
@@ -76,7 +79,8 @@ export function collectMarks(editor: Editor): MarkSummary[] {
       marks.push({
         id: s.id,
         revision: revision(s),
-        kind: "note",
+        // Same word as the feedback queue, so an agent sees one kind of item under one name.
+        kind: "comment",
         status: s.meta.status === "resolved" ? "resolved" : "open",
         targetIds: typeof s.meta.targetId === "string" ? [s.meta.targetId] : [],
         text: "richText" in s.props ? richTextPlain(s.props.richText) : "",
@@ -120,6 +124,12 @@ export function toggleMark(editor: Editor, shapes: TLShape[], mark: Mark) {
       // updateShape merges metadata, so a removed key would survive; replace the record's meta instead.
       editor.store.update(s.id, (record) => ({ ...record, meta }));
     }
+    // What else a pick does (an answer's proposed arrangement, item 153) undoes with it.
+    // Only objects this press newly picks: an answer already picked is not arranged again.
+    if (!clear && mark === "picked") {
+      const picked = targets.filter((s) => s.meta.mark !== "picked").flatMap((s) => editor.getShape(s.id) ?? []);
+      for (const hook of pickHooks) hook(editor, picked);
+    }
   });
 }
 
@@ -136,6 +146,9 @@ export function resolveMark(editor: Editor, shape: TLShape, status: MarkStatus, 
       status,
       name: status === "resolved" ? "Feedback · resolved" : "Feedback",
     });
+  } else if (shape.meta.ask && typeof shape.meta.ask === "object") {
+    // The person's own card sent as a question: its queue row is open until answered or resolved.
+    meta.status = status;
   } else if (shape.meta.mark === "picked" || shape.meta.mark === "rejected") {
     meta.markStatus = status;
   } else if (shape.type === "draw" && !isAgentShape(shape)) {
@@ -147,27 +160,34 @@ export function resolveMark(editor: Editor, shape: TLShape, status: MarkStatus, 
 
 const textOf = (s: TLShape) => ("richText" in s.props ? richTextPlain(s.props.richText) : "");
 
+function sourceOf(editor: Editor, s: TLShape, page: { id: string; name: string }, pageShapes: () => TLShape[]): FeedbackSource {
+  const b = editor.getShapePageBounds(s);
+  return {
+    id: s.id,
+    type: s.type,
+    pageId: page.id,
+    pageName: page.name,
+    name: shapeName(s),
+    text: textOf(s),
+    author: authorOf(s),
+    revision: revision(s),
+    meta: s.meta,
+    bounds: b ? { x: b.x, y: b.y, w: b.w, h: b.h } : undefined,
+    inkTargets: s.type === "draw" && !isAgentShape(s) ? inkTargets(editor, s, pageShapes()) : undefined,
+  };
+}
+
 function sourcesOf(editor: Editor, allPages: boolean): { sources: FeedbackSource[]; shapes: TLShape[] } {
   const pages = allPages ? editor.getPages() : [editor.getCurrentPage()];
   const sources: FeedbackSource[] = [], all: TLShape[] = [];
   for (const page of pages) {
     const shapes = [...editor.getPageShapeIds(page.id)].flatMap((id) => editor.getShape(id) ?? []);
     for (const s of shapes) {
-      const b = editor.getShapePageBounds(s);
       all.push(s);
-      sources.push({
-        id: s.id,
-        type: s.type,
-        pageId: page.id,
-        pageName: page.name,
-        name: shapeName(s),
-        text: textOf(s),
-        author: authorOf(s),
-        revision: revision(s),
-        meta: s.meta,
-        bounds: b ? { x: b.x, y: b.y, w: b.w, h: b.h } : undefined,
-        inkTargets: s.type === "draw" && !isAgentShape(s) ? inkTargets(editor, s, shapes) : undefined,
-      });
+      // An answer put away behind an open Check me is not shown in the queue either.
+      const behind = typeof s.meta.revealAfter === "string" ? editor.getShape(s.meta.revealAfter as TLShapeId) : undefined;
+      if (behind && (behind.props as { status?: unknown }).status === "open") continue;
+      sources.push(sourceOf(editor, s, page, () => shapes));
     }
   }
   return { sources, shapes: all };
@@ -177,6 +197,26 @@ function sourcesOf(editor: Editor, allPages: boolean): { sources: FeedbackSource
 export function collectFeedback(editor: Editor, opts: { allPages?: boolean } = {}) {
   return buildFeedback(sourcesOf(editor, opts.allPages ?? true).sources);
 }
+
+/**
+ * How many feedback items are open, on every page: the same as counting `collectFeedback`'s
+ * open items, without describing every object on a big board each time one of them changes.
+ */
+export function openFeedbackCount(editor: Editor) {
+  let query = allShapes.get(editor);
+  if (!query) allShapes.set(editor, (query = editor.store.query.records("shape")));
+  // One read of every shape record, then work only on the few that can be items.
+  const candidates = (query.get() as TLShape[]).filter(mayBeFeedback);
+  if (!candidates.length) return 0;
+  const sources = candidates.flatMap((s) => {
+    const pageId = editor.getAncestorPageId(s);
+    const page = pageId && editor.getPage(pageId);
+    if (!page) return [];
+    return [sourceOf(editor, s, page, () => [...editor.getPageShapeIds(page.id)].flatMap((id) => editor.getShape(id) ?? []))];
+  });
+  return buildFeedback(sources).filter((i) => i.status === "open").length;
+}
+const allShapes = new WeakMap<Editor, { get(): unknown[] }>();
 
 /**
  * Things the human wrote on the board that are not in the queue: plain notes and text
@@ -240,14 +280,47 @@ function seeded(id: string) {
 type Pt = { x: number; y: number; z: number };
 const strokeOpts = { thinning: 0.65, smoothing: 0.55, streamline: 0.35, simulatePressure: false } as const;
 
-function markerStroke(editor: Editor, arrow: TLShape) {
+/** The page points of an arrow's drawn body. */
+function arrowPoints(editor: Editor, arrow: TLShape) {
   const geometry = editor.getShapeGeometry(arrow) as unknown as {
     children?: { vertices: { x: number; y: number }[]; isLabel?: boolean }[];
     vertices: { x: number; y: number }[];
   };
   const body = geometry.children?.find((c) => !c.isLabel) ?? geometry;
   const transform = editor.getShapePageTransform(arrow);
-  const pts = body.vertices.map((v) => transform.applyToPoint(v));
+  return body.vertices.map((v) => transform.applyToPoint(v));
+}
+
+type MarkerStroke = { id: string; body: string; head: string; color: string };
+
+/**
+ * Item 170: each arrow's marker stroke, kept while its points and colour are the same. Moving one
+ * card re-draws its own arrows only, not every arrow on the page (100 comment arrows made a drag
+ * re-draw 100 strokes a frame). Entries for arrows no longer on the page are dropped.
+ */
+export function strokeCache<T>() {
+  const kept = new Map<string, { key: string; value: T }>();
+  return {
+    get(id: string, key: string, make: () => T) {
+      const hit = kept.get(id);
+      if (hit && hit.key === key) return hit.value;
+      const value = make();
+      kept.set(id, { key, value });
+      return value;
+    },
+    keep(ids: ReadonlySet<string>) {
+      for (const id of kept.keys()) if (!ids.has(id)) kept.delete(id);
+    },
+    get size() {
+      return kept.size;
+    },
+  };
+}
+
+/** What an arrow's stroke depends on: its points (to a tenth of a pixel) and its colour. */
+export const strokeKey = (pts: readonly { x: number; y: number }[], color: string) => `${color}|${pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}`;
+
+function markerStroke(editor: Editor, arrow: TLShape, pts = arrowPoints(editor, arrow)): MarkerStroke | null {
   if (pts.length < 2) return null;
   const rand = seeded(arrow.id);
 
@@ -306,29 +379,38 @@ function markerStroke(editor: Editor, arrow: TLShape) {
   return { id: arrow.id, body: getSvgPathFromPoints(outline, true), head, color: inkColors[color] ?? "#1d1d1f" };
 }
 
-/** Marker-style connectors for every arrow on the page. */
+const markerCaches = new WeakMap<Editor, ReturnType<typeof strokeCache<MarkerStroke | null>>>();
+
+/** Marker-style connectors for every arrow on the page, each re-drawn only when it changed. */
 export function MarkerArrows() {
   const editor = useEditor();
   const strokes = useValue(
     "marker arrows",
-    () =>
-      editor
-        .getCurrentPageShapes()
-        .filter((s) => s.type === "arrow")
-        .flatMap((s) => {
-          try {
-            const stroke = markerStroke(editor, s);
-            return stroke ? [stroke] : [];
-          } catch {
-            return [];
-          }
-        }),
+    () => {
+      const all = editor.getCurrentPageShapes().filter((s) => s.type === "arrow");
+      // An arrow out of view (folded away with its thread, item 220) draws no stroke either.
+      const arrows = all.filter((s) => !editor.isShapeHidden(s));
+      let cache = markerCaches.get(editor);
+      if (!cache) markerCaches.set(editor, (cache = strokeCache<MarkerStroke | null>()));
+      const out = arrows.flatMap((s) => {
+        try {
+          const pts = arrowPoints(editor, s);
+          const color = "color" in s.props && typeof s.props.color === "string" ? s.props.color : "black";
+          const stroke = cache!.get(s.id, strokeKey(pts, color), () => markerStroke(editor, s, pts));
+          return stroke ? [stroke] : [];
+        } catch {
+          return [];
+        }
+      });
+      cache.keep(new Set(all.map((a) => a.id as string)));
+      return out;
+    },
     [editor],
   );
   return (
     <svg className="marker-arrows" aria-hidden>
       {strokes.map((s) => (
-        <g key={s.id} fill={s.color}>
+        <g key={s.id} data-arrow={s.id} fill={s.color}>
           <path d={s.body} />
           <path d={s.head} />
         </g>
@@ -347,14 +429,16 @@ export function ScratchbookLayer() {
         collectMarks(editor).filter((m) => m.status === "resolved").map((m) => m.id),
       );
       return editor.getCurrentPageShapes().flatMap((s) => {
-        const b = editor.getShapePageBounds(s);
-        if (!b) return [];
         const textual = s.type === "card" || s.type === "note" || s.type === "text" || (s.type === "geo" && "richText" in s.props && richTextPlain(s.props.richText));
         const agent = isAgentShape(s) && Boolean(textual);
         const mark = s.meta.mark === "picked" || s.meta.mark === "rejected" ? s.meta.mark : undefined;
         const comment = s.meta.role === "annotation" && !isAgentShape(s);
-        if (!agent && !mark && !comment && !resolved.has(s.id)) return [];
-        return [{ comment, id: s.id, x: b.x, y: b.y, w: b.w, h: b.h, type: s.type, caption: s.meta.role === "caption", heading: s.type === "card" && s.props.tone === "heading", agent, mark, resolved: resolved.has(s.id) }];
+        const leftOut = isLeftOut(s.meta), pinned = !leftOut && isPinned(s.meta);
+        if (!agent && !mark && !comment && !leftOut && !pinned && !resolved.has(s.id)) return [];
+        // Bounds and visibility only for what is drawn: on a big board most objects are not.
+        const b = editor.getShapePageBounds(s);
+        if (!b || editor.isShapeHidden(s)) return [];
+        return [{ leftOut, pinned, comment, id: s.id, x: b.x, y: b.y, w: b.w, h: b.h, type: s.type, caption: s.meta.role === "caption", heading: s.type === "card" && s.props.tone === "heading", agent, mark, resolved: resolved.has(s.id) }];
       });
     },
     [editor],
@@ -377,6 +461,16 @@ export function ScratchbookLayer() {
             </svg>
           )}
           {i.resolved && <span className="scratch-done">✓</span>}
+          {i.leftOut && (
+            <div className="scratch-left-out">
+              <span>left out of asks</span>
+            </div>
+          )}
+          {i.pinned && (
+            <div className="scratch-pinned">
+              <span>pinned · given to every ask</span>
+            </div>
+          )}
         </div>
       ))}
     </div>

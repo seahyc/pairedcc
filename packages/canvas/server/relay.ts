@@ -18,6 +18,11 @@ import {
 import { AskDesk } from "./asks";
 
 const API = "/api/canvas";
+
+/** Paths this relay answers. Boards are a separate API (server/boards-dev.ts, or the real server via PAIRED_SERVER_URL). */
+export function isRelayPath(pathname: string) {
+  return pathname.startsWith(API) && pathname !== `${API}/boards` && !pathname.startsWith(`${API}/boards/`);
+}
 const localHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
 export function isLocalRequest(req: {
   headers: Pick<IncomingHttpHeaders, "host" | "origin">;
@@ -130,14 +135,14 @@ export function canvasRelay(): Plugin {
                 id,
                 ok: false,
                 error:
-                  "Canvas disconnected before acknowledging. Outcome is unknown; read before retrying.",
+                  "Canvas disconnected before acknowledging. Outcome is unknown. The change may or may not have been made: check with canvas_read (the ids it touches, or text) before going on; canvas_runs lists it only if the tab did not reload, as reloading clears runs. Do not report it done or retry it until you have checked; redo only what is missing.",
               });
             }
         });
       });
       server.middlewares.use((req, res, next) => {
         const url = new URL(req.url ?? "/", "http://localhost");
-        if (!url.pathname.startsWith(API)) return next();
+        if (!isRelayPath(url.pathname)) return next();
         if (!isLocalRequest(req))
           return reply(res, 403, {
             error: "Canvas API accepts same-origin loopback requests only",
@@ -211,7 +216,7 @@ export function canvasRelay(): Plugin {
                     id,
                     ok: false,
                     error:
-                      "Canvas did not acknowledge within 15 seconds. Outcome is unknown; read before issuing a new request.",
+                      "Canvas did not acknowledge within 15 seconds. Outcome is unknown. The change may or may not have been made: check with canvas_read (the ids it touches, or text) before going on; canvas_runs lists it only if the tab did not reload, as reloading clears runs. Do not report it done or retry it until you have checked; redo only what is missing.",
                   });
                 }, 15000);
                 pending.set(id, { client: session.client, resolve, timer });

@@ -85,6 +85,15 @@ describe('resident agent channel', () => {
     }
   })
 
+  it('leaves other /api/canvas routes alone, whichever is registered first', async () => {
+    for (const relay of [new CanvasRelay([ORIGIN]), new CanvasRelay([ORIGIN], { secret: SECRET, allow: [] })]) {
+      const app = new Hono()
+      app.route('/', createResidentRoutes(relay))
+      app.get('/api/canvas/boards', (c) => c.json({ boards: [] }))
+      expect((await app.request('/api/canvas/boards')).status).toBe(200)
+    }
+  })
+
   it('refuses a missing or wrong secret', async () => {
     expect((await post(on, '/api/canvas/asks/wait', { agent: 'Claude', waitMs: 0 })).status).toBe(401)
     expect((await post(on, '/api/canvas/asks/wait', { agent: 'Claude', waitMs: 0 }, `${SECRET}x`)).status).toBe(401)

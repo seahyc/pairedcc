@@ -1,6 +1,9 @@
 import { b64Vecs, createShapeId, toRichText, type Editor, type TLShapeId } from "tldraw";
 import { annotateObject, connect, createCard, image } from "./agent-operations";
 import { HUMAN } from "./scratchbook";
+import { calmSeedIds } from "./calm-ids";
+import { firstBoard, keys } from "./keys";
+import { EDGE_MARGIN, MARK_ROOM, toolStrip, type Strip } from "./reframe";
 
 // The welcome board, laid out like a scratchbook: a handwritten title and a row of
 // pages, one per capability, each showing the thing working rather than describing it.
@@ -56,6 +59,8 @@ export function seed(editor: Editor) {
       type: "text",
       x,
       y,
+      // A width the board's own layout chose: not clamped to the reading width.
+      ...(opts.w ? { meta: { fixedWidth: true } } : {}),
       props: {
         richText: toRichText(value),
         font: opts.font ?? "sans",
@@ -80,8 +85,10 @@ export function seed(editor: Editor) {
 
   // Title, in the human's hand.
   text(0, 0, "welcome to paired", { font: "draw", size: "xl", scale: 2.2 });
-  text(6, 128, "this board is yours. think out loud, with an agent beside you.", { size: "l", color: "grey" });
-  text(8, 186, "space + drag to pan   ·   scroll to move   ·   pinch to zoom   ·   shift + 1 to see everything", { size: "s", color: "grey" });
+  // Fixed widths keep each header line on one line (long plain text otherwise wraps at 460 px),
+  // and the hint sits below the subtitle's real height, so the two never overlap.
+  const subtitle = text(6, 128, "this board is yours. think out loud, with an agent beside you.", { size: "l", color: "grey", w: 1100 });
+  text(8, 128 + heightOf(subtitle) + 10, "space + drag to pan   ·   scroll to move   ·   pinch to zoom   ·   shift + 1 to see everything", { size: "s", color: "grey", w: 1100 });
 
   const columns: Column[] = [];
   const column = (i: number, letter: string, heading: string, sub: string): Column => {
@@ -191,7 +198,7 @@ export function seed(editor: Editor) {
   const draft = put(e, card(e.x, e.y, "Menu, draft 1\nflat white · toast · one cake", AGENT, 170), 0);
   const draft2 = card(e.x + INNER - 170, e.y - heightOf(draft), "Menu, draft 2\nflat white · toast · soup at night", AGENT, 170);
   e.ids.push(draft2);
-  link(draft, draft2, HUMAN, "⌘D, then edit");
+  link(draft, draft2, HUMAN, keys("⌘D, then edit"));
   e.y += 40;
   const shapes = [
     { geo: "rectangle" as const, w: 140, h: 90, label: "a section", color: "violet" as const },
@@ -213,7 +220,7 @@ export function seed(editor: Editor) {
   for (const line of [
     "drop in images or paste screenshots",
     "frames (F) hold one line of thought",
-    "⌘D duplicates a variant so you can try another way",
+    keys("⌘D duplicates a variant so you can try another way"),
     "pages keep separate explorations apart",
     "export saves the board as an image",
   ])
@@ -265,32 +272,68 @@ export function isLegacySeed(editor: Editor) {
  * The first board: an invitation to write and a hint for how to ask, and nothing else.
  * Working memory holds about four things, so the board starts with three.
  */
+/** The first board's width on a screen with room for it, and the margin it keeps from each edge. */
+export const FIRST_BOARD_WIDTH = 460;
+export const FIRST_BOARD_MARGIN = EDGE_MARGIN;
+
+/**
+ * Where the first board goes: centred in the view, as on a desktop, unless that would put it under
+ * the tool strip (`strip`, page units from the view's top-left corner) or past an edge. Then it
+ * narrows (its cards wrap) and sits right of the strip or below it, whichever leaves it wider, a
+ * margin from each side, with room for the ✦ marks drawn left of its heading and caption.
+ */
+export function firstBoardPlace(view: { x: number; y: number; w: number; h: number }, strip?: Strip) {
+  const y = Math.round(view.y + view.h / 2 - 170);
+  const centred = Math.round(view.x + view.w / 2 - FIRST_BOARD_WIDTH / 2);
+  const edge = FIRST_BOARD_MARGIN + MARK_ROOM, right = view.x + view.w - FIRST_BOARD_MARGIN;
+  const besideLeft = view.x + (strip?.right ?? 0) + edge;
+  if (centred >= besideLeft && centred + FIRST_BOARD_WIDTH <= right) return { x: centred, y, width: FIRST_BOARD_WIDTH };
+  const place = (left: number, y: number) => {
+    const width = Math.max(200, Math.min(FIRST_BOARD_WIDTH, Math.floor(right - left)));
+    return { x: Math.round(left + Math.max(0, (right - left - width) / 2)), y, width };
+  };
+  const beside = place(besideLeft, y);
+  // Below the strip, when the board (about 340 high) still fits under it.
+  const belowTop = view.y + (strip?.bottom ?? 0) + FIRST_BOARD_MARGIN;
+  if (!strip || view.y + view.h - belowTop < 340) return beside;
+  const below = place(view.x + edge, Math.round(belowTop));
+  return below.width > beside.width ? below : beside;
+}
+
 export function calmSeed(editor: Editor) {
-  const view = editor.getViewportPageBounds();
-  const x = Math.round(view.center.x - 230), y = Math.round(view.center.y - 170);
+  const z = editor.getZoomLevel(), strip = toolStrip(editor);
+  const { x, y, width } = firstBoardPlace(editor.getViewportPageBounds(), strip && { right: strip.right / z, bottom: strip.bottom / z });
   const meta = { seed: true };
+  // The same ids on every device for this page, so two devices laying out the calm board on the
+  // same board merge into one (calm-ids.ts). A page that already holds them gets new ones.
+  const fixed = calmSeedIds(editor.getCurrentPageId());
+  const free = Object.values(fixed).every((id) => !editor.getShape(id as TLShapeId));
+  const idOf = (key: keyof typeof fixed) => (free ? (fixed[key] as TLShapeId) : createShapeId());
   editor.run(
     () => {
-      const title = createCard(editor, { x, y, width: 460, text: "Write a thought.", style: "heading" }, AGENT, meta);
+      const title = createCard(editor, { x, y, width, text: "Write a thought.", style: "heading" }, AGENT, meta, undefined, idOf("title"));
       const titleBox = editor.getShapePageBounds(title);
       const hint = (titleBox?.maxY ?? y + 40) + 6;
       editor.createShape({
+        id: idOf("hint"),
         type: "card",
         x,
         y: hint,
         meta: { name: "How to write", createdBy: AGENT, revision: 0, role: "caption", ...meta },
-        props: { w: 460, richText: toRichText("Double-click anywhere, or press N. Pink handwriting is you."), tone: "caption" },
+        props: { w: width, richText: toRichText(firstBoard().write), tone: "caption" },
       });
       createCard(
         editor,
         {
           x,
           y: hint + 52,
-          width: 400,
-          text: "End it with a question mark and I answer under it when you finish writing. For anything else, press ⌘↵. Lavender is me. Then pick (P), cross out (X), or write the next thing.",
+          width: Math.min(400, width),
+          text: firstBoard().ask,
         },
         AGENT,
         { name: "How to ask", ...meta },
+        undefined,
+        idOf("ask"),
       );
     },
     { history: "ignore" },

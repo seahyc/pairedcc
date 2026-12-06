@@ -601,6 +601,38 @@ p {
   padding: 10px 15px;
   box-shadow: 0 3px 15px #0002;
 }
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* Its own width up to the window's, not half of it (left: 50% would otherwise cap it). */
+  width: max-content;
+  max-width: min(640px, calc(100vw - 32px));
+  box-sizing: border-box;
+  /* The pointer over it holds it up, so it must receive the pointer (the chrome passes it through). */
+  pointer-events: auto;
+}
+.toast-action {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff1f;
+  color: white;
+  border: 1px solid #ffffff4d;
+  border-radius: 5px;
+  padding: 4px 9px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.toast-action:hover,
+.toast-action:focus-visible {
+  background: #ffffff38;
+}
+.toast-action kbd {
+  color: #292a2e;
+}
 .modal-backdrop {
   position: absolute;
   inset: 0;
@@ -813,6 +845,43 @@ p {
   left: -16px;
   font-size: 12px;
 }
+/* Left out of asks (the context prototype): veiled and fenced, still readable and editable. */
+.scratch-left-out {
+  position: absolute;
+  inset: -4px;
+  border: 1.5px dashed #8a8c92;
+  border-radius: 10px;
+  background: repeating-linear-gradient(135deg, rgba(239, 237, 232, 0.5) 0 6px, rgba(239, 237, 232, 0.15) 6px 12px);
+}
+.scratch-left-out span {
+  position: absolute;
+  top: -9px;
+  left: 10px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #efede8;
+  color: #5f6168;
+  font: 500 11px/16px Inter, -apple-system, sans-serif;
+  white-space: nowrap;
+}
+/* Pinned into every ask (the context prototype): a solid lavender fence, the agent's colour, as it is given to the agent. */
+.scratch-pinned {
+  position: absolute;
+  inset: -4px;
+  border: 1.5px solid #8b7fd6;
+  border-radius: 10px;
+}
+.scratch-pinned span {
+  position: absolute;
+  top: -9px;
+  left: 10px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #ece9fb;
+  color: #4b3fa8;
+  font: 500 11px/16px Inter, -apple-system, sans-serif;
+  white-space: nowrap;
+}
 .scratch-done {
   position: absolute;
   top: -10px;
@@ -887,6 +956,20 @@ p {
   border: 2.5px solid #c8125a;
   box-shadow: 0 2px 8px rgba(160, 20, 80, 0.12);
 }
+/* Settled (S): the same card, done — a calmer edge and a small check instead of rough handwriting. */
+.scrap--settled {
+  border-width: 1.5px;
+  box-shadow: none;
+}
+.scrap--settled::after {
+  content: "✓";
+  position: absolute;
+  top: 6px;
+  right: 9px;
+  font: 600 13px Inter, system-ui, sans-serif;
+  color: #a50f4d;
+  pointer-events: none;
+}
 .scrap--caption,
 .scrap--heading {
   background: transparent;
@@ -914,12 +997,14 @@ p {
   stroke: #c8125a;
   stroke-width: 3;
 }
+/* In the corner the card's padding leaves, so a full first line never runs under it (item 263). */
 .scratch-spark {
   position: absolute;
-  top: 10px;
-  right: 12px;
+  top: 2px;
+  right: 2px;
   color: #3a2fd0;
-  font-size: 16px;
+  font-size: 12px;
+  line-height: 1;
 }
 .scratch-spark.inline {
   top: 1px;
@@ -1218,6 +1303,9 @@ kbd {
 .save-state.saving {
   color: #b0285a;
 }
+.save-state.offline {
+  color: #9a5b00;
+}
 .save-dot {
   width: 7px;
   height: 7px;
@@ -1317,6 +1405,24 @@ kbd {
   color: #55565c;
   font-weight: 550;
   white-space: nowrap;
+}
+/* A phone (item 221): one column, and a row's keys may wrap, right-aligned, beside its name. */
+@media (max-width: 520px) {
+  .shortcut-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shortcut-grid .shortcuts dt {
+    flex: 1 1 55%;
+    min-width: 0;
+  }
+  .shortcut-grid .shortcuts dd {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 45%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
 }
 
 /* Calm canvas: nothing on screen but the board, five tools and one menu. Panels open on request. */
@@ -1459,6 +1565,9 @@ kbd {
   box-shadow: 0 6px 20px #1517281f;
   pointer-events: auto;
   white-space: nowrap;
+  /* On a narrow window the buttons wrap to a second row rather than leave the screen. */
+  flex-wrap: wrap;
+  box-sizing: border-box;
 }
 .selection-bar > button {
   display: flex;
@@ -1498,6 +1607,69 @@ kbd {
   gap: 5px;
   pointer-events: none;
 }
+/* On a touch screen the writing hint is a button: the one way to ask while writing. */
+.selection-bar.hint.tappable {
+  pointer-events: auto;
+  padding: 9px 14px;
+  font: 500 13px Inter, -apple-system, sans-serif;
+  color: #fff;
+  background: #3a2fd0;
+  border-color: #3a2fd0;
+}
+.selection-bar.asking {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px;
+  flex-wrap: nowrap;
+}
+.ask-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ask-spark {
+  color: #3a2fd0;
+  font-size: 15px;
+}
+.ask-row input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #d9d6f3;
+  border-radius: 7px;
+  padding: 8px 10px;
+  font: 400 13px Inter, -apple-system, sans-serif;
+  outline-color: #6b5fe0;
+}
+.ask-send {
+  border: 0;
+  border-radius: 7px;
+  padding: 8px 11px;
+  background: #3a2fd0;
+  color: #fff;
+  font: 500 12px Inter, -apple-system, sans-serif;
+}
+.ask-send:disabled {
+  background: #c9c6ea;
+}
+.ask-starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-left: 23px;
+}
+.ask-starters button {
+  border: 1px solid #e1dff5;
+  background: #f6f5fd;
+  color: #4a3fb8;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font: 400 11.5px Inter, -apple-system, sans-serif;
+}
+.ask-starters button:hover {
+  background: #e9e8fb;
+}
+
 /* An ask's state, written under it on the board. */
 .ask-status {
   position: absolute;
@@ -1505,9 +1677,11 @@ kbd {
   top: 0;
   width: max-content;
   max-width: 640px;
-  white-space: nowrap;
+  /* Wraps within its card's width (set inline) so its button never ends up off screen. */
+  white-space: normal;
+  overflow-wrap: anywhere;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 7px;
   font: 400 12.5px/1.35 "Shantell Sans", Inter, sans-serif;
   color: #5d5a78;
@@ -1522,6 +1696,22 @@ kbd {
 }
 .ask-status.done {
   color: #7d7a8c;
+}
+.ask-status--tight {
+  /* Something sits close under the question: one line, never over that card; the whole line is its title. */
+  white-space: nowrap;
+}
+.ask-status--tight .ask-status-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Item 284: as many lines as fit above what is under the question (its answers leave two); the whole line is its title. */
+.ask-status .ask-status-text--clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  min-width: 0;
+  overflow: hidden;
 }
 .ask-status button {
   pointer-events: all;
@@ -1541,6 +1731,16 @@ kbd {
   border-radius: 50%;
   background: #3a2fd0;
   animation: save-pulse 0.9s ease-in-out infinite;
+}
+/* The group an ask's card sits in, given to the agent with it: softer than what was selected. */
+.ask-group {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 1.5px dotted #b7b0ee;
+  border-radius: 22px;
+  background: rgba(143, 134, 227, 0.04);
+  box-sizing: border-box;
 }
 .ask-given {
   position: absolute;
@@ -1585,6 +1785,168 @@ kbd {
 }
 .app .canvas-stage {
   right: 264px;
+}
+/* Learning prompts (prototype, ?prototype=learning). Agent-asked, human-answered. */
+.learn-prompt { pointer-events: all; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; background: #f4f1ff; border: 1.5px dashed #3a2fd0; border-radius: 10px; font-family: 'Shantell Sans', sans-serif; color: #22203a; overflow: hidden; }
+.learn-prompt.is-committed, .learn-prompt.is-skipped { border-style: solid; }
+.learn-kind { font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; color: #3a2fd0; }
+.learn-question { margin: 0; font-size: 16px; line-height: 1.4; }
+.learn-form { display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; }
+.learn-form textarea { flex: 1; min-height: 56px; resize: none; padding: 8px 10px; border: 1.5px solid #c8125a; border-radius: 8px; background: #fff0f5; font: 22px/1.2 'Caveat Brush', cursive; color: #a50f4d; }
+.learn-form textarea:focus { outline: 2px solid #f6b5cf; }
+.learn-actions { display: flex; gap: 8px; align-items: center; }
+.learn-commit { pointer-events: all; font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 999px; border: 0; background: #3a2fd0; color: #fff; cursor: pointer; }
+.learn-skip { pointer-events: all; font: inherit; font-size: 13px; background: none; border: 0; color: #55524c; text-decoration: underline; cursor: pointer; }
+.learn-hidden, .learn-error { font-size: 12px; color: #6b66a8; }
+.learn-error { color: #a50f4d; }
+.learn-answer { flex: 1; min-height: 0; overflow-y: auto; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 4px; }
+.learn-answer span { font-size: 12px; color: #6b66a8; }
+.learn-compare { margin-top: auto; }
+.learn-answer p { margin: 2px 0 0; font: 24px/1.2 'Caveat Brush', cursive; color: #a50f4d; }
+.learn-answer.skipped { font-size: 13px; color: #55524c; }
+/* Data prototype: dataset and chart objects (behind ?prototype=data). */
+.data-object { pointer-events: all; display: flex; flex-direction: column; background: #fffdf8; border: 1.5px solid #3a2fd0; border-radius: 8px; box-shadow: 0 2px 0 rgba(58, 47, 208, 0.15); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #22203a; overflow: hidden; }
+.data-object.is-stale { border-style: dashed; border-color: #b4540a; }
+.data-object.is-stale .chart-bars { opacity: 0.55; }
+.data-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 10px 12px 8px; border-bottom: 1px solid #e4e0f5; }
+.data-head strong { font-family: 'Shantell Sans', sans-serif; font-size: 16px; }
+.data-kind { flex-basis: 100%; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: #6b66a8; }
+.data-meta { color: #6b66a8; }
+.data-source { flex-basis: 100%; font-size: 10px; color: #7a766c; }
+.data-stale { flex-basis: 100%; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 6px; background: #fff1e0; color: #8a3f06; font-weight: 600; }
+.data-stale button, .chip { pointer-events: all; font: inherit; border: 1px solid currentColor; border-radius: 999px; background: #fff; padding: 1px 9px; cursor: pointer; }
+.data-table { flex: 1; overflow: auto; }
+.data-table table { width: 100%; border-collapse: collapse; }
+.data-table th { position: sticky; top: 0; background: #f3f0ff; text-align: left; padding: 4px 8px; font-weight: 600; }
+.data-table td { padding: 2px 8px; border-top: 1px solid #f0ece2; }
+.data-table .num { text-align: right; }
+.data-table input { width: 64px; font: inherit; text-align: right; border: 1px solid transparent; border-radius: 4px; background: transparent; padding: 1px 4px; }
+.data-table input:hover, .data-table input:focus { border-color: #3a2fd0; background: #fff; outline: none; }
+.chart-filters { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; }
+.chart-facet { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.chart-facet > span { width: 64px; color: #6b66a8; }
+.chip { color: #3a2fd0; border-color: #c9c3f0; }
+.chip.on { background: #3a2fd0; border-color: #3a2fd0; color: #fff; }
+.chart-bars { flex: 1; display: flex; align-items: stretch; gap: 14px; padding: 8px 16px 12px; min-height: 0; }
+.bar { pointer-events: all; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; background: none; border: 0; border-radius: 6px; padding: 4px; font: inherit; color: inherit; cursor: pointer; }
+.bar:hover { background: #f3f0ff; }
+.bar-fill { width: 100%; min-height: 2px; background: #b9b2ee; border-radius: 4px 4px 0 0; }
+.bar.on .bar-fill { background: #3a2fd0; }
+.bar.on .bar-key { font-weight: 700; color: #3a2fd0; }
+.chart-empty { margin: auto; color: #7a766c; }
+.stale-flag { position: absolute; top: 0; left: 0; padding: 1px 7px; border-radius: 999px; background: #fff1e0; border: 1px dashed #b4540a; color: #8a3f06; font: 600 11px 'JetBrains Mono', monospace; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: auto; cursor: help; }
+.stale-flag.open, .stale-flag:focus-visible { width: max-content; max-width: var(--open-max, 420px); white-space: normal; overflow: visible; border-radius: 10px; z-index: 2; }
+/* Focused from the keyboard, it grows upward from where its one line sat, clear of the object's text. */
+.stale-flag:not(.open):not(.grow-down):focus-visible { translate: var(--focus-x, 0) calc(-100% + 20px); }
+/* Near the top it grows down instead, from no higher than the top of the view (flag-layout.ts). */
+.stale-flag.grow-down:not(.open):focus-visible { translate: var(--focus-x, 0) var(--focus-y, 0); }
+.stale-flag:focus-visible { outline: 2px solid #b4540a; outline-offset: 2px; }
+.prototype-row { color: #3a2fd0; }
+
+/* Earlier versions dialog */
+.history-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  max-height: min(360px, 50vh);
+  overflow-y: auto;
+  border-top: 1px solid #ebebef;
+}
+.history-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto;
+  column-gap: 12px;
+  align-items: center;
+  padding: 8px 2px;
+  border-bottom: 1px solid #ebebef;
+}
+.history-when {
+  font-size: 13px;
+  color: #33343a;
+  overflow-wrap: anywhere;
+}
+/* What changed in this version (item 297); a blank line keeps the row's height while it loads. */
+.history-change {
+  grid-row: 2;
+  font-size: 12px;
+  color: #55565c;
+  overflow-wrap: anywhere;
+}
+.history-detail {
+  grid-row: 3;
+  font-size: 11px;
+  color: #8a8c92;
+  overflow-wrap: anywhere;
+}
+.history-list li > button,
+.history-now {
+  grid-row: 1 / span 3;
+  grid-column: 2;
+}
+.history-now {
+  font-size: 11px;
+  color: #8a8c92;
+}
+.history-status {
+  font-size: 12px;
+  color: #7e8089;
+  margin-top: 8px;
+}
+.history-status.done {
+  color: #2f6b3f;
+}
+.history-status.failed {
+  color: #9a5b00;
+}
+/* Text-only button: keep its label where narrow screens collapse subtle buttons to icons. */
+.subtle-button.history-restore {
+  font-size: 12px;
+  gap: 5px;
+}
+
+/* Phones: the zoom bar sits just right of undo instead of leaving room for the desktop
+   panel, which pushed it over the undo button. The licence watermark stays uncovered. */
+@media (max-width: 520px) {
+  .zoom-controls,
+  .right-closed .zoom-controls {
+    left: 92px;
+    right: auto;
+  }
+}
+
+/* Below 800 px the side panel never sits beside the board, so the canvas keeps the full width
+   even when the panel is shown. */
+@media (max-width: 800px) {
+  .app .canvas-stage {
+    right: 0;
+  }
+}
+
+/* Narrow screens (item 216): a side panel the person opens shows over the board, as a sheet from
+   its edge, above the tool strip; closed, the board has the whole width. Escape closes it
+   (narrow-panels.ts, whose widths these match). */
+@media (max-width: 800px) {
+  .editor-chrome:not(.right-closed) .right-panel {
+    display: flex;
+    z-index: 2;
+    width: min(320px, 100vw);
+    box-shadow: -8px 0 28px #15172822;
+  }
+}
+@media (max-width: 520px) {
+  .editor-chrome:not(.left-closed) .left-panel {
+    display: flex;
+    z-index: 2;
+    width: min(300px, calc(100vw - 40px));
+    box-shadow: 8px 0 28px #15172822;
+  }
+  .editor-chrome:not(.right-closed) .right-panel {
+    display: flex;
+    left: 0;
+    width: auto;
+    border-left: 0;
+  }
 }
 
 /* Imported source material: plain print on paper, neither pink (you) nor lavender (agent). */
@@ -1775,4 +2137,295 @@ kbd {
   color: #77736a;
   padding-left: 6px;
   border-left: 1px solid #dedfe4;
+}
+
+/* Read by screen readers, never seen: an ask's changes of state are announced here. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* P4: suggestions written faintly under a selection the person paused on. Two lines in the
+   person's handwriting, nothing around them; clicking one writes it as their own card. */
+.suggestions {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  overflow: hidden;
+  animation: suggest-in 0.4s ease-out;
+}
+.suggestions button {
+  pointer-events: all;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 0;
+  background: none;
+  padding: 0 0.2em;
+  font-family: var(--scratch-hand);
+  font-weight: 400;
+  font-size: inherit;
+  line-height: inherit;
+  color: #b2475b;
+  opacity: 0.55;
+  cursor: pointer;
+}
+.suggestions button::before {
+  content: "+ ";
+}
+.suggestions button:hover,
+.suggestions button:focus-visible {
+  opacity: 1;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.15em;
+}
+@keyframes suggest-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .suggestions { animation: none; }
+}
+
+/* P5: a settled thought face down while the person explains it from memory (Check me). */
+.check-cover {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1.5px dashed #e3a9c1;
+  background: repeating-linear-gradient(135deg, #fbeef3 0 10px, #f7e4ec 10px 20px);
+  font: 500 13px Inter, system-ui, sans-serif;
+  color: #a50f4d;
+  text-align: center;
+  padding: 8px;
+  overflow: hidden;
+}
+
+/* P5: spaced return. One quiet line at the bottom edge, never a modal. */
+/* Item 243: the whole sentence shows (what to recall, when it was checked, the question); it wraps
+   rather than being cut with an ellipsis, and on a phone its buttons go on a row of their own. */
+.recall-line {
+  position: absolute;
+  left: 132px;
+  bottom: 24px;
+  max-width: min(900px, calc(100vw - 540px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 12px;
+  border: 1px solid #e9c3d3;
+  border-radius: 18px;
+  background: #fff8fb;
+  font: 400 12.5px/1.3 Inter, system-ui, sans-serif;
+  color: #5d5a68;
+  pointer-events: auto;
+  box-sizing: border-box;
+}
+.recall-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.recall-line button {
+  flex: none;
+  border: 1px solid #e3b9cc;
+  background: #fff;
+  color: #a50f4d;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font: 500 11.5px Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+.recall-line button.recall-later {
+  border-color: #dedfe4;
+  color: #6b675e;
+}
+@media (max-width: 760px) {
+  .recall-line {
+    left: 16px;
+    right: 16px;
+    bottom: 76px;
+    max-width: none;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px 10px;
+    padding: 8px 8px 8px 12px;
+  }
+  .recall-text {
+    flex: 1 0 100%;
+  }
+}
+
+/* P3: the whole board (O). Groups laid out as they sit on the board, with open and settled counts. */
+.overview-dialog {
+  width: min(816px, calc(100% - 24px));
+}
+.overview-dialog .dialog-heading h2 {
+  margin: 0;
+}
+.overview-total {
+  flex: 1;
+  font: 400 13px Inter, system-ui, sans-serif;
+  color: #7d7a8c;
+}
+.overview-close {
+  font: 500 11.5px Inter, system-ui, sans-serif;
+}
+.overview-map {
+  position: relative;
+  max-width: 100%;
+  overflow: auto;
+  background: #f4f1ea;
+  border-radius: 10px;
+}
+.overview-group {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 5px 9px;
+  border: 1.5px solid #e9c3d3;
+  border-radius: 9px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+.overview-group:hover,
+.overview-group:focus-visible {
+  border-color: #a50f4d;
+  outline: none;
+}
+.overview-group.settled {
+  border-style: dashed;
+  border-color: #c9c5d6;
+}
+.overview-label {
+  font: 600 12.5px/1.25 Inter, system-ui, sans-serif;
+  color: #2c2d30;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.overview-counts {
+  font: 400 11.5px/1.25 Inter, system-ui, sans-serif;
+  color: #7d7a8c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.overview-more,
+.overview-empty {
+  margin: 10px 0 0;
+  font: 400 12.5px Inter, system-ui, sans-serif;
+  color: #7d7a8c;
+}
+
+/* P1: a finished thread folded to one line where its question was. Press it to unfold. */
+.fold-line {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: all;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid #e9c3d3;
+  border-radius: 10px;
+  background: #fff6f9;
+  box-shadow: 0 1px 0 rgba(165, 15, 77, 0.08);
+  font: 500 14px/38px Inter, system-ui, sans-serif;
+  color: #a50f4d;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+.fold-line:hover,
+.fold-line:focus-visible {
+  border-color: #a50f4d;
+  outline: none;
+}
+.fold-q {
+  /* Item 203: on a line cut short by a card beside it, the question keeps at least 16em while 6em is
+     left for the answer; a long line keeps the question to 62% as before. */
+  max-width: max(62%, min(100% - 6em, 16em));
+  flex: 0 0 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fold-a {
+  /* Item 203: a line cut short by a card beside it gives up the answer's words before the question's
+     (the question never shrinks below its words or its cap). */
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #22203a;
+  font-family: "Shantell Sans", Inter, sans-serif;
+  font-weight: 400;
+}
+/* Item 144: folded only to make room; nothing picked yet. A dashed edge reads as still open. */
+.fold-line--undecided {
+  border-style: dashed;
+  background: #fffafc;
+}
+.fold-line--undecided .fold-a {
+  color: #7d7a8c;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 13px;
+}
+.fold-more {
+  flex: none;
+  font-size: 12px;
+  color: #7d7a8c;
+}
+.ask-status button.fold-button {
+  border-color: #d8d5e6;
+  color: #55524c;
+}
+
+/* P1: focus (F). One clear rectangle around the frame or thread; the rest of the board dims. */
+.focus-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100001;
+}
+.focus-hole {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 14px;
+  box-shadow: 0 0 0 200000px rgba(244, 241, 234, 0.82);
+}
+.focus-label {
+  position: absolute;
+  left: 4px;
+  bottom: calc(100% + 6px);
+  white-space: nowrap;
+  font: 500 12px Inter, system-ui, sans-serif;
+  color: #7d7a8c;
 }

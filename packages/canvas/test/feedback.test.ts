@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   buildFeedback,
   feedbackCounts,
+  feedbackHeading,
   feedbackMarkdown,
   feedbackTitle,
   filterFeedback,
+  mayBeFeedback,
+  replyRefusal,
+  textEditStamps,
   type FeedbackSource,
 } from "../src/feedback";
 import { commandSchema, feedbackInput, replyInput } from "../src/protocol";
@@ -142,5 +146,154 @@ describe("feedback operations boundary", () => {
   it("accepts the feedback and reply commands", () => {
     expect(commandSchema.safeParse({ op: "feedback" }).success).toBe(true);
     expect(commandSchema.safeParse({ op: "reply", input: { id: "shape:x", text: "ok" } }).success).toBe(true);
+  });
+});
+
+describe("counting open items from the objects that can be items", () => {
+  const open = (sources: FeedbackSource[]) => buildFeedback(sources).filter((i) => i.status === "open").length;
+  const board: FeedbackSource[] = [
+    source("thought", { text: "How should we price it?" }),
+    source("agent-card", { author: "Claude", text: "Per seat" }),
+    source("picked", { author: "Claude", meta: { mark: "picked", markStatus: "open", markedAt: t0 } }),
+    source("crossed", { meta: { mark: "rejected", markStatus: "resolved", markedAt: t0 } }),
+    comment("c1", "Too vague", { targetId: "shape:thought" }),
+    comment("c2", "Done", { targetId: "shape:thought", status: "resolved" }),
+    source("reply", { author: "Claude", text: "Fixed", meta: { role: "annotation", replyTo: "shape:c1", author: "Claude" } }),
+    source("ink", { type: "draw", inkTargets: ["shape:thought"], meta: { createdAt: t0 } }),
+    source("stray-ink", { type: "draw", inkTargets: [], meta: {} }),
+    comment("both", "Picked and said why", { mark: "picked", markStatus: "open" }),
+    ...Array.from({ length: 50 }, (_, i) => source(`plain-${i}`, { type: i % 2 ? "geo" : "text" })),
+  ];
+  it("is the same count as from every object", () => {
+    expect(open(board)).toBe(5);
+    expect(open(board.filter(mayBeFeedback))).toBe(open(board));
+  });
+  it("leaves out plain objects, agent cards and text", () => {
+    expect(board.filter(mayBeFeedback).map((s) => s.id.slice(6))).toEqual(["picked", "crossed", "c1", "c2", "reply", "ink", "stray-ink", "both"]);
+  });
+  it("is zero on a board with no marks, comments or ink", () => {
+    expect(board.filter((s) => s.id.includes("plain")).filter(mayBeFeedback)).toEqual([]);
+  });
+});
+
+describe("the person's own card sent as a question", () => {
+  const ask = (state: string) =>
+    source("q", { text: "How should we charge?", meta: { ask: { state, attempt: 0, contextIds: [], askedAt: t0 }, targetIds: ["shape:thought"], createdAt: t0 } });
+  it("is in the queue like a comment, open until it is answered", () => {
+    const items = buildFeedback([source("thought", { text: "Per seat" }), ask("waiting")]);
+    expect(items.map((i) => [i.id, i.kind, i.status, i.ask, i.text])).toEqual([["shape:q", "comment", "open", "waiting", "How should we charge?"]]);
+    expect(items[0].targetIds).toEqual(["shape:thought"]);
+    // Answered and resolved by the answer; a clarifying question leaves it answered but open.
+    const resolved = { ...ask("answered"), meta: { ...ask("answered").meta, status: "resolved" } };
+    expect(buildFeedback([resolved])[0].status).toBe("resolved");
+    expect(buildFeedback([ask("answered")])[0].status).toBe("open");
+    expect(mayBeFeedback({ type: "card", meta: ask("waiting").meta })).toBe(true);
+  });
+  it("carries the agent's answer as its reply", () => {
+    const answer = source("a", { text: "Per seat.", author: "Check agent", meta: { role: "annotation", author: "Check agent", replyTo: "shape:q", createdAt: t0 + 1000 } });
+    expect(buildFeedback([ask("answered"), answer])[0].replies.map((r) => r.text)).toEqual(["Per seat."]);
+  });
+  it("a card the person never sent is not in the queue", () => {
+    expect(buildFeedback([source("plain", { text: "just a thought" })])).toEqual([]);
+  });
+});
+
+// Item 140 (c), task 12: the queue says when a comment's target was edited after the comment, so
+// an agent knows the comment may already be dealt with (or no longer fit) without reading history.
+describe("a target edited after the comment", () => {
+  const card = (id: string, updatedAt?: number) => source(id, { text: "Price: £40", meta: { createdAt: t0, ...(updatedAt ? { updatedAt } : {}) } });
+  it("carries editedAt when its words changed after the comment was made", () => {
+    const [item] = buildFeedback([card("edited", t0 + 9000), comment("c", "too expensive?", { targetId: "shape:edited", createdAt: t0 + 5000 })]);
+    expect(item.targets[0].editedAt).toBe(new Date(t0 + 9000).toISOString());
+  });
+  it("says nothing when the last edit came before the comment, or there was none", () => {
+    const before = buildFeedback([card("old", t0 + 1000), comment("c", "hm", { targetId: "shape:old", createdAt: t0 + 5000 })]);
+    const never = buildFeedback([card("never"), comment("c", "hm", { targetId: "shape:never", createdAt: t0 + 5000 })]);
+    expect(before[0].targets[0].editedAt).toBeUndefined();
+    expect(never[0].targets[0].editedAt).toBeUndefined();
+  });
+  it("works for a pick (against when it was marked) and for ink", () => {
+    const picked = source("p", { text: "Option A", author: "Agent", meta: { createdBy: "Agent", mark: "picked", markStatus: "open", markedAt: t0 + 1000, updatedAt: t0 + 3000 } });
+    const ink = source("ink", { type: "draw", inkTargets: ["shape:target"], meta: { createdAt: t0 + 1000 } });
+    const items = buildFeedback([picked, card("target", t0 + 2000), ink]);
+    expect(items.find((i) => i.kind === "pick")!.targets[0].editedAt).toBe(new Date(t0 + 3000).toISOString());
+    expect(items.find((i) => i.kind === "ink")!.targets[0].editedAt).toBe(new Date(t0 + 2000).toISOString());
+  });
+});
+
+// Bolding words is not editing them: the queue's editedAt follows the words, not their formatting.
+describe("what counts as a change to a target's words", () => {
+  const doc = (...runs: { text: string; marks?: { type: string }[] }[]) => ({ type: "doc", content: [{ type: "paragraph", content: runs.map((r) => ({ type: "text", ...r })) }] });
+  const plain = doc({ text: "Price: £40 a month" });
+  it("formatting only (bolding all or part of a word) moves updatedAt but not wordsEditedAt", () => {
+    const bold = doc({ text: "Price: £" }, { text: "40", marks: [{ type: "bold" }] }, { text: " a month" });
+    const half = doc({ text: "Pri" }, { text: "ce: £40 a month", marks: [{ type: "bold" }] });
+    expect(textEditStamps(plain, bold, {}, t0 + 5000)).toEqual({ updatedAt: t0 + 5000, wordsEditedAt: null });
+    expect(textEditStamps(plain, half, { wordsEditedAt: t0 }, t0 + 5000)).toEqual({ updatedAt: t0 + 5000 });
+  });
+  it("a real wording edit moves both", () => {
+    expect(textEditStamps(plain, doc({ text: "Price: £30 a month" }), {}, t0 + 5000)).toEqual({ updatedAt: t0 + 5000, wordsEditedAt: t0 + 5000 });
+  });
+  it("nothing when the text is unchanged", () => {
+    expect(textEditStamps(plain, plain, {}, t0 + 5000)).toBeUndefined();
+  });
+  it("a formatting-only edit keeps an older card's last word change (recorded before wordsEditedAt existed)", () => {
+    const bold = doc({ text: "Price: £40 a month", marks: [{ type: "bold" }] });
+    expect(textEditStamps(plain, bold, { updatedAt: t0 + 1000 }, t0 + 5000)).toEqual({ updatedAt: t0 + 5000, wordsEditedAt: t0 + 1000 });
+  });
+  it("the queue goes by wordsEditedAt, so a later formatting change is not an edit", () => {
+    const card = source("styled", { text: "Price: £40", meta: { createdAt: t0, updatedAt: t0 + 9000, wordsEditedAt: t0 + 1000 } });
+    const [item] = buildFeedback([card, comment("c", "too expensive?", { targetId: "shape:styled", createdAt: t0 + 5000 })]);
+    expect(item.targets[0].editedAt).toBeUndefined();
+    // A card only ever bolded (its words never changed) has none either.
+    const bolded = source("bolded", { text: "Price: £40", meta: { createdAt: t0, ...textEditStamps(plain, doc({ text: "Price: £40 a month", marks: [{ type: "bold" }] }), {}, t0 + 9000) } });
+    expect(buildFeedback([bolded, comment("c", "hm", { targetId: "shape:bolded", createdAt: t0 + 5000 })])[0].targets[0].editedAt).toBeUndefined();
+  });
+});
+
+// An Ask made from an existing card: the baseline is when the question was sent, not when the card was made.
+describe("a target edited around an Ask from an existing card", () => {
+  const asked = (updatedAt: number) => [
+    source("thought", { text: "Per seat", meta: { createdAt: t0, updatedAt } }),
+    source("q", { text: "How should we charge?", meta: { ask: { state: "waiting", attempt: 0, contextIds: ["shape:thought"], askedAt: t0 + 5000 }, targetIds: ["shape:thought"], createdAt: t0 } }),
+  ];
+  it("an edit made before the question was sent is not reported", () => {
+    const [item] = buildFeedback(asked(t0 + 2000));
+    expect(item.targets[0].editedAt).toBeUndefined();
+    expect(item.createdAt).toBe(new Date(t0).toISOString());
+  });
+  it("an edit made after the question was sent is", () => {
+    const [item] = buildFeedback(asked(t0 + 8000));
+    expect(item.targets[0].editedAt).toBe(new Date(t0 + 8000).toISOString());
+    expect(item.createdAt).toBe(new Date(t0).toISOString());
+  });
+  it("without askedAt, falls back to when the card was made", () => {
+    const [thought, q] = asked(t0 + 2000);
+    const bare = { ...q, meta: { ...q.meta, ask: { state: "waiting", attempt: 0, contextIds: [] } } };
+    expect(buildFeedback([thought, bare])[0].targets[0].editedAt).toBe(new Date(t0 + 2000).toISOString());
+  });
+});
+
+// Item 175 (b): a reply to an open Ask would leave it waiting; the refusal says to answer it.
+describe("replying to an item that is an Ask", () => {
+  it("is refused while the Ask is waiting, working or failed, pointing to canvas_answer", () => {
+    for (const ask of ["waiting", "working", "failed"]) expect(replyRefusal({ ask })).toMatch(/canvas_answer/);
+  });
+  it("is allowed on a comment, a pick and an Ask already answered", () => {
+    expect(replyRefusal({})).toBeUndefined();
+    expect(replyRefusal({ ask: "answered" })).toBeUndefined();
+  });
+});
+
+describe("feedback markdown heading (item 272)", () => {
+  const pages = [
+    { id: "page:1", name: "Trip" },
+    { id: "page:2", name: "Budget" },
+  ];
+  it("names only the open page when the read is for the open page", () => {
+    expect(feedbackHeading(pages, "page:2", false)).toBe("Budget");
+  });
+  it("names every page when the read is for the whole board", () => {
+    expect(feedbackHeading(pages, "page:2", true)).toBe("Trip, Budget");
   });
 });

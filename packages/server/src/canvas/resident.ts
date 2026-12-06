@@ -1,4 +1,4 @@
-import { Hono } from 'hono'
+import { Hono, type MiddlewareHandler } from 'hono'
 import type { CanvasRelay } from './relay.js'
 
 // The resident agent's side of the hosted relay. It long-polls for the next ask from an
@@ -12,13 +12,17 @@ const MAX_WAIT_MS = 30_000
 export function createResidentRoutes(relay: CanvasRelay) {
   const app = new Hono()
 
-  app.use('/api/canvas/*', async (c, next) => {
+  // Guard only the resident agent's own two paths. A wider pattern would also answer for
+  // every other /api/canvas route registered after this one (the board API, for instance).
+  const guard: MiddlewareHandler = async (c, next) => {
     c.header('Cache-Control', 'no-store')
     if (!relay.residentEnabled) return c.json({ error: 'Not found' }, 404)
     const header = c.req.header('Authorization') ?? ''
     if (!header.startsWith('Bearer ') || !relay.residentSecretMatches(header.slice(7).trim())) return c.json({ error: 'Unauthorized' }, 401)
     await next()
-  })
+  }
+  app.use('/api/canvas/asks/wait', guard)
+  app.use('/api/canvas/command', guard)
 
   app.post('/api/canvas/asks/wait', async (c) => {
     const body = (await c.req.json().catch(() => ({}))) as { agent?: unknown; waitMs?: unknown }

@@ -3,7 +3,8 @@ import { z } from "zod";
 const shapeId = z.string().startsWith("shape:");
 const position = { x: z.number().finite(), y: z.number().finite() };
 export const imageInput = z.object({
-  ...position,
+  x: position.x.optional().describe("Left edge in canvas coordinates. Leave out x and y to place it (with its caption) beside the person's selection, or in the middle of their view, clear of everything."),
+  y: position.y.optional().describe("Top edge in canvas coordinates; give both x and y or neither."),
   src: z
     .string()
     .max(6_000_000)
@@ -26,6 +27,12 @@ export const annotationInput = z.object({
   text: z.string().min(1).max(10000),
   x: z.number().finite().optional(),
   y: z.number().finite().optional(),
+  side: z.enum(["under", "beside"]).optional().describe("Without x/y: under the object (default) or beside it, to its right without sliding past the next card; either way the nearest clear spot, never covering anything."),
+  inputs: z
+    .array(shapeId)
+    .max(50)
+    .optional()
+    .describe("Objects the note was derived from (e.g. the chart whose values it states). Their current versions are recorded; the note shows as stale when one changes."),
   author: z.string().max(100).default("Human"),
 });
 export const connectionInput = z.object({
@@ -33,7 +40,10 @@ export const connectionInput = z.object({
   toId: shapeId,
   relation: z
     .enum(["reference", "alternative", "derived-from", "feedback"])
-    .default("derived-from"),
+    .default("derived-from")
+    .describe(
+      "What the arrow means. reference: one supports, cites or is evidence for the other (use it for 'supports', with a label); alternative: both are options for the same thing; derived-from (the default): one was made from the other, drawn from the source to what was made; feedback: a comment on the other.",
+    ),
   label: z.string().max(200).default(""),
 });
 export const resolveInput = z.object({
@@ -54,6 +64,7 @@ export const askStates = ["waiting", "working", "answered", "failed"] as const;
 export type AskState = (typeof askStates)[number];
 export const asksInput = z.object({
   state: z.enum([...askStates, "all"]).default("waiting").describe("Which asks to return. Waiting asks are the ones nobody has picked up yet."),
+  page: z.enum(["all", "current"]).default("all").describe("all (default): asks on every page, each with pageName. current: only the page open in the tab."),
 });
 export const askStatusInput = z.object({
   id: shapeId.describe("Ask id from canvas_asks."),
@@ -65,12 +76,37 @@ export const askStatusInput = z.object({
 export const answerInput = z
   .object({
     id: shapeId.describe("Ask id from canvas_asks."),
-    text: z.string().min(1).max(700).optional().describe("One short answer, about 60 words. One step, then stop."),
+    text: z.string().min(1).max(700).optional().describe("One short answer, about 60 words (about 120 characters in Chinese or Japanese), in the person's language. One step, then stop."),
     alternatives: z.array(z.string().min(1).max(400)).min(2).max(4).optional().describe("2 to 4 short options placed side by side, when the ask is a choice."),
     question: z.boolean().default(false).describe("True when `text` is a clarifying question back to the human; the ask then stays open."),
     read: z.string().max(200).optional().describe("What you read to answer, shown on the ask."),
+    dimensions: z.array(z.string().trim().min(1).max(40)).min(1).max(4).optional().describe("With alternatives: up to 4 short names of what the options differ on (for example \"Cost to us\", \"Risk\"). Each option card then lists them in the same order, so the person compares down a line."),
+    values: z.array(z.array(z.string().trim().min(1).max(200)).max(4)).max(4).optional().describe("With dimensions: one row per alternative, in the same order, each with one short value per dimension."),
+    arrangements: z
+      .array(z.array(z.object({ label: z.string().trim().min(1).max(40), ids: z.array(shapeId).min(1).max(20) })).min(2).max(4))
+      .min(1)
+      .max(4)
+      .optional()
+      .describe("Prototype, only in a tab opened with ?prototype=regroup: a way to group the person's objects that picking this answer applies. One arrangement with text, or one per alternative in the same order; each is 2 to 4 groups, each a short label and the IDs of objects on the ask's page that go in it (each object in one group). Picking (P) moves them into one pile per group under a heading with its label; you never move anything yourself."),
   })
-  .refine((v) => Boolean(v.text) !== Boolean(v.alternatives), "Give either text or alternatives");
+  .refine((v) => Boolean(v.text) !== Boolean(v.alternatives), "Give either text or alternatives")
+  .superRefine((v, ctx) => {
+    if (v.arrangements) {
+      const wanted = v.alternatives ? v.alternatives.length : 1;
+      if (v.arrangements.length !== wanted) ctx.addIssue({ code: z.ZodIssueCode.custom, message: v.alternatives ? "Give one arrangement per alternative" : "Give one arrangement with text" });
+      for (const groups of v.arrangements) {
+        const ids = groups.flatMap((g) => g.ids);
+        if (new Set(ids).size !== ids.length) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Put each object in one group of an arrangement" });
+      }
+    }
+    if (!v.dimensions && !v.values) return;
+    const fail = (message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+    if (!v.alternatives) return fail("dimensions and values go with alternatives");
+    if (!v.dimensions || !v.values) return fail("Give dimensions and values together");
+    if (v.values.length !== v.alternatives.length) return fail("Give one row of values per alternative");
+    if (v.values.some((row) => row.length !== v.dimensions!.length)) return fail("Give one value per dimension in each row");
+  });
+export type AnswerInput = z.infer<typeof answerInput>;
 export const commandSchema = z.object({
   op: z.enum([
     "read",
@@ -89,11 +125,21 @@ export const commandSchema = z.object({
     "scene",
     "arrange",
     "duplicate",
+    "group",
     "feedback",
     "reply",
     "asks",
     "ask_status",
     "answer",
+    "learn",
+    "overview",
+    "runs",
+    "undo_run",
+    "dataset",
+    "chart",
+    "chart_state",
+    "cell",
+    "converge",
     "import",
   ]),
   input: z.record(z.string(), z.unknown()).optional(),
@@ -102,6 +148,8 @@ export const envelopeSchema = z.object({
   sessionId: z.string().max(100).optional(),
   requestId: z.string().min(1).max(100),
   actor: z.string().min(1).max(100).default("External agent"),
+  /** "mcp" when an MCP client (a chat agent the person talks to) sent it; absent for scripts. */
+  via: z.literal("mcp").optional(),
   command: commandSchema,
 });
 export const clientHelloSchema = z.object({

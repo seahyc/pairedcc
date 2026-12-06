@@ -1,9 +1,14 @@
 import { createShapeId, toRichText, type Editor, type TLRichText, type TLShape, type TLShapeId } from "tldraw";
+import { moveWithAttached, type Mover } from "./follow";
 import { z } from "zod";
-import { atomic } from "./agent-operations";
-import { planImport, parseImport, summarise, type ImportAs, type ImportFormat, type ImportPlan } from "./import-parse";
+import { atomic, connect } from "./agent-operations";
+import { HUMAN, inkTargets } from "./scratchbook";
+import { MAX_TABLE_ROWS, planImport, parseImport, summarise, type ImportAs, type ImportFormat, type ImportPlan } from "./import-parse";
 import { sourceOf, type SourceMeta } from "./import-meta";
 import { tableLayout } from "./table-shape";
+import { fieldSlots, planSideBySide, type RecordBox } from "./import-compare";
+import { citationsOf, planCited, sectionKey, type SectionBox } from "./import-cite";
+import { readableCamera, toolStrip } from "./reframe";
 
 // Putting an import on the board. Everything made here is an ordinary object: it moves,
 // can be edited, picked, crossed out, commented on and asked about. One import is one undo step.
@@ -44,15 +49,18 @@ function startPoint(editor: Editor) {
   return page ? { x: Math.round(page.x), y: Math.round(page.maxY + 220) } : { x: Math.round(view.x + 140), y: Math.round(view.y + 140) };
 }
 
-export function placeImport(editor: Editor, plan: ImportPlan, origin: { from: string; at?: number }): ImportResult {
+export function placeImport(editor: Editor, plan: ImportPlan, origin: { from: string; at?: number; by?: string }): ImportResult {
   const at = origin.at ?? Date.now(), importId = `import:${at.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const base = { importId, from: origin.from, at: new Date(at).toISOString() };
+  // Who placed it: an agent's import is its own work (it may correct it); a person's import has no
+  // creator, so it counts as the person's and agents cannot rewrite it.
+  const by = origin.by ? { createdBy: origin.by } : {};
   const pageId = editor.getCurrentPageId();
   const fromLabel = origin.from === "pasted" ? "paste" : origin.from;
   const summary = summarise(plan, fromLabel);
   const card = (x: number, y: number, w: number, tone: "source" | "sourceTitle" | "sourceNote", richText: TLRichText, name: string, source: Omit<SourceMeta, "importId" | "from" | "at">) => {
     const id = createShapeId();
-    editor.createShape({ id, type: "card", parentId: pageId, x, y, meta: { name: name.slice(0, 80), revision: 0, source: { ...base, ...source } }, props: { w, richText, tone } });
+    editor.createShape({ id, type: "card", parentId: pageId, x, y, meta: { name: name.slice(0, 80), revision: 0, ...by, source: { ...base, ...source } }, props: { w, richText, tone } });
     return id;
   };
   editor.setCurrentTool("select");
@@ -84,7 +92,10 @@ export function placeImport(editor: Editor, plan: ImportPlan, origin: { from: st
     };
 
     if (plan.kind === "records") {
-      const columns = Math.min(4, Math.max(1, ...plan.records.map((r) => r.fields.length)));
+      // One slot per field column for the whole import, so a blank cell leaves a gap instead of
+      // shifting the record's later cards into another column's place.
+      const slots = fieldSlots(plan.records, plan.table.columns);
+      const columns = slots.perRow;
       const w = FIELD_W[columns], rowW = columns * w + (columns - 1) * GAP;
       width = rowW;
       const verdict = plan.verdictColumns.length
@@ -102,6 +113,7 @@ export function placeImport(editor: Editor, plan: ImportPlan, origin: { from: st
         const titleText = record.details ? `${record.title}\n${record.details}` : record.title;
         const titleId = card(start.x, y, Math.max(200, Math.round(rowW - chipRoom(record.chips))), "sourceTitle", toRichText(titleText), record.title, {
           kind: "title",
+          shown: titleText,
           row: record.row,
           values: record.values,
           chips: record.chips,
@@ -109,9 +121,10 @@ export function placeImport(editor: Editor, plan: ImportPlan, origin: { from: st
         });
         y += heightOf(editor, titleId) + 10;
         const ids = [titleId];
-        for (let i = 0; i < record.fields.length; i += 4) {
-          const row = record.fields.slice(i, i + 4).map((field, j) =>
-            card(start.x + j * (w + GAP), y, w, "source", labelled(field.column, field.text), `${field.column} · ${record.title}`, {
+        const slotRows = [...new Set(record.fields.map((f) => slots.place(f.column).row))].sort((a, b) => a - b);
+        for (const slotRow of slotRows) {
+          const row = record.fields.filter((f) => slots.place(f.column).row === slotRow).map((field) =>
+            card(start.x + slots.place(field.column).col * (w + GAP), y, w, "source", labelled(field.column, field.text), `${field.column} · ${record.title}`, {
               kind: "field",
               row: record.row,
               column: field.column,
@@ -126,8 +139,8 @@ export function placeImport(editor: Editor, plan: ImportPlan, origin: { from: st
         if (ids.length > 1) {
           stepId = createShapeId();
           editor.groupShapes(ids, { groupId: stepId, select: false });
-          editor.updateShape({ id: stepId, type: "group", meta: { name: record.title.slice(0, 80), revision: 0, source: { ...base, ...record_ } } });
-        } else editor.updateShape({ id: titleId, type: "card", meta: { ...editor.getShape(titleId)!.meta, source: { ...base, ...record_, chips: record.chips } } });
+          editor.updateShape({ id: stepId, type: "group", meta: { name: record.title.slice(0, 80), revision: 0, ...by, source: { ...base, ...record_ } } });
+        } else editor.updateShape({ id: titleId, type: "card", meta: { ...editor.getShape(titleId)!.meta, source: { ...base, ...record_, chips: record.chips, shown: titleText } } });
         stepIds.push(stepId);
         // First view: the heading and the first record, and the second when it is close.
         if (order === 0 || (order === 1 && y - start.y < 760)) focusBottom = y;
@@ -151,7 +164,10 @@ export function placeImport(editor: Editor, plan: ImportPlan, origin: { from: st
       });
     } else {
       const title = plan.table.title ?? (origin.from === "pasted" ? "" : origin.from);
-      const layout = tableLayout(plan.table.columns, plan.table.rows, title);
+      // A table keeps at most MAX_TABLE_ROWS rows; its title says so, so the loss is never silent.
+      const total = plan.table.rows.length;
+      const tableTitle = total > MAX_TABLE_ROWS ? `${title ? `${title} · ` : ""}first ${MAX_TABLE_ROWS.toLocaleString("en")} of ${total.toLocaleString("en")} rows` : title;
+      const layout = tableLayout(plan.table.columns, plan.table.rows.slice(0, MAX_TABLE_ROWS), tableTitle);
       const id = createShapeId();
       editor.createShape({
         id,
@@ -159,14 +175,22 @@ export function placeImport(editor: Editor, plan: ImportPlan, origin: { from: st
         parentId: pageId,
         x: start.x,
         y: start.y,
-        meta: { name: title || "Table", revision: 0, source: { ...base, kind: "table" } },
-        props: { w: layout.w, h: layout.h, title, columns: plan.table.columns, rows: plan.table.rows.slice(0, 2000) },
+        meta: { name: title || "Table", revision: 0, ...by, source: { ...base, kind: "table" } },
+        props: { w: layout.w, h: layout.h, title: tableTitle, columns: plan.table.columns, rows: plan.table.rows.slice(0, MAX_TABLE_ROWS) },
       });
       width = layout.w;
       focusBottom = start.y + Math.min(layout.h, 900);
     }
     return { importId, kind: plan.kind, summary, stepIds, focus: { x: start.x, y: start.y, w: width, h: Math.max(160, focusBottom - start.y) } };
   });
+}
+
+/**
+ * Bring an import's first view into view where it can be read (item 237): whole when it reads at
+ * 0.7 or more, else its heading and first records at 0.7, clear of the tool strip, never past 100%.
+ */
+export function showImported(editor: Editor, box: { x: number; y: number; w: number; h: number }) {
+  editor.setCamera(readableCamera(box, editor.getViewportScreenBounds(), toolStrip(editor)), { animation: { duration: 220 } });
 }
 
 /** Bring a box into view, never closer than actual size, clear of the bars around the board. */
@@ -177,6 +201,31 @@ export function showBox(editor: Editor, box: Box) {
 /** Every object of one import, on any page. */
 export function importShapes(editor: Editor, importId: string) {
   return editor.store.allRecords().filter((r): r is TLShape => r.typeName === "shape" && sourceOf(r as TLShape)?.importId === importId);
+}
+
+/**
+ * What the person could have done to an import, as one string: each object's revision and mark,
+ * and every binding or other object that refers to one of them (a comment, an arrow). It changes
+ * when an object is edited, moved, picked, crossed out or commented on; not when the canvas
+ * re-measures a card or table.
+ */
+export function importFingerprint(editor: Editor, importId: string) {
+  const shapes = importShapes(editor, importId);
+  const ids = new Set<string>(shapes.map((s) => s.id));
+  const own = shapes.map((s) => `${s.id}:${String(s.meta.revision ?? 0)}:${String(s.meta.mark ?? "")}`).sort();
+  const refs = editor.store
+    .allRecords()
+    .filter((r) => {
+      if (r.typeName === "binding") return ids.has((r as { toId: string }).toId);
+      if (r.typeName !== "shape" || ids.has(r.id)) return false;
+      // Pen feedback is tied to what it covers, not by reference.
+      if ((r as TLShape).type === "draw") return inkTargets(editor, r as TLShape, shapes).length > 0;
+      const meta = JSON.stringify((r as TLShape).meta ?? {});
+      return [...ids].some((id) => meta.includes(id));
+    })
+    .map((r) => r.id)
+    .sort();
+  return `${own.join(",")}|${refs.join(",")}`;
 }
 
 export function removeImport(editor: Editor, importId: string) {
@@ -237,17 +286,17 @@ function autoFormat(content: string): ImportFormat {
 }
 
 /** Parse, decide the shape and place it: the one importer behind paste, drop, the file chooser and agents. */
-export function importContent(editor: Editor, value: { content: string; format?: ImportFormat | "auto"; from: string; as?: ImportAs }) {
+export function importContent(editor: Editor, value: { content: string; format?: ImportFormat | "auto"; from: string; as?: ImportAs; by?: string }) {
   const format = !value.format || value.format === "auto" ? autoFormat(value.content) : value.format;
   const plan = planImport(parseImport(value.content, format), value.as ?? "auto");
-  return { plan, result: placeImport(editor, plan, { from: value.from }) };
+  return { plan, result: placeImport(editor, plan, { from: value.from, by: value.by }) };
 }
 
 /** The agent operation: bring a table or document onto the board as source material. */
 export function importForAgent(editor: Editor, value: unknown, actor: string) {
   const input = importInput.parse(value);
-  const { plan, result } = importContent(editor, { content: input.content, format: input.format, as: input.as, from: input.name ?? `from ${actor}` });
-  if (input.focus) showBox(editor, result.focus);
+  const { plan, result } = importContent(editor, { content: input.content, format: input.format, as: input.as, from: input.name ?? `from ${actor}`, by: actor });
+  if (input.focus) showImported(editor, result.focus);
   return {
     importId: result.importId,
     kind: result.kind,
@@ -258,4 +307,115 @@ export function importForAgent(editor: Editor, value: unknown, actor: string) {
       return { id, name: typeof shape?.meta.name === "string" ? shape.meta.name : "", row: sourceOf(shape)?.row };
     }),
   };
+}
+/** The record an object belongs to: the record itself, or the record its title or field card sits in. */
+export function recordOf(editor: Editor, shape: TLShape | undefined): TLShape | undefined {
+  const kind = sourceOf(shape)?.kind;
+  if (!shape || !kind) return undefined;
+  if (kind === "record") return shape;
+  if (kind !== "title" && kind !== "field") return undefined;
+  const parent = editor.getShape(shape.parentId as TLShapeId);
+  return sourceOf(parent)?.kind === "record" ? parent : undefined;
+}
+
+/** The distinct records the selection touches, in selection order. */
+export function selectedRecords(editor: Editor): TLShape[] {
+  const seen = new Map<string, TLShape>();
+  for (const shape of editor.getSelectedShapes()) {
+    const record = recordOf(editor, shape);
+    if (record && !seen.has(record.id)) seen.set(record.id, record);
+  }
+  return [...seen.values()];
+}
+
+/**
+ * Put two records of one import next to each other, the same columns lined up, as one undo
+ * step; then select both and bring them into view. Returns why not when it cannot.
+ */
+export function sideBySide(editor: Editor, a: TLShape, b: TLShape): { ok: true } | { ok: false; reason: string } {
+  const importId = sourceOf(a)?.importId;
+  const boxes: RecordBox[] = editor.getCurrentPageShapes().flatMap((shape) => {
+    const source = sourceOf(shape), bounds = editor.getShapePageBounds(shape);
+    return source?.kind === "record" && bounds && source.importId === importId
+      ? [{ id: shape.id, importId: source.importId, x: bounds.x, y: bounds.y, w: bounds.w, h: bounds.h }]
+      : [];
+  });
+  if (sourceOf(b)?.importId !== importId) boxes.push({ id: b.id, importId: sourceOf(b)?.importId ?? "", x: 0, y: 0, w: 0, h: 0 });
+  const plan = planSideBySide(boxes, a.id, b.id);
+  if (!plan.ok) return plan;
+  const ids = [plan.upper, plan.lower] as TLShapeId[];
+  // One step: the moves and the selection squash into a single undo entry.
+  atomic(editor, "side by side", () => {
+    // Comments, notes and replies on every moved record come along (follow.ts).
+    editor.selectNone();
+    moveWithAttached(editor as unknown as Mover, plan.moves);
+    editor.select(...ids);
+  });
+  const box = editor.getSelectionPageBounds();
+  if (box) showBox(editor, { x: box.x, y: box.y, w: box.w, h: box.h });
+  return { ok: true };
+}
+
+/** Sections on this page whose heading starts with a code ("Q56. Fleet costs"), in reading order. */
+function codedSections(editor: Editor): SectionBox[] {
+  return editor
+    .getCurrentPageShapes()
+    .flatMap((shape) => {
+      const source = sourceOf(shape), key = source?.kind === "section" ? sectionKey(String(shape.meta.name ?? "")) : undefined;
+      const bounds = key ? editor.getShapePageBounds(shape) : undefined;
+      return key && bounds && source ? [{ id: shape.id, key, x: bounds.x, y: bounds.y, w: bounds.w, h: bounds.h, at: source.at, order: source.order ?? 0 }] : [];
+    })
+    .sort((a, b) => a.at.localeCompare(b.at) || a.order - b.order);
+}
+
+/** What a record cites, and which of those codes head a section on this page. */
+export function citedBy(editor: Editor, record: TLShape): { codes: string[]; found: string[] } {
+  const codes = citationsOf(sourceOf(record)?.values ?? {});
+  if (!codes.length) return { codes, found: [] };
+  const keys = new Set(codedSections(editor).map((s) => s.key));
+  return { codes, found: codes.filter((code) => keys.has(code)) };
+}
+
+/**
+ * Move the sections a record cites into one column beside it, each linked from the record's title
+ * line by a reference arrow, as one undo step. Running it again re-gathers them without new arrows.
+ */
+export function bringCited(editor: Editor, record: TLShape): { ok: true; moved: number; missing: string[] } | { ok: false; reason: string } {
+  const codes = citationsOf(sourceOf(record)?.values ?? {});
+  const box = editor.getShapePageBounds(record);
+  if (!codes.length || !box) return { ok: false, reason: "This record does not cite any section by code." };
+  const obstacles = editor.getCurrentPageShapes().flatMap((shape) => {
+    const b = shape.type === "arrow" || shape.parentId !== editor.getCurrentPageId() ? undefined : editor.getShapePageBounds(shape);
+    return b ? [{ id: shape.id as string, x: b.x, y: b.y, w: b.w, h: b.h }] : [];
+  });
+  const plan = planCited({ id: record.id, x: box.x, y: box.y, w: box.w, h: box.h }, codes, codedSections(editor), obstacles);
+  if (!plan.moves.length) return { ok: false, reason: `No section headed ${codes.join(", ")} is on this page. Import the document it cites first.` };
+  // Arrows leave from the record's right edge (its first row's last card), so they run through
+  // the clear gap to the sections and never across the record's own text.
+  const children = record.type === "group" ? editor.getSortedChildIdsForParent(record.id).flatMap((id) => editor.getShape(id) ?? []) : [];
+  const edge = (shape: TLShape) => editor.getShapePageBounds(shape);
+  const firstRow = children.filter((s) => sourceOf(s)?.kind === "field").sort((a, b) => edge(a)!.y - edge(b)!.y || edge(b)!.maxX - edge(a)!.maxX);
+  const title = firstRow[0] ?? children.find((s) => sourceOf(s)?.kind === "title") ?? record;
+  const linked = new Set(
+    editor
+      .getCurrentPageShapes()
+      .filter((s) => s.type === "arrow" && s.meta.fromId === title.id && s.meta.relation === "reference")
+      .map((s) => String(s.meta.toId)),
+  );
+  atomic(editor, "bring cited sections", () => {
+    editor.selectNone();
+    moveWithAttached(
+      editor as unknown as Mover,
+      plan.moves.flatMap((move) => {
+        const now = editor.getShapePageBounds(move.id as TLShapeId);
+        return now ? [{ id: move.id, dx: move.x - now.x, dy: move.y - now.y }] : [];
+      }),
+    );
+    for (const move of plan.moves)
+      if (!linked.has(move.id)) connect(editor, { fromId: title.id, toId: move.id, relation: "reference" }, HUMAN, { start: { x: 1, y: 0.5 }, end: { x: 0, y: 0.5 } });
+    editor.select(record.id, ...plan.moves.map((m) => m.id as TLShapeId));
+  });
+  const all = editor.getSelectionPageBounds();
+  if (all) showBox(editor, { x: all.x, y: all.y, w: all.w, h: all.h });
+  return { ok: true, moved: plan.moves.length, missing: plan.missing };
 }
