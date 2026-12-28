@@ -13,6 +13,14 @@ export function calmSeedIds(pageId: string) {
 }
 
 /**
+ * One of the first board's own three cards, still as it was laid out: words that say how to start,
+ * not a thought of the person's. Once they have edited one (`updatedAt`) it is theirs.
+ */
+export function isFirstBoardHint(shape: { id: string; parentId: string; meta: Record<string, unknown> }) {
+  return shape.meta.seed === true && typeof shape.meta.updatedAt !== "number" && (Object.values(calmSeedIds(shape.parentId)) as string[]).includes(shape.id);
+}
+
+/**
  * Whether a page's name was chosen by someone (the person, or an agent's `page`), so the calm
  * layout keeps it rather than renaming the page "Board 1" (item 100 (e)). tldraw's "Page 1" and
  * the canvas's own "Board 1" are defaults.

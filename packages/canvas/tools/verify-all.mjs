@@ -140,6 +140,7 @@ const CHECKS = [
   { name: 'comment-in-view', file: 'verify-comment-in-view.mjs', args: (d) => [d] },
   { name: 'comment-phone-width', file: 'verify-comment-phone-width.mjs', args: (d) => [d] },
   { name: 'answer-gone', file: 'verify-answer-gone.mjs', args: (d) => [d] },
+  { name: 'own-undo', file: 'verify-own-undo.mjs', args: (d) => [d] },
   { name: 'duplicate-beside', file: 'verify-duplicate-beside.mjs', args: (d) => [d] },
   { name: 'person-copy', file: 'verify-person-copy.mjs', args: (d) => [d] },
   { name: 'early-agent', file: 'verify-early-agent.mjs', args: (d) => [d] },

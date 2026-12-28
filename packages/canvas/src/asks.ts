@@ -1,11 +1,11 @@
-import { renderHtmlFromRichTextForMeasurement, type Editor, type TLPageId, type TLRichText, type TLShape, type TLShapeId } from "tldraw";
+import { renderHtmlFromRichTextForMeasurement, reverseRecordsDiff, type Editor, type TLPageId, type TLRichText, type TLShape, type TLShapeId } from "tldraw";
 import { loopField, loopOutline } from "./loops";
 import { z } from "zod";
 import { answerInput, askStates, askStatusInput, asksInput, type AskState } from "./protocol";
 import { describeObject, revision, richTextPlain, shapeName } from "./operations";
 import { HUMAN, authorOf, inkTargets, resolveMark } from "./scratchbook";
 import { hasCommentRow } from "./feedback";
-import { atomic, createCard, createComment } from "./agent-operations";
+import { createCard, createComment } from "./agent-operations";
 import { foldLineBoxes } from "./write-spot";
 import { ANSWER_CHROME, BESIDE_GAP, answerObstacles, nudgeDown, slideBelow, OPTION_GAP, answerLayout, answerTexts, askBackClosed, closeRowGaps, levelGaps, levelPadsOf, readsAsAnswerTo, slideRight, optionRichText, pickAnswerSpot, capWords, isQuestion, besideFor, describeImage, inkText, markOf, mergeHistory, earlierRounds, type AskMark, type HistoryEntry, withPenMarks } from "./ask-rules";
 import { cardLook, cardTextWidth, type CardTone } from "./card-shape";
@@ -636,14 +636,24 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
     const level = slideRight(besideBox, others);
     if (level && !questions.some((q) => readsAsAnswerTo(level, q))) spot = level;
   }
-  // On the open page, the answer is one step the person can undo, and tldraw puts it inside a
-  // frame it lands in. On another page it is kept off the person's undo stack: undoing their own
-  // work here must not silently remove an answer they cannot see (canvas_undo_run still can).
-  const offPage = pageId !== editor.getCurrentPageId();
+  // An answer is the agent's work, so it stays off the person's undo stack: their undo takes back
+  // only what they did. They remove an answer by crossing it out or deleting it, and the agent can
+  // still take back its own run (canvas_undo_run). A failure part way leaves nothing behind.
   const place = <T,>(work: () => T): T => {
-    if (!offPage) return atomic(editor, "answer", work);
     let result!: T;
-    editor.run(() => void (result = work()), { history: "ignore" });
+    editor.run(() => {
+      let failed: { error: unknown } | undefined;
+      const diff = editor.store.extractingChanges(() => {
+        try {
+          result = work();
+        } catch (error) {
+          failed = { error };
+        }
+      });
+      if (!failed) return;
+      editor.store.applyDiff(reverseRecordsDiff(diff));
+      throw failed.error;
+    }, { history: "ignore" });
     return result;
   };
   // One answer's cards share its time, so a later answer is never counted with an earlier one.

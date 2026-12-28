@@ -23,7 +23,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildPrompt, choosePictures, imageBlock, imagesGiven, MAX_IMAGES, parseReply, sketchGiven, readingNote, streamResult, systemPrompt, userMessage, type AskForPrompt, type ImageBlock } from "./resident-prompt";
+import { buildPrompt, choosePictures, explainFailure, imageBlock, imagesGiven, MAX_IMAGES, parseReply, sketchGiven, readingNote, streamResult, systemPrompt, userMessage, type AskForPrompt, type ImageBlock } from "./resident-prompt";
 
 const base = process.env.PAIRED_URL ?? "http://localhost:5183";
 const secretFile = process.env.PAIRED_RESIDENT_SECRET_FILE;
@@ -142,12 +142,30 @@ async function picturesFor(sessionId: string, ask: AskForPrompt & { id: string }
   return choosePictures<{ id: string | string[]; block: ImageBlock }>(images.flat(), sketch && sketchBlock ? { id: sketch.marks, block: sketchBlock } : undefined);
 }
 
+/** A failure of the model itself, as against the canvas refusing an answer. */
+class ModelFailure extends Error {}
+
+/** Ask the model, once more if its sign-in failed: a renewed sign-in works on the second try. */
+async function askModel(prompt: string, images: readonly ImageBlock[]) {
+  for (let tries = 1; ; tries++) {
+    try {
+      return await askClaude(prompt, images);
+    } catch (error) {
+      const raw = error instanceof Error ? error.message : String(error);
+      const { say, retry } = explainFailure(raw, agent);
+      log(`model failed (try ${tries}): ${raw.slice(0, 400)}`);
+      if (!retry || tries > 1) throw new ModelFailure(say);
+      await new Promise((done) => setTimeout(done, 1500));
+    }
+  }
+}
+
 async function answer(sessionId: string, ask: AskForPrompt & { id: string }) {
   const started = Date.now();
   try {
     const pictures = await picturesFor(sessionId, ask);
     await command(sessionId, "ask_status", { id: ask.id, state: "working", note: readingNote(ask, pictures.length) });
-    const reply = parseReply(await askClaude(buildPrompt(ask, pictures.map((p) => p.id)), pictures.map((p) => p.block)));
+    const reply = parseReply(await askModel(buildPrompt(ask, pictures.map((p) => p.id)), pictures.map((p) => p.block)));
     await command(sessionId, "answer", {
       id: ask.id,
       read: reply.read,
