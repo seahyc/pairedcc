@@ -250,7 +250,7 @@ writeFileSync(stub, '#!/bin/sh\n# Stand-in for the model CLI: a fixed short repl
 chmodSync(stub, 0o755);
 const children = new Set();
 const track = (child) => { children.add(child); child.on('exit', () => children.delete(child)); return child; };
-const cleanup = () => { for (const c of children) c.kill(); rmSync(boards, { recursive: true, force: true }); rmSync(scratch, { recursive: true, force: true }); };
+const cleanup = () => { for (const c of children) c.endGroup ? c.endGroup() : c.kill(); rmSync(boards, { recursive: true, force: true }); rmSync(scratch, { recursive: true, force: true }); };
 process.on('SIGINT', () => { cleanup(); process.exit(130); });
 
 const server = track(spawn(process.execPath, [join(pkg, 'node_modules/vite/bin/vite.js'), '--host', '0.0.0.0', '--port', '5183', '--strictPort'], {
@@ -266,11 +266,15 @@ const emptyStore = () => { for (const f of readdirSync(boards)) rmSync(join(boar
 function run(cmd, args, opts, logFile, timeoutMs) {
   return new Promise((done) => {
     const log = createWriteStream(logFile);
-    const child = track(spawn(cmd, args, { ...opts, stdio: ['ignore', 'pipe', 'pipe'] }));
+    const child = track(spawn(cmd, args, { ...opts, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }));
+    // A check that crashes leaves its own dev server and browser behind, holding the port the next
+    // one needs, so each check runs in its own process group and the whole group ends with it.
+    const endGroup = () => { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ } };
+    child.endGroup = endGroup;
     child.stdout.pipe(log, { end: false });
     child.stderr.pipe(log, { end: false });
-    const timer = setTimeout(() => child.kill('SIGKILL'), timeoutMs);
-    child.on('exit', (code, signal) => { clearTimeout(timer); log.end(); done(signal === 'SIGKILL' ? 'timeout' : code); });
+    const timer = setTimeout(endGroup, timeoutMs);
+    child.on('exit', (code, signal) => { clearTimeout(timer); endGroup(); log.end(); done(signal === 'SIGKILL' ? 'timeout' : code); });
   });
 }
 
@@ -312,9 +316,9 @@ try {
       const code = await run(
         process.execPath,
         [...(ts ? ['--import', 'tsx'] : []), join(tools, c.file), ...c.args(dir)],
-        // .cjs checks require('playwright') from their own folder, so they are pointed at the run
-        // directory's; .ts and .mjs checks resolve it themselves.
-        { cwd: ts ? pkg : runDir, env: c.file.endsWith('.cjs') ? { ...process.env, NODE_PATH: [join(runDir, 'node_modules'), process.env.NODE_PATH].filter(Boolean).join(':') } : process.env },
+        // .cjs and .ts checks look for playwright from their own folder, so every check is pointed
+        // at the run directory's.
+        { cwd: ts ? pkg : runDir, env: { ...process.env, NODE_PATH: [join(runDir, 'node_modules'), process.env.NODE_PATH].filter(Boolean).join(':') } },
         join(out, `${c.name}.log`),
         c.name === 'calm' ? 420000 : 300000,
       );

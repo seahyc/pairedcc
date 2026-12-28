@@ -134,7 +134,7 @@ export function toggleMark(editor: Editor, shapes: TLShape[], mark: Mark) {
 }
 
 /** Mark a human note, pick/reject or ink stroke addressed (or reopen it). */
-export function resolveMark(editor: Editor, shape: TLShape, status: MarkStatus, actor: string) {
+export function resolveMark(editor: Editor, shape: TLShape, status: MarkStatus, actor: string, step = true) {
   const meta: TLShape["meta"] = { ...shape.meta };
   if (status === "resolved") Object.assign(meta, { resolvedBy: actor, resolvedAt: Date.now() });
   else {
@@ -154,7 +154,9 @@ export function resolveMark(editor: Editor, shape: TLShape, status: MarkStatus, 
   } else if (shape.type === "draw" && !isAgentShape(shape)) {
     meta.status = status;
   } else throw new Error("Object is not a human mark (feedback note, pick, reject or ink)");
-  editor.markHistoryStoppingPoint("resolve mark");
+  // `step` false: part of an answer, which is off the person's undo stack and must leave no stop on
+  // it either (their next undo would seem to do nothing).
+  if (step) editor.markHistoryStoppingPoint("resolve mark");
   editor.updateShape({ id: shape.id, type: shape.type, meta });
 }
 

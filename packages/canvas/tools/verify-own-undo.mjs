@@ -109,9 +109,10 @@ async function run(label, viewport) {
   check(`${label}: it is not asked again`, !again.ask, JSON.stringify(again).slice(0, 120));
   await p.screenshot({ path: `${out}/${label}-undone-move.png` });
 
-  // 3. Undo the question itself, then redo it.
-  for (let i = 0; i < 4 && (await mine()).some((c) => c.id === id); i++) { await p.keyboard.press('Control+z'); await p.waitForTimeout(250); }
-  check(`${label}: undo takes back the question and leaves the answer`, !(await mine()).some((c) => c.id === id) && (await answers(id)) === 2);
+  // 3. Undo the question itself, then redo it. One press each: an answer leaves no empty step behind.
+  await p.keyboard.press('Control+z');
+  await p.waitForTimeout(400);
+  check(`${label}: one more undo takes back the question and leaves the answer`, !(await mine()).some((c) => c.id === id) && (await answers(id)) === 2);
   await p.screenshot({ path: `${out}/${label}-undone-question.png` });
   for (let i = 0; i < 4 && (await mine()).find((c) => c.id === id)?.text !== 'How long should I boil an egg?'; i++) { await p.keyboard.press('Control+Shift+z'); await p.waitForTimeout(250); }
   q = (await mine()).find((c) => c.id === id);

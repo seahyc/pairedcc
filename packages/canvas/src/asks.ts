@@ -727,12 +727,12 @@ export function answerAsk(editor: Editor, value: unknown, actor: string) {
     // A clarifying question hands the turn back, so the ask stays open.
     // An answer closes the queue row (a comment's, or the person's own card's); a clarifying
     // question hands the turn back, so it stays open.
-    if (!input.question && shape.meta.status !== "resolved") resolveMark(editor, editor.getShape(shape.id)!, "resolved", actor);
+    if (!input.question && shape.meta.status !== "resolved") resolveMark(editor, editor.getShape(shape.id)!, "resolved", actor, false);
     // A reply to the agent's question back, answered: the thought the exchange began from is done
     // too, so its row closes as well (item 306).
     const began = askBackClosed(shape.meta, (id) => editor.getShape(id as TLShapeId), Boolean(input.question));
     const thought = began ? editor.getShape(began as TLShapeId) : undefined;
-    if (thought && hasCommentRow(authorOf(thought), thought.meta)) resolveMark(editor, thought, "resolved", actor);
+    if (thought && hasCommentRow(authorOf(thought), thought.meta)) resolveMark(editor, thought, "resolved", actor, false);
     return made;
   });
   const after = editor.getShape(shape.id)!;
