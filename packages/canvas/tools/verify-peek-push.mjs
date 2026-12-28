@@ -130,10 +130,10 @@ try {
       check(`${name}: Tab on to the second question folds the thread and gives the room back`, (await selected()) === q2.id && (await shown(thread)).length === 0 && (await atStart()), JSON.stringify((await boxes(later)).map((b) => Math.round(b.y))));
       await p.keyboard.press('ControlOrMeta+z');
       await p.waitForTimeout(400);
-      // Ctrl+Z takes back the last real step (here the agent's answer to the second question); what is
-      // still on the board stays where it stood before the look.
+      // Ctrl+Z takes back the person's last real step (here their second question; its answer is the
+      // agent's and stays); what is still on the board stays where it stood before the look.
       const after = await p.evaluate((ids) => ids.map((id) => { const b = window.__pairedEditor.getShapePageBounds(id); return b ? b.y : null; }), later);
-      check(`${name}: the look was no undo step: Ctrl+Z moves nothing back into the thread's room`, after.every((y, i) => y === null || Math.abs(y - before[i].y) <= 1) && after[0] !== null, JSON.stringify(after.map((y) => (y === null ? null : Math.round(y)))));
+      check(`${name}: the look was no undo step: Ctrl+Z moves nothing back into the thread's room`, after.every((y, i) => y === null || Math.abs(y - before[i].y) <= 1) && after[0] === null && after.slice(1).every((y) => y !== null), JSON.stringify(after.map((y) => (y === null ? null : Math.round(y)))));
       await p.keyboard.press('ControlOrMeta+Shift+z');
       await p.waitForTimeout(300);
     } else {
