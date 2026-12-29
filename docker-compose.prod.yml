@@ -4,7 +4,8 @@ services:
       context: .
       args:
         VITE_TLDRAW_LICENSE_KEY: ${VITE_TLDRAW_LICENSE_KEY:-}
-    ports: ["3000:3000"]
+    # Only this server: the tunnel (cloudflared) uses 127.0.0.1, the web server (Caddy) uses 172.18.0.1.
+    ports: ["127.0.0.1:3000:3000", "172.18.0.1:3000:3000"]
     env_file: .env
     restart: unless-stopped
     depends_on:
