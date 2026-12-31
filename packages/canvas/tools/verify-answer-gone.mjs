@@ -2,9 +2,9 @@
 //
 // Starts its own dev server with a throwaway board store, opens the canvas at 1440 x 900, and a
 // stand-in agent answers the person's question over HTTP with two options. Then:
-//   1. the person presses ⌘Z: the options go, and the question's state line says the answer is
-//      gone, with Retry, and the live region says so;
-//   2. ⌘⇧Z brings the options back and the line says answered again;
+//   1. the person deletes both options: the question's state line says the answer is gone, with
+//      Retry, and the live region says so;
+//   2. ⌘Z takes the delete back: the options return and the line says answered again;
 //   3. deleting both options: the line says gone again;
 //   4. Retry asks again: the agent receives a new attempt, the line waits for it, and its new
 //      answer shows answered.
@@ -84,21 +84,21 @@ try {
   check('answered: the line says so', /answered/.test(l?.text ?? '') && (await options(ask)).length === 2, JSON.stringify(l));
   await p.screenshot({ path: `${out}/0-answered.png` });
 
-  // 1. ⌘Z takes the answer back.
-  await p.keyboard.press('Control+z');
+  // 1. The person deletes the answer.
+  await p.evaluate((ids) => { window.__pairedEditor.markHistoryStoppingPoint('delete'); window.__pairedEditor.deleteShapes(ids); }, await options(ask));
   await p.waitForTimeout(600);
   l = await line(ask);
-  check('⌘Z: the options are gone', (await options(ask)).length === 0);
+  check('deleted: the options are gone', (await options(ask)).length === 0);
   check('the line no longer says answered', l && !/answered in/.test(l.text), JSON.stringify(l));
   check('it says the answer is gone, with Retry', /answer is gone/.test(l?.text ?? '') && l.retry.includes('Retry'), JSON.stringify(l));
   check('the live region says so', /answer is gone/.test(await said()), await said());
   await p.screenshot({ path: `${out}/1-undone.png` });
 
-  // 2. ⌘⇧Z brings it back.
-  await p.keyboard.press('Control+Shift+z');
+  // 2. ⌘Z takes the delete back.
+  await p.keyboard.press('Control+z');
   await p.waitForTimeout(600);
   l = await line(ask);
-  check('⌘⇧Z: the options are back and the line says answered', (await options(ask)).length === 2 && /answered in/.test(l?.text ?? ''), JSON.stringify(l));
+  check('⌘Z: the options are back and the line says answered', (await options(ask)).length === 2 && /answered in/.test(l?.text ?? ''), JSON.stringify(l));
 
   // 3. Deleting both options.
   await p.evaluate((ids) => { window.__pairedEditor.deleteShapes(ids); }, await options(ask));

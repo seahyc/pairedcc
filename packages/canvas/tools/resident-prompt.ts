@@ -160,6 +160,20 @@ export function parseReply(raw: string): AgentReply {
   return { kind: "answer", text: body };
 }
 
+/**
+ * Why there is no answer, in words for the person at the board; the raw text stays in the agent's
+ * log. `retry` is whether one more try straight away may help: a sign-in can renew itself between
+ * two tries, while a usage limit cannot.
+ */
+export function explainFailure(raw: string, agent = "Claude"): { say: string; retry: boolean } {
+  if (/\b401\b|authenticat|oauth|not logged in|\/login|invalid api key/i.test(raw))
+    return { say: `${agent} is signed out on the computer that answers. Sign in to ${agent} there, then press Retry.`, retry: true };
+  if (/\b429\b|usage limit|rate limit|limit reached|out of .*usage/i.test(raw)) return { say: `${agent} has reached its usage limit for now. Press Retry later.`, retry: false };
+  if (/longer than \d+ seconds/.test(raw)) return { say: `${agent} took too long to answer. Press Retry to ask again.`, retry: false };
+  if (/not installed/.test(raw)) return { say: `${agent} is not installed on the computer that answers.`, retry: false };
+  return { say: `${agent} could not answer this time. Press Retry to ask again.`, retry: false };
+}
+
 /** One line for the ask's status: what the agent was given. */
 export function readingNote(ask: AskForPrompt, pictures = 0) {
   const n = ask.targets.reduce((sum, t) => sum + 1 + (t.inside?.length ?? 0), 0) + (ask.history?.length ?? 0);

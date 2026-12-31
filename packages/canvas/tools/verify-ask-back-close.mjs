@@ -98,7 +98,7 @@ try {
   check('after the question back, the thought is open in the queue', (await openIds()).includes(thought.id), await chip());
   await reply(back, 'Most leave before the first project');
   const r = await waiting([thought.id]);
-  await command('answer', { id: r.id, text: 'Then the first project is the wall. Try a ready-made sample project they can change, so the first win comes in a minute.' });
+  const last = (await command('answer', { id: r.id, text: 'Then the first project is the wall. Try a ready-made sample project they can change, so the first win comes in a minute.' })).answers[0].id;
   await p.waitForTimeout(600);
   const open1 = await openIds();
   check('once the reply is answered, the thought is no longer open', !open1.includes(thought.id), JSON.stringify(open1));
@@ -107,14 +107,17 @@ try {
   check('the header shows no open marks', !/[1-9]\d* open mark/.test(shown), shown || '(no count shown)');
   await p.evaluate(() => void window.__pairedEditor.selectNone());
   await p.screenshot({ path: `${out}/1-reply-answered.png` });
-  // One undo takes the answer back and the thought is open again.
+  // Undo takes back only the person's own reply: the answer stays and nothing reopens.
   await p.keyboard.press('ControlOrMeta+z');
   await p.waitForTimeout(500);
   const open2 = await openIds();
-  check('one undo takes the answer back and reopens both', open2.includes(thought.id) && open2.includes(r.id), JSON.stringify(open2));
+  const [answerLeft, replyLeft] = await p.evaluate((ids) => ids.map((id) => !!window.__pairedEditor.getShape(id)), [last, r.id]);
+  check('one undo takes back the reply and leaves the answer', answerLeft && !replyLeft, JSON.stringify({ answerLeft, replyLeft }));
+  check('the answered thought stays closed', !open2.includes(thought.id), JSON.stringify(open2));
   await p.keyboard.press('ControlOrMeta+Shift+z');
   await p.waitForTimeout(500);
-  check('redo closes both again', !(await openIds()).includes(thought.id), await chip());
+  const open2b = await openIds();
+  check('redo brings the reply back, still answered', (await p.evaluate((id) => !!window.__pairedEditor.getShape(id), r.id)) && !open2b.includes(thought.id) && !open2b.includes(r.id), JSON.stringify(open2b));
 
   // 2. A reply answered with another question back leaves both open.
   await send('Our trial users rarely invite a teammate');

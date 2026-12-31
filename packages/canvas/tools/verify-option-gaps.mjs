@@ -102,12 +102,12 @@ try {
       });
     }, ids);
     check(`${name}: no option covers anything`, covered.length === 0, covered.join(' '));
-    // One undo takes the answer away whole.
+    // Undo takes back only the person's own work: their question goes, the answer stays whole.
     await p.evaluate(() => void window.__pairedEditor.selectNone());
     await p.keyboard.press('ControlOrMeta+z');
     await p.waitForTimeout(400);
-    const left = await p.evaluate((ids) => ids.filter((id) => window.__pairedEditor.getShape(id)).length, ids);
-    check(`${name}: one undo takes the answer away whole`, left === 0, `${left} left`);
+    const [left, asked] = await p.evaluate(({ ids, q }) => [ids.filter((id) => window.__pairedEditor.getShape(id)).length, !!window.__pairedEditor.getShape(q)], { ids, q: q.id });
+    check(`${name}: one undo takes back the question and leaves the answer whole`, left === ids.length && !asked, `${left} of ${ids.length} options left; question ${asked ? 'still there' : 'gone'}`);
     check(`${name}: no page errors`, errs.length === 0, errs.join(' | '));
     await ctx.close();
   }

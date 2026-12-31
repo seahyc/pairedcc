@@ -77,7 +77,7 @@ import { visibleBoard } from "./comment-spot";
 import { pasteFit, pasteShift, pasteSpot, pasteTextWidth } from "./paste-spot";
 import { panToShow } from "./duplicate-spot";
 import { createBlockers } from "./create-spot";
-import { foldLineBoxes, shownBoxes, writeAnchor, writeBlockers, writeSpot } from "./write-spot";
+import { WRITE_OFFSET, foldLineBoxes, shownBoxes, writeAnchor, writeBlockers, writeSpot } from "./write-spot";
 import { editCaret, type EditOpenedBy } from "./edit-caret";
 import { prototypeEnabled, canvasReturnTo } from "./prototype-flags";
 import { toggleLeftOut, togglePinned } from "./leave-out";
@@ -90,7 +90,8 @@ import { HistoryDialog, SavedBoardsDialog } from "./history-dialog";
 import { bringContentIntoView, fitInView, showOpenedBoard, showReadable } from "./reframe";
 import { panelToClose } from "./narrow-panels";
 import { calmSeed, seed } from "./seed";
-import { CALM_PAGE_ID, chosenPageName } from "./calm-ids";
+import { CALM_PAGE_ID, chosenPageName, isFirstBoardHint } from "./calm-ids";
+import { keepAgentProgress } from "./own-undo";
 import { checkable, startCheck } from "./learning/check-ui";
 import { AskLayer, AutoAsk, SelectionBar, resendAsk, selectedRetry } from "./ask-ui";
 import { SuggestLayer } from "./suggest-ui";
@@ -2221,6 +2222,8 @@ function App() {
         }
       };
     }
+    // The person's undo and redo never put a question back to before its answer came.
+    keepAgentProgress(editor, () => replaying);
     editor.sideEffects.registerAfterChangeHandler("shape", (previous, next) => {
       if (replaying || followPause.active) return;
       const dx = next.x - previous.x, dy = next.y - previous.y;
@@ -2244,14 +2247,26 @@ function App() {
     pushOnGrow(editor, () => replaying);
     // A folded thread shown while the person is on it (Tab) makes room under its line (item 295).
     makeRoomWhileOn(editor, () => replaying);
-    // Double-click the empty board to write a thought: a pink card, already in typing mode.
+    // Double-click the empty board to write a thought: a pink card, already in typing mode. The
+    // first board's own words say "write a thought, double-click anywhere", and their boxes reach
+    // past the words, so a double-click on them writes a thought too rather than editing the hint.
     const writeOnDoubleClick = (info: { type: string; name?: string; phase?: string; target?: string }) => {
-      if (info.type !== "click" || info.name !== "double_click" || info.phase !== "up" || info.target !== "canvas") return;
-      if (editor.getCurrentToolId() !== "select" || editor.getEditingShapeId()) return;
+      if (info.type !== "click" || info.name !== "double_click" || info.phase !== "up") return;
+      if (editor.getCurrentToolId() !== "select") return;
       const point = editor.inputs.getCurrentPagePoint();
-      if (editor.getShapeAtPoint(point, { hitInside: true, margin: 4 })) return;
+      const hit = editor.getShapeAtPoint(point, { hitInside: true, margin: 4 });
+      const hint = hit && isFirstBoardHint(hit);
+      if (hit && !hint) return;
+      const editing = editor.getEditingShapeId();
+      if (editing && !(hint && editing === hit.id)) return;
+      if (editing) editor.complete();
       // Clear of what is near the tap, so a tap just under or left of a card writes beside it (item 234).
-      const spot = writeSpot(point, { w: 300, h: 72 }, writeBlockers(editor, point));
+      // On the first board's words, it goes under them, where there is room at any window size.
+      const words = hint ? editor.getCurrentPageShapes().filter(isFirstBoardHint).flatMap((s) => editor.getShapePageBounds(s) ?? []) : [];
+      const from = words.length
+        ? { x: Math.min(...words.map((b) => b.x)) + WRITE_OFFSET.x, y: Math.max(...words.map((b) => b.maxY)) + 16 + WRITE_OFFSET.y }
+        : point;
+      const spot = writeSpot(from, { w: 300, h: 72 }, writeBlockers(editor, from));
       const id = createShapeId();
       editor.markHistoryStoppingPoint("write a thought");
       editor.createShape({ id, type: "card", x: spot.x, y: spot.y, props: { tone: "human" } });

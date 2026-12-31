@@ -41,6 +41,8 @@ launchctl bootout gui/$(id -u)/com.paired.canvas.agent                          
 
 Its log is `.local/resident-agent.log`.
 
+On Linux with systemd, `tools/install-resident-service.sh` installs it as a user service that restarts itself (see below). If Claude Code reports a sign-in failure, the agent tries once more, then says on the board what is wrong in plain words; the raw error is in its log.
+
 ### On paired.cc
 
 The hosted site has no model of its own. The same script can answer asks there for the accounts the server allows, using the Claude Code login of the computer it runs on:
@@ -54,7 +56,25 @@ The server side is in `packages/server/src/canvas` (`relay.ts`, `resident.ts`) a
 - `CANVAS_RESIDENT_SECRET`: at least 32 characters (`openssl rand -hex 32`). The agent sends it as a bearer token; without it the endpoints answer 404.
 - `CANVAS_RESIDENT_ALLOW`: account ids or sign-in emails, comma separated. Only asks from signed-in tabs of these accounts reach the agent, 30 per account per 10 minutes. The answers spend the agent owner's model subscription, which is why the list exists.
 
-The agent may only report on and answer asks (`ask_status`, `answer`) in the tab an ask came from. An allowlisted account sees "Claude is listening" while the agent is polling and "No agent is listening right now" when it is not; an ask made meanwhile is picked up when the agent returns, as long as the tab stays open. Any other account is told to connect its own agent. Answers stop when the computer running the agent is off or asleep.
+The agent may only report on and answer asks (`ask_status`, `answer`) in the tab an ask came from. An allowlisted account sees "Claude is listening" while the agent is polling and "No agent is listening right now" when it is not; an ask made meanwhile is picked up when the agent returns, as long as the tab stays open. Any other account is told to connect its own agent. Answers stop when the computer running the agent is off or asleep. Run one agent per site: with two, each takes some of the questions, so one with a dead sign-in fails part of them.
+
+To keep it running on Linux, with the secret already in `~/.config/paired/resident-secret` (mode 600):
+
+```sh
+tools/install-resident-service.sh https://paired.cc     # install or update, then start
+journalctl --user -u paired-resident -f                 # log
+systemctl --user disable --now paired-resident          # stop
+```
+
+### Opening it to more people
+
+Nothing in the canvas or the protocol names an account: the server decides who is answered, from the two variables above. To let other people in, it would need:
+
+1. A setting per account for who answers (nobody, the resident agent, or the person's own agent), stored in the database instead of one list in the environment.
+2. Each person's own AI connection. The OAuth sign-in and MCP endpoint exist, but an MCP client is not told when a question arrives, so it cannot answer by itself yet.
+3. Limits and a cost record per account. Today there is one limit, 30 questions per 10 minutes.
+4. A sign-in that is not only GitHub: magic links work but are not emailed.
+5. An answering agent on a server that is always on, not on someone's computer, and paid for in a way that allows other people's use.
 
 ## Local service
 
@@ -76,9 +96,11 @@ The dev server is managed by user LaunchAgent `com.paired.canvas.dev` (plist in 
 - Infinite pan/zoom, selection, snapping, dragging and native resize handles.
 - Frames, rectangles, ellipses, freehand paths, rich text, notes, arrows and image import. Imported images are kept inside the board (photos over 1.5 MB are scaled to 2048 px), so a board saved to an account opens with its images in a clean browser; images added before this lived only in that browser and move into the board the next time it opens there.
 - Pages, nested layers, collapse/expand, multiselection, alignment/grouping and object properties. On a narrow screen (800 px or less for properties and the feedback queue, 520 px or less for layers) a panel the person opens shows over the board and closes with its close button or Escape; going to a comment from the queue closes it. `src/narrow-panels.ts`, checked by `tools/verify-narrow-panels.ts`.
-- Undo/redo, keyboard tool shortcuts and duplicate/delete. A copy made with ⌘D or the menu's Duplicate goes to the nearest clear spot beside or under what it copies (inside its frame), and the view pans to it if needed; Alt-drag and paste place where the person puts them. A copy the person makes keeps the card's words, look and author but not its thread state (ask, pick, fold, settled), so it is a fresh card. `src/duplicate-spot.ts`, `src/person-copy.ts`; checked by `tools/verify-duplicate-beside.mjs` and `tools/verify-person-copy.mjs`.
+- Undo and redo take back only what the person did. An agent's answer, and the question's "answered" state, stay; the person removes an answer by crossing it out or deleting it, and an agent can take back its own answer with `canvas_undo_run`. `src/own-undo.ts`, `src/asks.ts`; checked by `tools/verify-own-undo.mjs`.
+- On the first board, a double-click on or beside its own words ("Write a thought") starts the person's card under them, as on the empty board; it does not edit those words.
+- Keyboard tool shortcuts and duplicate/delete. A copy made with ⌘D or the menu's Duplicate goes to the nearest clear spot beside or under what it copies (inside its frame), and the view pans to it if needed; Alt-drag and paste place where the person puts them. A copy the person makes keeps the card's words, look and author but not its thread state (ask, pick, fold, settled), so it is a fresh card. `src/duplicate-spot.ts`, `src/person-copy.ts`; checked by `tools/verify-duplicate-beside.mjs` and `tools/verify-person-copy.mjs`.
 - What the person is working on stays in view: a card being written that runs past the window's edge is brought back just enough (`src/write-in-view.ts`); a comment or question about an option opens right of it or under it, whichever is in view, and under it when the spot to its right would have slid down under the next option; on a phone a comment under an option is narrowed to the room left of the window's edge (`src/comment-spot.ts`; `tools/verify-comment-under-option.mjs`); an agent's reply to a comment in view, and an answer too wide to show with its question, are brought into view. The zoom bar's fit, Shift 1 and Shift 2 never go past 100% and keep clear of the tool strip.
-- An answered ask whose answer has been undone or deleted says so in its state line, with Retry, instead of "answered". A thread does not fold while an open comment of the person's points at it, and when it folds its comments fold with it (the folded line counts them).
+- An answered ask whose answer has been taken back by the agent or deleted says so in its state line, with Retry, instead of "answered". A thread does not fold while an open comment of the person's points at it, and when it folds its comments fold with it (the folded line counts them).
 - When the agent asks back (`answer` with `question: true`), the asking card's state line says so ("Claude asked you back in 1s · Reply on its question") until the person replies; selecting the agent's question leads with **Reply** (⌘↵), which opens a pink card beside it that is sent when they finish, and offers neither Pick nor Check me. When the reply is answered (not with another question back), the thought's queue row closes with the reply's, so no open mark is left behind (`askBackClosed`, `tools/verify-ask-back-close.mjs`). `isQuestionBack` and `askedBack` in `src/ask-rules.ts`; checked by `tools/verify-ask-back.mjs`.
 - Deleting a question (Delete or Backspace, or the selection's Delete button) takes the agent's answers to it that the person never engaged with (a crossed-out one too), in the same undo step; an answer picked, settled, edited, commented on, asked about or behind Check me stays, and the person's own cards never go. Loading, restoring and agent operations never do this. `src/delete-answers.ts`; checked by `tools/verify-delete-answers.mjs`.
 - An ask's state line keeps to the lines that fit above what sits under its question, its own answers included (they leave room for two): a longer line (naming what the agent also read and its group, say) is cut with an ellipsis and kept whole as its title, never drawn over option A. `statusLinesFit` in `src/ask-rules.ts`; checked at 1024 and on a phone by `tools/verify-status-clear.mjs`.
